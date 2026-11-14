@@ -4,6 +4,7 @@ const ApiError = require('../utils/ApiError');
 const reminderService = require('./reminder.service');
 const notificationService = require('./notification.service');
 const notify = require('../socket/notify');
+const questionService = require('./question.service');
 const { canManageEvent, isAdmin } = require('./access');
 
 // Одна регистрация – одно место. Счетчик events.seats_taken всегда равен числу активных
@@ -70,10 +71,13 @@ const explainFailure = async (eventId, transaction) => {
 
 const alreadyRegistered = () => ApiError.conflict('Вы уже зарегистрированы на это мероприятие', 'ALREADY_REGISTERED');
 
-// Регистрация: бронь места, новая запись регистрации и автоматическое напоминание – одна транзакция.
-// Повторная запись после отмены создает новую регистрацию; две одновременные попытки
-// не создадут две активные записи – их разделяет частичный уникальный индекс
-const register = (eventId, user, { comment } = {}) => sequelize.transaction(async (transaction) => {
+// Регистрация: бронь места, новая запись регистрации, ответы на вопросы формы и автоматическое
+// напоминание – одна транзакция. Повторная запись после отмены создает новую регистрацию с новыми
+// ответами (прежние остаются у отмененной); две одновременные попытки не создадут две активные
+// записи – их разделяет частичный уникальный индекс. Бронь блокирует строку мероприятия, поэтому
+// изменение вопросов формы (тоже под блокировкой строки) и запись не пересекаются: если версия формы
+// не совпала, транзакция откатывается и место не занимается (FORM_CHANGED)
+const register = (eventId, user, { comment, formVersion, answers } = {}) => sequelize.transaction(async (transaction) => {
     const active = await Registration.count({
         where: { eventId, userId: user.id, status: { [Op.ne]: 'cancelled' } }, transaction
     });
@@ -92,8 +96,10 @@ const register = (eventId, user, { comment } = {}) => sequelize.transaction(asyn
         throw err;
     }
 
+    await questionService.applyOnRegister(event, registration, { formVersion, answers }, transaction);
     const reminder = await reminderService.createAuto(registration, event, transaction);
-    return { registration, event, reminder };
+    const answerMap = await questionService.answersFor([registration.id], transaction);
+    return { registration, event, reminder, answers: answerMap.get(String(registration.id)) || [] };
 });
 
 const findOrFail = async (id, transaction) => {
@@ -217,7 +223,11 @@ const listMine = async (userId, { when = 'all', status = 'active' } = {}) => {
         include: [{ ...includeEvent, where: eventWhere, required: true }],
         order: [[{ model: Event, as: 'event' }, 'startsAt', 'ASC'], ['createdAt', 'DESC'], ['id', 'DESC']]
     });
-    return list.map(revealIfActive);
+    // ответы участник видит только свои – в том числе на скрытые позже вопросы;
+    // questionsCount – число действующих вопросов формы (есть ли что заполнить или изменить)
+    const items = await questionService.withAnswers(list.map(revealIfActive));
+    const counts = await questionService.activeCounts([...new Set(list.map((r) => String(r.eventId)))]);
+    return items.map((r) => ({ ...r, questionsCount: counts.get(String(r.event.id ?? r.event)) || 0 }));
 };
 
 // Участники мероприятия (организатор-владелец или администратор). Email участников выдается
@@ -230,11 +240,12 @@ const listForEvent = async (eventId, user, { status = 'all' } = {}) => {
     if (status === 'active') where.status = { [Op.ne]: 'cancelled' };
     else if (status === 'attended') Object.assign(where, { status: 'registered', attended: true });
     else if (status !== 'all') where.status = status;
-    return Registration.findAll({
+    const list = await Registration.findAll({
         where,
         include: [{ association: 'user', attributes: ['id', 'name', 'email'] }],
         order: [['createdAt', 'ASC'], ['id', 'ASC']]
     });
+    return questionService.withAnswers(list);
 };
 
 module.exports = { register, update, cancel, listMine, listForEvent, reserveSeat };

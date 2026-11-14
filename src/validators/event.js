@@ -1,5 +1,6 @@
 const { z, recordId, pageQuery, booleanString } = require('./common');
 const { Event } = require('../models');
+const question = require('./question');
 
 const location = z.object({
     city: z.string().trim().max(80).optional(),
@@ -58,7 +59,10 @@ const list = z.object({
 // Одна регистрация – одно место: поле tickets больше не используется; для совместимости принимается только 1
 const register = z.object({
     tickets: z.literal(1, { message: 'Одна регистрация – одно место: поле tickets больше не поддерживается' }).optional(),
-    comment: z.string().trim().max(300).optional()
+    comment: z.string().trim().max(300).optional(),
+    // версия формы, которую видел пользователь; при вопросах обязательна (иначе FORM_CHANGED)
+    formVersion: question.formVersion.optional(),
+    answers: question.answers.optional()
 });
 
 const cancel = z.object({ reason: z.string().trim().max(500).optional() });

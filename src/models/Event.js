@@ -93,6 +93,7 @@ class Event extends Model {
             registrationOpen: v.registrationOpen,
             registrationDeadline: v.registrationDeadline,
             scheduleVersion: v.scheduleVersion,
+            formVersion: v.formVersion,
             publishedAt: v.publishedAt,
             cancelledAt: v.cancelledAt,
             cancelReason: v.cancelReason,
@@ -131,6 +132,10 @@ Event.init({
     registrationDeadline: { type: DataTypes.DATE },
     // увеличивается при изменении начала или окончания; напоминания рассчитаны для конкретной версии
     scheduleVersion: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },
+    // версия набора вопросов регистрационной формы: растет при любом изменении вопросов (К1)
+    formVersion: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },
+    // первая регистрация мероприятия: после нее новые вопросы формы только необязательные
+    formLockedAt: { type: DataTypes.DATE },
     publishedAt: { type: DataTypes.DATE },
     cancelledAt: { type: DataTypes.DATE },
     cancelReason: { type: DataTypes.STRING(500) },

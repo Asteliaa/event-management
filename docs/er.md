@@ -1,6 +1,6 @@
 # Модель данных EventHub
 
-Схема после миграций этапов А и Б и точки «Завершение функциональных сценариев» (`migrations/`). Диаграмма в формате Mermaid отображается на GitHub и в редакторах с поддержкой Mermaid.
+Схема после миграций этапов А и Б, точки «Завершение функциональных сценариев» и контрольной точки К1 «Вопросы регистрационной формы» (`migrations/`). Всего 11 таблиц. Диаграмма в формате Mermaid отображается на GitHub и в редакторах с поддержкой Mermaid.
 
 ```mermaid
 erDiagram
@@ -21,6 +21,9 @@ erDiagram
     users ||--o{ favorites : "user_id"
     users ||--o{ password_reset_tokens : "user_id"
     events ||--o{ favorites : "event_id"
+    events ||--o{ registration_questions : "event_id"
+    registrations ||--o{ registration_answers : "(registration_id, event_id)"
+    registration_questions ||--o{ registration_answers : "(question_id, event_id)"
 
     users {
         bigint id PK
@@ -59,6 +62,8 @@ erDiagram
         boolean registration_open
         timestamptz registration_deadline
         int schedule_version
+        int form_version "версия набора вопросов"
+        timestamptz form_locked_at "первая регистрация"
         timestamptz published_at
         timestamptz cancelled_at
         varchar cancel_reason
@@ -126,6 +131,27 @@ erDiagram
         bigint user_id PK, FK
         bigint event_id PK, FK
     }
+    registration_questions {
+        bigint id PK
+        bigint event_id FK
+        smallint position
+        text kind "text | choice | checkbox"
+        varchar label
+        varchar help
+        boolean required
+        jsonb options "[{id, label}] только у choice"
+        timestamptz locked_at "структура зафиксирована"
+        timestamptz hidden_at "скрыт окончательно"
+    }
+    registration_answers {
+        bigint id PK
+        bigint registration_id FK
+        bigint event_id FK
+        bigint question_id FK
+        varchar text_value
+        varchar option_id
+        boolean checked "false – тоже значение"
+    }
 ```
 
 ## Ограничения и индексы, важные для логики
@@ -139,6 +165,11 @@ erDiagram
 | events | Опубликованное и отмененное мероприятие имеет дату начала; срок регистрации не позже начала; окончание позже начала | CHECK |
 | reminders | Ожидающее напоминание привязано к регистрации; одно напоминание на смещение | CHECK `reminders_pending_has_registration`, частичный уникальный индекс `(registration_id, offset_minutes)` |
 | notifications | Одно уведомление на событие для пользователя | UNIQUE `(user_id, dedup_key)`; ключи: `reminder:<id>:v<версия>`, `event:<id>:rescheduled:v<версия>`, `event:<id>:location:<время>`, `event:<id>:cancelled`, `registration:<id>:cancelled` |
+| registration_questions | У выбора 2–10 вариантов, у остальных вариантов нет; формулировка не короче 3 символов | CHECK `registration_questions_kind_options_check`, `registration_questions_label_check` |
+| registration_answers | Ровно одно значение (текст, вариант или флажок; `false` считается значением) | CHECK `registration_answers_one_value` (`num_nonnulls(...) = 1`) |
+| registration_answers | Один ответ на вопрос в регистрации | UNIQUE `(registration_id, question_id)` |
+| registration_answers | Вопрос и регистрация относятся к одному мероприятию | составные внешние ключи `(registration_id, event_id)` → registrations и `(question_id, event_id)` → registration_questions |
+| registration_questions, events | Фиксация формы не зависит от числа ответов | `events.form_locked_at` и `locked_at` ставятся при первой регистрации в той же транзакции (вопрос, добавленный позже, – при создании) и не снимаются |
 | users | email обязателен, кроме удаленных; состояние согласовано с отметками времени | CHECK `users_email_unless_deleted`, `users_deleted_at_check`, `users_deactivated_check` |
 
 Пользователь при удалении не удаляется из таблицы, а обезличивается, поэтому внешние ключи с `ON DELETE CASCADE` на `users` историю не стирают.

@@ -6,6 +6,7 @@ import { getErrorMessage } from '../../api/client.js';
 import { useNotifications } from '../../context/NotificationContext.jsx';
 import { ErrorState, Field, Modal, Spinner } from '../ui/index.jsx';
 import { STATUS_LABELS, downloadBlob, formatShort } from '../../utils/format.js';
+import { answerLine } from '../../utils/answers.js';
 
 // Участники мероприятия с email: доступно организатору-владельцу и администратору (проверяет сервер).
 // Отмененные регистрации остаются в списке как история
@@ -69,7 +70,10 @@ export default function ParticipantsModal({ event, onClose }) {
             <tbody>
               {data.map((r) => (
                 <tr key={r.id}>
-                  <td>{r.user?.name}<small className="muted">{r.user?.email}</small></td>
+                  <td>
+                    {r.user?.name}<small className="muted">{r.user?.email}</small>
+                    {r.answers?.map((a) => <small key={a.question.id} className="muted">{answerLine(a)}</small>)}
+                  </td>
                   <td className="hide-mobile nowrap">{formatShort(r.createdAt)}{r.legacyTickets > 1 && <small className="muted">до перехода: {r.legacyTickets} бил.</small>}</td>
                   <td>
                     {r.status === 'cancelled' ? (

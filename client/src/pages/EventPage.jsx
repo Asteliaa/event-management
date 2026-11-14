@@ -14,6 +14,7 @@ import EventCover from '../components/events/EventCover.jsx';
 import EventRow, { CategoryMark, DateBlock, SeatsBar } from '../components/events/EventCard.jsx';
 import EventChat from '../components/events/EventChat.jsx';
 import ReminderPanel from '../components/events/ReminderPanel.jsx';
+import AnswersModal from '../components/events/AnswersModal.jsx';
 import { ConfirmDialog, ErrorState, Field, Modal, Spinner } from '../components/ui/index.jsx';
 import {
   EVENT_STATUS_LABELS, PHASE_LABELS, TYPE_LABELS, formatDate, formatDateTime, formatTime, placeOf, sameOffset, timeUntil,
@@ -25,25 +26,49 @@ function RegistrationPanel({ event, onChange, onReload }) {
   const location = useLocation();
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
+  // окно с вопросами формы: { form, notice }
+  const [answering, setAnswering] = useState(null);
   const reg = event.myRegistration;
+  // вопросы формы и версия; для повторной записи – подстановка прежних ответов (prefill)
+  const formFetch = useFetch((signal) => eventsApi.questions(event.id, signal), [event.id, isAuthenticated, Boolean(reg)]);
 
+  // одна регистрация – одно место; formVersion – версия формы, которую видел пользователь
+  async function submitRegistration(body) {
+    const { autoReminder, ...registration } = await eventsApi.register(event.id, body);
+    setAnswering(null);
+    onChange((e) => ({
+      ...e,
+      myRegistration: registration,
+      seatsTaken: e.seatsTaken + 1,
+      seatsLeft: e.capacity ? e.seatsLeft - 1 : null,
+      myReminders: autoReminder ? [...e.myReminders.filter((r) => r.id !== autoReminder.id), autoReminder] : e.myReminders,
+    }));
+    notify('Вы зарегистрированы! Мы напомним о начале.', 'success');
+    // карточка запрашивается заново: участнику открывается ссылка подключения
+    onReload();
+  }
+
+  // Без вопросов – запись в один клик, но версия формы все равно сверяется: если вопросы появились
+  // после открытия страницы, сервер ответит FORM_CHANGED, и откроется форма
   async function register() {
+    const form = formFetch.data;
+    if (form?.questions.length) {
+      setAnswering({ form, notice: form.prefill?.length ? 'Подставлены ответы из прошлой регистрации. Проверьте их.' : null });
+      return;
+    }
     setBusy(true);
     try {
-      // одна регистрация – одно место
-      const { autoReminder, ...registration } = await eventsApi.register(event.id, {});
-      onChange((e) => ({
-        ...e,
-        myRegistration: registration,
-        seatsTaken: e.seatsTaken + 1,
-        seatsLeft: e.capacity ? e.seatsLeft - 1 : null,
-        myReminders: autoReminder ? [...e.myReminders.filter((r) => r.id !== autoReminder.id), autoReminder] : e.myReminders,
-      }));
-      notify('Вы зарегистрированы! Мы напомним о начале.', 'success');
-      // карточка запрашивается заново: участнику открывается ссылка подключения
-      onReload();
+      await submitRegistration({ formVersion: form?.formVersion ?? event.formVersion });
     } catch (err) {
-      notify(getErrorMessage(err), 'error');
+      const error = err.response?.data?.error;
+      if (error?.code === 'FORM_CHANGED' && error.form) {
+        setAnswering({ form: error.form, notice: 'Организатор добавил вопросы к регистрации. Ответьте на них и подтвердите запись.' });
+        // актуальная форма сразу попадает в данные страницы; карточка мероприятия запрашивается заново
+        formFetch.setData((d) => ({ ...d, ...error.form }));
+        onReload();
+      } else {
+        notify(getErrorMessage(err), 'error');
+      }
     } finally {
       setBusy(false);
     }
@@ -102,7 +127,8 @@ function RegistrationPanel({ event, onChange, onReload }) {
           Одна регистрация – одно место.
           {event.registrationDeadline && ` Регистрация до ${formatDateTime(event.registrationDeadline, event.timezone)}.`}
         </p>
-        <button type="button" className="btn btn--primary btn--block btn--lg" onClick={register} disabled={busy}>
+        {formFetch.data?.questions.length > 0 && <p className="muted small">Перед записью организатор просит ответить на вопросы ({formFetch.data.questions.length}).</p>}
+        <button type="button" className="btn btn--primary btn--block btn--lg" onClick={register} disabled={busy || formFetch.loading}>
           {busy ? 'Регистрируем…' : 'Зарегистрироваться'}
         </button>
       </>
@@ -120,6 +146,18 @@ function RegistrationPanel({ event, onChange, onReload }) {
         <SeatsBar event={event} />
       </div>
       <div className="ticket__stub">{body}</div>
+      {answering && (
+        <AnswersModal
+          title="Регистрация"
+          form={answering.form}
+          initialAnswers={answering.form.prefill}
+          notice={answering.notice}
+          submitLabel="Подтвердить регистрацию"
+          onSubmit={submitRegistration}
+          onFormChanged={(form) => { formFetch.setData((d) => ({ ...d, ...form })); onReload(); }}
+          onClose={() => setAnswering(null)}
+        />
+      )}
       {confirm && (
         <ConfirmDialog
           title="Отменить регистрацию?"

@@ -10,15 +10,16 @@ const { QueryTypes } = require('sequelize');
 const config = require('../src/config');
 const { connect, describeTarget } = require('../src/db');
 const migrator = require('../src/db/migrator');
-const { sequelize, User, Category, Event, Registration, Reminder, Message, Favorite } = require('../src/models');
+const { sequelize, User, Category, Event, Registration, Reminder, Message, Favorite, RegistrationQuestion } = require('../src/models');
 const { slugify } = require('../src/services/category.service');
 const reminderService = require('../src/services/reminder.service');
+const registrationService = require('../src/services/registration.service');
 
 const DEMO_DOMAIN = 'demo.eventhub.local';
 const ADMIN_EMAIL = process.env.SEED_ADMIN_EMAIL || `admin@${DEMO_DOMAIN}`;
 const ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD || 'admin12345';
 const USER_PASSWORD = 'user12345';
-const TABLES = ['notifications', 'favorites', 'messages', 'reminders', 'registrations', 'events', 'categories', 'users'];
+const TABLES = ['registration_answers', 'registration_questions', 'notifications', 'favorites', 'messages', 'reminders', 'registrations', 'events', 'categories', 'users'];
 
 // Дата относительно текущей: через days дней в hour:00 по UTC+3.
 // Это только способ получить правдоподобное время для демо; в БД хранится момент времени (timestamptz)
@@ -180,6 +181,42 @@ async function seed() {
              WHERE e.id = r.event_id`,
             { transaction }
         );
+        // регистрации созданы напрямую, поэтому форма фиксируется так же, как при обычной записи:
+        // с первой регистрации мероприятия (после этого новые вопросы только необязательные и сразу зафиксированы)
+        await sequelize.query(
+            `UPDATE events e SET form_locked_at = r.first
+             FROM (SELECT event_id, min(created_at) AS first FROM registrations GROUP BY event_id) r
+             WHERE e.id = r.event_id AND e.form_locked_at IS NULL`,
+            { transaction }
+        );
+    });
+
+    // Пример вопросов регистрационной формы (К1): три вида вопросов задаются до первой регистрации,
+    // затем участница записывается обычным путем – с ответами, проверкой формы и фиксацией вопросов
+    const withForm = await Event.create({
+        title: 'Семинар: как подготовить научный доклад', type: 'meeting', status: 'published', publishedAt: new Date(),
+        timezone: 'Europe/Minsk', startsAt: at(18, 15), endsAt: at(18, 17), capacity: 30,
+        description: 'Демо. Практический семинар: структура доклада, слайды, ответы на вопросы. Перед записью организатор задает три вопроса.',
+        categoryId: edu.id, organizerId: organizer.id, ...Event.locationToColumns({ city: 'Минск', venue: 'Библиотека, зал 2' }),
+        tags: ['наука', 'доклад']
+    });
+    const [qText, qChoice, qCheck] = await RegistrationQuestion.bulkCreate([
+        { eventId: withForm.id, position: 0, kind: 'text', label: 'Тема вашего доклада', help: 'Если доклада пока нет, оставьте пустым', required: false },
+        {
+            eventId: withForm.id, position: 1, kind: 'choice', label: 'Опыт выступлений', required: true,
+            options: [{ id: 'onone', label: 'Еще не выступал(а)' }, { id: 'ofew', label: '1–3 раза' }, { id: 'omany', label: 'Больше 3 раз' }]
+        },
+        { eventId: withForm.id, position: 2, kind: 'checkbox', label: 'Принесу ноутбук для практической части', required: true }
+    ], { returning: true });
+    // каждый вопрос – отдельное изменение набора, как при добавлении через интерфейс
+    await withForm.update({ formVersion: 4 });
+    await registrationService.register(withForm.id, anna, {
+        formVersion: 4,
+        answers: [
+            { question: String(qText.id), value: 'Нейросети в обработке сигналов' },
+            { question: String(qChoice.id), value: 'ofew' },
+            { question: String(qCheck.id), value: true }
+        ]
     });
 
     // черновик организатора: еще без даты и места (черновик может быть неполным), в каталоге не виден

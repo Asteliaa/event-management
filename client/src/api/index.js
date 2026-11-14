@@ -39,6 +39,12 @@ export const eventsApi = {
   unpublish: (id) => api.post(`/events/${id}/unpublish`).then(data),
   cancel: (id, reason) => api.post(`/events/${id}/cancel`, { reason: reason || undefined }).then(data),
   register: (id, body) => api.post(`/events/${id}/registrations`, body).then(data),
+  // вопросы регистрационной формы: { formVersion, questions, prefill? }; управляющим – еще managed и formLocked
+  questions: (id, signal) => api.get(`/events/${id}/questions`, { signal }).then(data),
+  addQuestion: (id, body) => api.post(`/events/${id}/questions`, body).then(data),
+  updateQuestion: (id, questionId, body) => api.patch(`/events/${id}/questions/${questionId}`, body).then(data),
+  reorderQuestions: (id, ids) => api.put(`/events/${id}/questions/order`, { ids }).then(data),
+  removeQuestion: (id, questionId) => api.delete(`/events/${id}/questions/${questionId}`),
   participants: (id) => api.get(`/events/${id}/registrations`).then(data),
   participantsCsv: (id) => api.get(`/events/${id}/registrations`, { params: { format: 'csv' }, responseType: 'blob' }).then(data),
   calendarUrl: (id) => `${API_URL}/events/${id}/calendar.ics`,
@@ -46,6 +52,8 @@ export const eventsApi = {
 
 export const registrationsApi = {
   update: (id, body) => api.patch(`/registrations/${id}`, body).then(data),
+  // свои ответы на вопросы формы до начала мероприятия: { formVersion, answers }
+  updateAnswers: (id, body) => api.put(`/registrations/${id}/answers`, body).then(data),
   // reason – обязательна, если отменяет организатор или администратор
   cancel: (id, reason) => api.delete(`/registrations/${id}`, reason ? { data: { reason } } : undefined).then(data),
 };

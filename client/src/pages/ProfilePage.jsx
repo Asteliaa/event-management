@@ -5,10 +5,12 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useNotifications } from '../context/NotificationContext.jsx';
 import { useFetch } from '../hooks/useFetch.js';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
-import { authApi, remindersApi } from '../api/index.js';
+import { authApi, eventsApi, registrationsApi, remindersApi } from '../api/index.js';
 import { getErrorMessage, getFieldErrors } from '../api/client.js';
 import EventRow, { DateBlock } from '../components/events/EventCard.jsx';
 import { EmptyState, ErrorState, Field, Modal, Spinner } from '../components/ui/index.jsx';
+import AnswersModal from '../components/events/AnswersModal.jsx';
+import { answerLine } from '../utils/answers.js';
 import { ATTENDED_LABEL, STATUS_LABELS, TYPE_LABELS, formatDateTime, formatOffset, formatShort, formatTime, placeOf, timeUntil } from '../utils/format.js';
 
 const TABS = [
@@ -40,6 +42,59 @@ export default function ProfileLayout() {
   );
 }
 
+// Мои ответы на вопросы формы и их правка: только активная регистрация опубликованного мероприятия
+// до начала (закрытие приема регистраций не мешает). Место и напоминания при правке не меняются
+function MyAnswers({ registration: r, onSaved }) {
+  const { notify } = useNotifications();
+  const [form, setForm] = useState(null);
+  const [loading, setLoading] = useState(false);
+  // фаза вычисляется сервером: upcoming – до начала
+  const editable = r.status === 'registered' && r.event.status === 'published' && r.event.phase === 'upcoming'
+    && r.questionsCount > 0;
+  if (!r.answers?.length && !editable) return null;
+
+  async function open() {
+    setLoading(true);
+    try {
+      setForm(await eventsApi.questions(r.event.id));
+    } catch (err) {
+      notify(getErrorMessage(err), 'error');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function save(body) {
+    await registrationsApi.updateAnswers(r.id, body);
+    setForm(null);
+    notify('Ответы сохранены', 'success');
+    onSaved();
+  }
+
+  return (
+    <details className="timeline__answers">
+      <summary>Мои ответы{r.answers?.length ? ` (${r.answers.length})` : ''}</summary>
+      {r.answers?.length ? <ul>{r.answers.map((a) => <li key={a.question.id}>{answerLine(a)}</li>)}</ul> : <p className="muted small">Ответов пока нет.</p>}
+      {editable && (
+        <button type="button" className="btn btn--soft btn--sm" onClick={open} disabled={loading}>
+          {loading ? 'Загрузка…' : 'Изменить ответы'}
+        </button>
+      )}
+      {form && (
+        <AnswersModal
+          title="Мои ответы"
+          form={form}
+          initialAnswers={r.answers.filter((a) => !a.question.hidden)}
+          submitLabel="Сохранить ответы"
+          onSubmit={save}
+          onFormChanged={onSaved}
+          onClose={() => setForm(null)}
+        />
+      )}
+    </details>
+  );
+}
+
 export function MyRegistrations() {
   useDocumentTitle('Мои регистрации');
   const [when, setWhen] = useState('upcoming');
@@ -63,7 +118,8 @@ export function MyRegistrations() {
       )}
       <div className="timeline">
         {data?.map((r) => (
-          <Link key={r.id} to={`/events/${r.event.id}`} className="timeline__item">
+          <div key={r.id} className="timeline__entry">
+          <Link to={`/events/${r.event.id}`} className="timeline__item">
             <DateBlock date={r.event.startsAt} size="sm" />
             <div className="timeline__body">
               <h3>{r.event.title}</h3>
@@ -76,6 +132,8 @@ export function MyRegistrations() {
               <small className="muted">{r.status === 'cancelled' && r.cancelledAt ? `отменена ${formatShort(r.cancelledAt)}${r.cancelReason ? `: ${r.cancelReason}` : ''}` : timeUntil(r.event.startsAt)}</small>
             </div>
           </Link>
+          <MyAnswers registration={r} onSaved={reload} />
+          </div>
         ))}
       </div>
     </section>

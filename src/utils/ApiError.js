@@ -2,11 +2,13 @@
 // (middleware/errorHandler.js) превращает ее в JSON-ответ одного формата:
 // { error: { status, code, message, details? } }
 class ApiError extends Error {
-    constructor(status, message, { code, details } = {}) {
+    // extra – дополнительные поля ответа (например, form – актуальная форма при FORM_CHANGED)
+    constructor(status, message, { code, details, extra } = {}) {
         super(message);
         this.status = status;
         this.code = code || ApiError.codes[status] || 'ERROR';
         this.details = details;
+        this.extra = extra;
     }
 
     static badRequest(message = 'Некорректный запрос', details) {

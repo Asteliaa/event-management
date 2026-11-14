@@ -7,6 +7,7 @@ import { categoriesApi, eventsApi } from '../../api/index.js';
 import { getErrorMessage, getFieldErrors } from '../../api/client.js';
 import { useNotifications } from '../../context/NotificationContext.jsx';
 import EventRow from '../../components/events/EventCard.jsx';
+import QuestionsEditor from '../../components/events/QuestionsEditor.jsx';
 import { Field, Spinner } from '../../components/ui/index.jsx';
 import { EVENT_STATUS_LABELS, TYPE_LABELS, browserTimeZone, fromZonedInput, toZonedInput, zonedInputIssue } from '../../utils/format.js';
 
@@ -124,6 +125,7 @@ export default function EventFormPage() {
   };
 
   return (
+    <div className="stack">
     <form className="stack" onSubmit={handleSubmit} noValidate>
       <div className="page__head page__head--row">
         <h1>
@@ -220,5 +222,9 @@ export default function EventFormPage() {
         </aside>
       </div>
     </form>
+    {/* вопросы формы сохраняются отдельно от полей мероприятия – после первого сохранения черновика */}
+    {isEdit && existing.data ? <QuestionsEditor event={existing.data} />
+      : <p className="muted small">Вопросы регистрации можно добавить после сохранения черновика.</p>}
+    </div>
   );
 }

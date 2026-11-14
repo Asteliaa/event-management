@@ -39,7 +39,8 @@ const errorHandler = (err, req, res, next) => {
             status: error.status,
             code: error.code,
             message: error.message,
-            ...(error.details && { details: error.details })
+            ...(error.details && { details: error.details }),
+            ...error.extra
         }
     });
 };

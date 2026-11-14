@@ -1,5 +1,6 @@
 const eventService = require('../services/event.service');
 const registrationService = require('../services/registration.service');
+const questionService = require('../services/question.service');
 const notify = require('../socket/notify');
 const { eventToIcs } = require('../utils/ics');
 const { toCsv } = require('../utils/csv');
@@ -72,17 +73,18 @@ const calendar = async (req, res) => {
 };
 
 const register = async (req, res) => {
-    const { registration, event, reminder } = await registrationService.register(req.params.id, req.user, req.body);
+    const { registration, event, reminder, answers } = await registrationService.register(req.params.id, req.user, req.body);
     notify.toRooms([notify.rooms.event(event.id), ...notify.eventStaffRooms(event)], 'registration:created', {
         eventId: event.id, title: event.title, name: req.user.name, seatsLeft: event.seatsLeft
     });
-    res.status(201).json({ ...registration.toJSON(), autoReminder: reminder ? reminder.toJSON() : null });
+    res.status(201).json({ ...registration.toJSON(), answers, autoReminder: reminder ? reminder.toJSON() : null });
 };
 
 // Список участников (организатор мероприятия или администратор); ?format=csv – выгрузка для Excel
 const registrations = async (req, res) => {
     const list = await registrationService.listForEvent(req.params.id, req.user, req.valid.query);
     if (req.valid.query.format !== 'csv') return res.json(list);
+    const questions = await questionService.allQuestions(req.params.id);
     const csv = toCsv([
         { title: 'Имя', value: (r) => r.user?.name },
         { title: 'Email', value: (r) => r.user?.email },
@@ -91,7 +93,12 @@ const registrations = async (req, res) => {
         { title: 'Комментарий', value: (r) => r.comment },
         { title: 'Дата регистрации', value: (r) => r.createdAt.toISOString() },
         { title: 'Дата отмены', value: (r) => r.cancelledAt?.toISOString() },
-        { title: 'Причина отмены', value: (r) => r.cancelReason }
+        { title: 'Причина отмены', value: (r) => r.cancelReason },
+        // по столбцу на каждый вопрос формы, включая скрытые (прежние ответы остаются в истории)
+        ...questions.map((q) => ({
+            title: q.isHidden ? `${q.label} (скрыт)` : q.label,
+            value: (r) => r.answers.find((a) => a.question.id === String(q.id))?.display
+        }))
     ], list);
     res.type('text/csv; charset=utf-8').attachment(`participants-${req.params.id}.csv`).send(csv);
 };

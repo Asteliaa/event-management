@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: EventHub API
-  version: 2.2.0
+  version: 2.3.0
   description: |
     REST API веб-приложения для организации конференций, вебинаров и встреч
     с регистрацией участников и напоминаниями (курсовая работа, тема №11).
@@ -12,6 +12,8 @@ info:
     Роли: участник (user), организатор (organizer – управляет своими мероприятиями), администратор (admin).
     Ссылка подключения онлайн-мероприятия (`location.url`) возвращается только активному участнику
     опубликованного мероприятия, организатору-владельцу и администратору.
+    Вопросы регистрационной формы (К1): запись сверяет версию формы `formVersion`; если вопросы изменились,
+    ответ 409 FORM_CHANGED содержит актуальную форму в `error.form`, место не занимается.
     JWT содержит версию токенов (`tv`): после блокировки, деактивации, удаления, смены роли или пароля
     ранее выданные токены отклоняются с кодом 401.
 servers:
@@ -207,8 +209,49 @@ components:
         cancelledBy: { type: string, enum: [user, organizer, admin, system] }
         cancelReason: { type: string, description: причина отмены организатором или администратором }
         comment: { type: string }
+        answers: { type: array, items: { $ref: '#/components/schemas/Answer' }, description: 'ответы на вопросы формы; только участнику (свои) и управляющим мероприятием' }
         legacyTickets: { type: integer, description: число билетов до перехода на «одна регистрация – одно место» }
         createdAt: { type: string, format: date-time }
+    Question:
+      type: object
+      description: Вопрос регистрационной формы (публичный вид – без служебных полей и числа ответов)
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [text, choice, checkbox] }
+        label: { type: string, minLength: 3, maxLength: 200 }
+        help: { type: string, maxLength: 300 }
+        required: { type: boolean }
+        options: { type: array, items: { type: object, properties: { id: { type: string, example: o1a2b3c4d }, label: { type: string, maxLength: 100 } } }, description: только для choice, 2–10 вариантов со стабильными id }
+    ManagedQuestion:
+      allOf:
+        - $ref: '#/components/schemas/Question'
+        - type: object
+          properties:
+            position: { type: integer }
+            locked: { type: boolean, description: структура зафиксирована первой регистрацией (не снимается при отменах и удалении ответов) }
+            hidden: { type: boolean, description: скрыт окончательно }
+            answersCount: { type: integer }
+    Form:
+      type: object
+      properties:
+        formVersion: { type: integer }
+        questions: { type: array, items: { $ref: '#/components/schemas/Question' } }
+        prefill: { type: array, items: { $ref: '#/components/schemas/AnswerInput' }, description: 'вошедшему без активной регистрации – прежние ответы на те же нескрытые вопросы' }
+        formLocked: { type: boolean, description: 'только управляющим: после первой регистрации новые вопросы только необязательные' }
+        managed: { type: array, items: { $ref: '#/components/schemas/ManagedQuestion' }, description: только управляющим, включая скрытые }
+    AnswerInput:
+      type: object
+      additionalProperties: false
+      required: [question, value]
+      properties:
+        question: { type: string }
+        value: { oneOf: [{ type: string }, { type: boolean }], description: 'text – строка до 500; choice – id варианта; checkbox – true/false (строка "false" не принимается)' }
+    Answer:
+      type: object
+      properties:
+        question: { type: object, properties: { id: { type: string }, kind: { type: string }, label: { type: string }, hidden: { type: boolean } } }
+        value: { oneOf: [{ type: string }, { type: boolean }] }
+        display: { type: string, description: 'текст, название варианта или «да»/«нет»' }
     Reminder:
       type: object
       properties:
@@ -612,10 +655,13 @@ paths:
               type: object
               properties:
                 comment: { type: string, maxLength: 300 }
+                formVersion: { type: integer, description: 'версия формы, которую видел пользователь; без нее запись проходит, только если вопросов нет' }
+                answers: { type: array, items: { $ref: '#/components/schemas/AnswerInput' }, description: 'повтор вопроса, чужой или скрытый вопрос – 422' }
       responses:
         '201': { description: Создано, content: { application/json: { schema: { $ref: '#/components/schemas/Registration' } } } }
         '404': { $ref: '#/components/responses/Error' }
-        '409': { description: 'ALREADY_REGISTERED, NO_SEATS, EVENT_PAST, EVENT_CANCELLED, REGISTRATION_CLOSED, REGISTRATION_DEADLINE_PASSED; черновик – 404' }
+        '409': { description: 'ALREADY_REGISTERED, NO_SEATS, EVENT_PAST, EVENT_CANCELLED, REGISTRATION_CLOSED, REGISTRATION_DEADLINE_PASSED, FORM_CHANGED (error.form – актуальная форма); черновик – 404' }
+        '422': { description: 'ANSWERS: ошибки по вопросам, field = answers.<id вопроса>' }
     get:
       tags: [Organizer]
       summary: Участники мероприятия с email (владелец, администратор); format=csv – выгрузка
@@ -626,6 +672,100 @@ paths:
       responses:
         '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Registration' } } }, text/csv: {} } }
         '403': { $ref: '#/components/responses/Error' }
+  /events/{id}/questions:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    get:
+      tags: [Registrations]
+      summary: Форма регистрации (вопросы опубликованного мероприятия; черновик – владельцу и администратору)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Form' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [Organizer]
+      summary: Добавить вопрос (до 10 действующих; после первой регистрации – только необязательный)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [kind, label]
+              properties:
+                kind: { type: string, enum: [text, choice, checkbox] }
+                label: { type: string, minLength: 3, maxLength: 200 }
+                help: { type: string, maxLength: 300 }
+                required: { type: boolean }
+                options: { type: array, minItems: 2, maxItems: 10, items: { type: object, properties: { label: { type: string, maxLength: 100 } } } }
+      responses:
+        '201': { description: Создано, content: { application/json: { schema: { $ref: '#/components/schemas/ManagedQuestion' } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { description: 'QUESTIONS_LOCKED (мероприятие началось или отменено), QUESTION_LOCKED (обязательный после первой регистрации)' }
+        '422': { description: 'Ошибка данных или QUESTIONS_LIMIT' }
+  /events/{id}/questions/order:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    put:
+      tags: [Organizer]
+      summary: Порядок действующих вопросов (все по одному разу)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        content: { application/json: { schema: { type: object, properties: { ids: { type: array, items: { type: string } } } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ManagedQuestion' } } } } }
+  /events/{id}/questions/{questionId}:
+    parameters:
+      - { $ref: '#/components/parameters/id' }
+      - { name: questionId, in: path, required: true, schema: { type: string } }
+    patch:
+      tags: [Organizer]
+      summary: Изменить вопрос
+      description: 'До фиксации – любые поля (id переданных вариантов сохраняются). После – только help, required: false и hidden: true (скрытие окончательное).'
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                kind: { type: string, enum: [text, choice, checkbox] }
+                label: { type: string }
+                help: { type: string }
+                required: { type: boolean }
+                options: { type: array, items: { type: object, properties: { id: { type: string }, label: { type: string } } } }
+                hidden: { type: boolean, enum: [true] }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ManagedQuestion' } } } }
+        '409': { description: 'QUESTION_LOCKED, QUESTIONS_LOCKED' }
+    delete:
+      tags: [Organizer]
+      summary: Удалить незафиксированный вопрос
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { $ref: '#/components/responses/NoContent' }
+        '409': { description: 'QUESTION_HAS_ANSWERS – вопрос зафиксирован, его можно только скрыть' }
+  /registrations/{id}/answers:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    put:
+      tags: [Registrations]
+      summary: Изменить свои ответы до начала мероприятия
+      description: 'Только сам участник, активная регистрация, опубликованное мероприятие до начала (закрытие приема регистраций не мешает). Место, регистрация и напоминания не меняются. Ответы на скрытые вопросы не редактируются.'
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [formVersion, answers]
+              properties:
+                formVersion: { type: integer }
+                answers: { type: array, items: { $ref: '#/components/schemas/AnswerInput' } }
+      responses:
+        '200': { description: Ответы регистрации, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Answer' } } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { description: 'REGISTRATION_CANCELLED, EVENT_CANCELLED, EVENT_STARTED, FORM_CHANGED' }
+        '422': { description: Ошибки по вопросам }
   /registrations/{id}:
     parameters: [{ $ref: '#/components/parameters/id' }]
     patch:

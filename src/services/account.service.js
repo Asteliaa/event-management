@@ -113,7 +113,7 @@ const reactivateByAdmin = async (id) => {
 // - users: имя → «Удаленный пользователь», email и город → NULL, хеш пароля → случайный (вход невозможен),
 //   роль → user, блокировка снимается, status = deleted, token_version + 1 (токены и сокеты недействительны);
 // - messages: автор → «Удаленный пользователь», текст → «Сообщение удалено» (текст мог содержать личные данные);
-// - registrations: комментарий очищается; будущие активные регистрации отменяются (cancelled_by = system),
+// - registrations: комментарий очищается, ответы на вопросы формы удаляются; будущие активные регистрации отменяются (cancelled_by = system),
 //   места освобождаются; прошедшие остаются в истории (статистика мероприятий не искажается);
 // - reminders: ожидающие отменяются;
 // - notifications и favorites пользователя удаляются;
@@ -155,6 +155,9 @@ const anonymize = async (user, transaction) => {
     }
     const q = (sql) => sequelize.query(sql, { replacements: { id, name: User.DELETED_NAME }, transaction });
     await q(`UPDATE registrations SET comment = '', updated_at = now() WHERE user_id = :id AND comment <> ''`);
+    // ответы на вопросы формы удаляются полностью: текст, выбранные варианты и флажки.
+    // Фиксация вопросов (locked_at) при этом сохраняется
+    await q('DELETE FROM registration_answers WHERE registration_id IN (SELECT id FROM registrations WHERE user_id = :id)');
     await q(`UPDATE reminders SET status = 'cancelled', cancel_reason = 'account_deleted', updated_at = now()
              WHERE user_id = :id AND status = 'pending'`);
     await q('DELETE FROM notifications WHERE user_id = :id');

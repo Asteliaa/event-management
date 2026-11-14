@@ -6,6 +6,8 @@ const schemas = require('../validators/event');
 const { registrationList, managedList } = require('../validators/misc');
 const { idParam } = require('../validators/common');
 const ctrl = require('../controllers/event.controller');
+const questions = require('../controllers/question.controller');
+const questionSchemas = require('../validators/question');
 
 // /api/v1/events
 router.get('/', validate({ query: schemas.list }), h(ctrl.list));
@@ -25,6 +27,15 @@ router.get('/:id/stats', authenticate, validate({ params: idParam }), h(ctrl.sta
 router.post('/:id/publish', authenticate, validate({ params: idParam }), h(ctrl.publish));
 router.post('/:id/unpublish', authenticate, validate({ params: idParam }), h(ctrl.unpublish));
 router.post('/:id/cancel', authenticate, validate({ params: idParam, body: schemas.cancel }), h(ctrl.cancel));
+
+// Вопросы регистрационной формы: просмотр – всем (черновик – владельцу и администратору),
+// изменение – владельцу и администратору (проверяет сервис)
+router.get('/:id/questions', validate({ params: idParam }), optionalAuth, h(questions.list));
+router.post('/:id/questions', authenticate, validate({ params: idParam, body: questionSchemas.create }), h(questions.create));
+router.put('/:id/questions/order', authenticate, validate({ params: idParam, body: questionSchemas.reorder }), h(questions.reorder));
+router.patch('/:id/questions/:questionId', authenticate,
+    validate({ params: questionSchemas.params, body: questionSchemas.update }), h(questions.update));
+router.delete('/:id/questions/:questionId', authenticate, validate({ params: questionSchemas.params }), h(questions.remove));
 
 // Вложенный ресурс: регистрации мероприятия
 router.post('/:id/registrations', authenticate, validate({ params: idParam, body: schemas.register }), h(ctrl.register));

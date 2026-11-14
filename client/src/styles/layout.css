@@ -132,6 +132,11 @@
 .timeline__body p { margin: 0; font-size: var(--fs-sm); }
 .timeline__side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; text-align: right; }
 .timeline__side small { font-size: var(--fs-xs); }
+.timeline__entry { display: grid; gap: var(--sp-2); }
+.timeline__answers { padding: 0 var(--sp-4); font-size: var(--fs-sm); }
+.timeline__answers summary { cursor: pointer; color: var(--muted); }
+.timeline__answers ul { margin: var(--sp-2) 0; padding-left: var(--sp-5); }
+.timeline__answers .btn { margin-top: var(--sp-2); }
 
 /* ---------- Админ-панель ---------- */
 .admin { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: var(--sp-6); align-items: start; }

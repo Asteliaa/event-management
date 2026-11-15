@@ -12,7 +12,9 @@ import { answerLine } from '../../utils/answers.js';
 // Отмененные регистрации остаются в списке как история
 export default function ParticipantsModal({ event, onClose }) {
   const { notify } = useNotifications();
-  const { data, loading, error, setData } = useFetch(() => eventsApi.participants(event.id), [event.id]);
+  const { data, loading, error, setData, reload } = useFetch(() => eventsApi.participants(event.id), [event.id]);
+  // лист ожидания (К2): ожидающие по порядку; освобожденное место сервер сразу отдает первому подходящему
+  const queue = useFetch(() => eventsApi.waitlist(event.id), [event.id]);
 
   async function exportCsv() {
     try {
@@ -36,6 +38,9 @@ export default function ParticipantsModal({ event, onClose }) {
     try {
       patchRow(await registrationsApi.cancel(cancelling.id, reason.trim()));
       notify('Участие отменено, участник получит уведомление', 'info');
+      // место могло достаться ожидающему: список участников и очередь перечитываются
+      reload();
+      queue.reload();
       setCancelling(null);
       setReason('');
     } catch (err) {
@@ -107,6 +112,33 @@ export default function ParticipantsModal({ event, onClose }) {
             </tbody>
           </table>
         </div>
+      )}
+      {queue.data?.length > 0 && (
+        <section className="stack waitlist-section">
+          <h3 className="form__section-title">Лист ожидания ({queue.data.length})</h3>
+          <p className="muted small">
+            Освободившееся место автоматически получает первый подходящий в очереди. Заблокированные и деактивированные
+            пропускаются, но сохраняют свое место в очереди.
+          </p>
+          <div className="table-wrap">
+            <table className="table">
+              <thead><tr><th>№</th><th>Пользователь</th><th className="hide-mobile">В очереди с</th></tr></thead>
+              <tbody>
+                {queue.data.map((w) => (
+                  <tr key={w.id}>
+                    <td>{w.ahead + 1}</td>
+                    <td>
+                      {w.user?.name}<small className="muted">{w.user?.email}</small>
+                      {w.inactive && <small className="chip">сейчас пропускается</small>}
+                      {w.answers?.map((a) => <small key={a.question.id} className="muted">{answerLine(a)}</small>)}
+                    </td>
+                    <td className="hide-mobile nowrap">{formatShort(w.joinedAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
       )}
       {cancelling && (
         <div className="stack notice">

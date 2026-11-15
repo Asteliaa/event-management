@@ -5,6 +5,8 @@ const { sequelize, User, Event } = require('../models');
 const ApiError = require('../utils/ApiError');
 const passwordReset = require('./password-reset.service');
 const notify = require('../socket/notify');
+const notificationService = require('./notification.service');
+const waitlist = require('./waitlist-core');
 
 // Три разных действия с аккаунтом:
 // 1. Блокировка (администратор) – обратимая мера: вход и запросы запрещены, данные не меняются.
@@ -15,8 +17,12 @@ const notify = require('../socket/notify');
 //    чтобы история регистраций, мероприятий и чатов не удалялась каскадом.
 // Во всех случаях token_version увеличивается: выданные JWT и открытые сокеты перестают действовать.
 
+// FOR NO KEY UPDATE: изменения одного аккаунта выполняются по очереди, но не мешают вставке строк,
+// ссылающихся на пользователя (внешний ключ берет FOR KEY SHARE). Иначе продвижение очереди
+// (мероприятие → вставка регистрации → ключ пользователя) и удаление аккаунта (пользователь → мероприятия)
+// взаимно блокировались бы
 const lockUser = async (id, transaction) => {
-    const user = await User.scope('withPassword').findByPk(id, { transaction, lock: transaction.LOCK.UPDATE });
+    const user = await User.scope('withPassword').findByPk(id, { transaction, lock: transaction.LOCK.NO_KEY_UPDATE });
     if (!user || user.status === 'deleted') throw ApiError.notFound('Пользователь не найден');
     return user;
 };
@@ -44,7 +50,7 @@ const activeEventsCount = async (id, transaction) => {
 
 const updateByAdmin = async (id, { role, blocked }, currentUser) => {
     assertNotSelf(id, currentUser, 'Нельзя изменить роль или заблокировать самого себя');
-    const user = await sequelize.transaction(async (transaction) => {
+    const { user, unblocked } = await sequelize.transaction(async (transaction) => {
         const u = await lockUser(id, transaction);
         const changes = {};
         if (role !== undefined && role !== u.role) {
@@ -67,9 +73,11 @@ const updateByAdmin = async (id, { role, blocked }, currentUser) => {
             changes.tokenVersion = u.tokenVersion + 1;
             await u.update(changes, { transaction });
         }
-        return u;
+        return { user: u, unblocked: changes.blocked === false };
     });
     notify.disconnectUser(user.id);
+    // снятие блокировки: свободное место в очередях, где пользователь ждет, достается по порядку (К2)
+    if (unblocked) await waitlist.promoteForUser(user.id);
     return User.findByPk(user.id);
 };
 
@@ -98,12 +106,14 @@ const deactivateByAdmin = async (id, currentUser) => {
 };
 
 const reactivateByAdmin = async (id) => {
-    await sequelize.transaction(async (transaction) => {
+    const reactivated = await sequelize.transaction(async (transaction) => {
         const user = await lockUser(id, transaction);
-        if (user.status === 'deactivated') {
-            await user.update({ status: 'active', deactivatedAt: null, deactivatedBy: null }, { transaction });
-        }
+        if (user.status !== 'deactivated') return false;
+        await user.update({ status: 'active', deactivatedAt: null, deactivatedBy: null }, { transaction });
+        return true;
     });
+    // восстановленный пользователь снова участвует в очередях; чужие занятые места не отзываются (К2)
+    if (reactivated) await waitlist.promoteForUser(id);
     return User.findByPk(id);
 };
 
@@ -116,6 +126,8 @@ const reactivateByAdmin = async (id) => {
 // - registrations: комментарий очищается, ответы на вопросы формы удаляются; будущие активные регистрации отменяются (cancelled_by = system),
 //   места освобождаются; прошедшие остаются в истории (статистика мероприятий не искажается);
 // - reminders: ожидающие отменяются;
+// - waitlist_entries: ожидающие записи закрываются (account_deleted), ответы очереди удаляются;
+//   освободившиеся места в той же транзакции занимает очередь мероприятия (К2);
 // - notifications и favorites пользователя удаляются;
 // - черновики пользователя без регистраций удаляются.
 // Что остается: строка users (id) как ссылка для истории, прошедшие и отмененные мероприятия организатора.
@@ -134,6 +146,16 @@ const anonymize = async (user, transaction) => {
     }
     // действующие ссылки восстановления пароля больше не работают
     await passwordReset.revokeAll(id, transaction);
+
+    // общий порядок блокировок: пользователь (уже заблокирован) → мероприятия по возрастанию id → регистрации и очередь.
+    // Блокируются мероприятия, где у пользователя активная регистрация или ожидающая запись
+    const touched = await sequelize.query(
+        `SELECT event_id FROM registrations WHERE user_id = :id AND status = 'registered'
+         UNION SELECT event_id FROM waitlist_entries WHERE user_id = :id AND status = 'waiting'`,
+        { replacements: { id }, type: QueryTypes.SELECT, transaction }
+    );
+    await waitlist.lockEvents(touched.map((r) => r.event_id), transaction);
+    await waitlist.close({ userId: id, reason: 'account_deleted' }, transaction);
 
     // будущие активные регистрации: отмена с освобождением мест (счетчик меняется в той же транзакции)
     const future = await sequelize.query(
@@ -158,6 +180,7 @@ const anonymize = async (user, transaction) => {
     // ответы на вопросы формы удаляются полностью: текст, выбранные варианты и флажки.
     // Фиксация вопросов (locked_at) при этом сохраняется
     await q('DELETE FROM registration_answers WHERE registration_id IN (SELECT id FROM registrations WHERE user_id = :id)');
+    await q('DELETE FROM waitlist_answers WHERE entry_id IN (SELECT id FROM waitlist_entries WHERE user_id = :id)');
     await q(`UPDATE reminders SET status = 'cancelled', cancel_reason = 'account_deleted', updated_at = now()
              WHERE user_id = :id AND status = 'pending'`);
     await q('DELETE FROM notifications WHERE user_id = :id');
@@ -179,10 +202,15 @@ const anonymize = async (user, transaction) => {
         deactivatedBy: null,
         tokenVersion: user.tokenVersion + 1
     }, { transaction });
-    return future.map((r) => r.event_id);
+    // освобожденные места – следующим в очередях (уведомления удаляемому не создаются: его очередь закрыта)
+    const eventIds = [...new Set(future.map((r) => String(r.event_id)))].sort((a, b) => Number(a) - Number(b));
+    const notificationIds = [];
+    for (const eventId of eventIds) notificationIds.push(...(await waitlist.promote(eventId, transaction)).notificationIds);
+    return { eventIds, notificationIds };
 };
 
-const finishDeletion = (userId, eventIds) => {
+const finishDeletion = async (userId, { eventIds, notificationIds }) => {
+    await notificationService.deliver(notificationIds);
     notify.disconnectUser(userId);
     for (const eventId of eventIds) notify.revokeChat(userId, eventId, 'account_deleted');
 };
@@ -193,13 +221,13 @@ const deleteSelf = async (userId, { password }) => {
         await assertPassword(user, password);
         return anonymize(user, transaction);
     });
-    finishDeletion(userId, eventIds);
+    await finishDeletion(userId, eventIds);
 };
 
 const deleteByAdmin = async (id, currentUser) => {
     assertNotSelf(id, currentUser, 'Нельзя удалить самого себя');
-    const eventIds = await sequelize.transaction(async (transaction) => anonymize(await lockUser(id, transaction), transaction));
-    finishDeletion(id, eventIds);
+    const result = await sequelize.transaction(async (transaction) => anonymize(await lockUser(id, transaction), transaction));
+    await finishDeletion(id, result);
 };
 
 // Есть ли у пользователя будущие опубликованные мероприятия (для подсказки в интерфейсе)

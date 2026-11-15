@@ -114,6 +114,18 @@ export default function EventFormPage() {
   // идет – нельзя менять начало, пояс, вместимость, регистрацию и формат, окончание – только продлить;
   // завершено – можно исправить только описание
   const phase = existing.data?.status === 'published' ? existing.data.phase : null;
+  // лист ожидания (К2): при сохранении освободившиеся места сразу займут ожидающие по порядку
+  const waiting = existing.data?.waitlistCount || 0;
+  const before = existing.data;
+  const moreSeats = before && (form.capacity === '' ? before.capacity !== null : Number(form.capacity) > (before.capacity ?? Infinity));
+  const reopened = before && !before.registrationOpen && form.registrationOpen;
+  let waitlistNotice = null;
+  if (waiting > 0 && (moreSeats || reopened)) {
+    waitlistNotice = `В листе ожидания ${waiting}. После сохранения свободные места автоматически займут ожидающие по порядку очереди`
+      + (form.registrationOpen ? '.' : ', когда прием регистраций будет открыт.');
+  } else if (waiting > 0 && before.registrationOpen && !form.registrationOpen) {
+    waitlistNotice = `В листе ожидания ${waiting}. Закрытие приема – пауза: очередь сохранится, но места не будут раздаваться до открытия.`;
+  }
   const live = phase === 'live';
   const finished = phase === 'finished';
   const locked = live || finished;
@@ -193,6 +205,7 @@ export default function EventFormPage() {
               </Field>
             </div>
             <label className="checkbox"><input type="checkbox" checked={form.registrationOpen} onChange={set('registrationOpen')} disabled={locked} /> Регистрация открыта</label>
+            {waitlistNotice && <p className="notice small">{waitlistNotice}</p>}
           </div>
           <div className="form__section">
             <h3 className="form__section-title">Место проведения</h3>

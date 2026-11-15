@@ -1,6 +1,6 @@
 # Модель данных EventHub
 
-Схема после миграций этапов А и Б, точки «Завершение функциональных сценариев» и контрольной точки К1 «Вопросы регистрационной формы» (`migrations/`). Всего 11 таблиц. Диаграмма в формате Mermaid отображается на GitHub и в редакторах с поддержкой Mermaid.
+Схема после миграций этапов А и Б, точки «Завершение функциональных сценариев» и контрольных точек К1 «Вопросы регистрационной формы» и К2 «Лист ожидания» (`migrations/`). Всего 13 таблиц. Диаграмма в формате Mermaid отображается на GitHub и в редакторах с поддержкой Mermaid.
 
 ```mermaid
 erDiagram
@@ -24,6 +24,11 @@ erDiagram
     events ||--o{ registration_questions : "event_id"
     registrations ||--o{ registration_answers : "(registration_id, event_id)"
     registration_questions ||--o{ registration_answers : "(question_id, event_id)"
+    events ||--o{ waitlist_entries : "event_id"
+    users ||--o{ waitlist_entries : "user_id"
+    registrations |o--o| waitlist_entries : "registration_id (после продвижения)"
+    waitlist_entries ||--o{ waitlist_answers : "(entry_id, event_id)"
+    registration_questions ||--o{ waitlist_answers : "(question_id, event_id)"
 
     users {
         bigint id PK
@@ -152,6 +157,26 @@ erDiagram
         varchar option_id
         boolean checked "false – тоже значение"
     }
+    waitlist_entries {
+        bigint id PK "порядок очереди"
+        bigint event_id FK
+        bigint user_id FK
+        text status "waiting | promoted | left | closed"
+        timestamptz consent_at "согласие на автоматическую запись"
+        int form_version
+        bigint registration_id FK "только у promoted"
+        text close_reason "deadline | started | event_cancelled | account_deleted"
+        timestamptz ended_at
+    }
+    waitlist_answers {
+        bigint id PK
+        bigint entry_id FK
+        bigint event_id FK
+        bigint question_id FK
+        varchar text_value
+        varchar option_id
+        boolean checked
+    }
 ```
 
 ## Ограничения и индексы, важные для логики
@@ -170,6 +195,12 @@ erDiagram
 | registration_answers | Один ответ на вопрос в регистрации | UNIQUE `(registration_id, question_id)` |
 | registration_answers | Вопрос и регистрация относятся к одному мероприятию | составные внешние ключи `(registration_id, event_id)` → registrations и `(question_id, event_id)` → registration_questions |
 | registration_questions, events | Фиксация формы не зависит от числа ответов | `events.form_locked_at` и `locked_at` ставятся при первой регистрации в той же транзакции (вопрос, добавленный позже, – при создании) и не снимаются |
+| waitlist_entries | Не больше одной ожидающей записи пользователя на мероприятие | частичный уникальный индекс `waitlist_entries_one_waiting (event_id, user_id) WHERE status = 'waiting'` |
+| waitlist_entries | Завершенная запись имеет отметку времени; причина – только у закрытой; регистрация – только у продвинутой | CHECK `waitlist_entries_ended_check`, `waitlist_entries_reason_check`, `waitlist_entries_registration_check` |
+| waitlist_entries | Порядок очереди и быстрый поиск первого | индекс `waitlist_entries_queue_idx (event_id, id) WHERE status = 'waiting'` |
+| waitlist_answers | Те же правила, что у registration_answers | CHECK `waitlist_answers_one_value`, UNIQUE `(entry_id, question_id)`, составные внешние ключи `(entry_id, event_id)` и `(question_id, event_id)` |
+| events, waitlist_entries | Место после освобождения не перехватывается прямой записью | продвижение в той же транзакции под блокировкой строки мероприятия; условие `NOT EXISTS (подходящий ожидающий)` в UPDATE брони |
+| notifications | Уведомления листа ожидания | ключи `waitlist:<id>:promoted`, `waitlist:<id>:closed`; типы `waitlist_promoted`, `waitlist_closed` |
 | users | email обязателен, кроме удаленных; состояние согласовано с отметками времени | CHECK `users_email_unless_deleted`, `users_deleted_at_check`, `users_deactivated_check` |
 
 Пользователь при удалении не удаляется из таблицы, а обезличивается, поэтому внешние ключи с `ON DELETE CASCADE` на `users` историю не стирают.

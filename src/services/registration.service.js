@@ -1,11 +1,12 @@
 const { Op } = require('sequelize');
-const { sequelize, Event, Registration } = require('../models');
+const { sequelize, Event, Registration, WaitlistEntry } = require('../models');
 const ApiError = require('../utils/ApiError');
 const reminderService = require('./reminder.service');
 const notificationService = require('./notification.service');
 const notify = require('../socket/notify');
 const questionService = require('./question.service');
 const { canManageEvent, isAdmin } = require('./access');
+const waitlist = require('./waitlist-core');
 
 // Одна регистрация – одно место. Счетчик events.seats_taken всегда равен числу активных
 // (не cancelled) регистраций: он меняется только здесь, в одной транзакции с регистрацией или отменой
@@ -37,13 +38,15 @@ function revealIfActive(registration) {
 
 // Бронирование места: условие «регистрация доступна и есть место» проверяется и счетчик увеличивается
 // одним UPDATE. Строка мероприятия блокируется до конца транзакции, поэтому параллельные запросы
-// выполняются по очереди и не превысят вместимость (дополнительно это гарантирует CHECK в схеме)
+// выполняются по очереди и не превысят вместимость (дополнительно это гарантирует CHECK в схеме).
+// Место не занимается напрямую, пока в листе ожидания есть тот, кому оно положено раньше (К2)
 const reserveSeat = async (eventId, transaction) => {
     const [rows] = await sequelize.query(
         `UPDATE events SET seats_taken = seats_taken + 1, updated_at = now()
          WHERE id = :eventId AND status = 'published' AND registration_open
            AND starts_at > now() AND (registration_deadline IS NULL OR registration_deadline > now())
            AND (capacity IS NULL OR seats_taken < capacity)
+           AND NOT ${waitlist.eligibleWaitingSql('events.id')}
          RETURNING id`,
         { replacements: { eventId }, transaction }
     );
@@ -57,7 +60,7 @@ const releaseSeat = (eventId, transaction) => sequelize.query(
 );
 
 // Причина, по которой бронирование не удалось
-const explainFailure = async (eventId, transaction) => {
+const explainFailure = async (eventId, user, transaction) => {
     const event = await Event.findByPk(eventId, { transaction });
     if (!event || event.status === 'draft') return ApiError.notFound('Мероприятие не найдено');
     if (event.status === 'cancelled') return ApiError.conflict('Мероприятие отменено', 'EVENT_CANCELLED');
@@ -65,6 +68,12 @@ const explainFailure = async (eventId, transaction) => {
     if (!event.registrationOpen) return ApiError.conflict('Регистрация закрыта организатором', 'REGISTRATION_CLOSED');
     if (event.registrationDeadline && event.registrationDeadline <= new Date()) {
         return ApiError.conflict('Срок регистрации истек', 'REGISTRATION_DEADLINE_PASSED');
+    }
+    if (await WaitlistEntry.count({ where: { eventId, userId: user.id, status: 'waiting' }, transaction })) {
+        return ApiError.conflict('Вы в листе ожидания: место будет занято автоматически, когда освободится', 'ALREADY_WAITING');
+    }
+    if (event.capacity === null || event.seatsTaken < event.capacity) {
+        return ApiError.conflict('Освободившееся место достается первому в листе ожидания', 'WAITLIST_PRIORITY');
     }
     return ApiError.conflict('Свободных мест нет', 'NO_SEATS');
 };
@@ -84,7 +93,7 @@ const register = (eventId, user, { comment, formVersion, answers } = {}) => sequ
     if (active) throw alreadyRegistered();
 
     const event = await reserveSeat(eventId, transaction);
-    if (!event) throw await explainFailure(eventId, transaction);
+    if (!event) throw await explainFailure(eventId, user, transaction);
 
     let registration;
     try {
@@ -101,6 +110,18 @@ const register = (eventId, user, { comment, formVersion, answers } = {}) => sequ
     const answerMap = await questionService.answersFor([registration.id], transaction);
     return { registration, event, reminder, answers: answerMap.get(String(registration.id)) || [] };
 });
+
+// Отмена: порядок блокировок общий для всего приложения – сначала строка мероприятия (FOR UPDATE:
+// освобождение места и продвижение очереди), затем строка регистрации
+const lockForCancel = async (id, transaction) => {
+    const found = await Registration.findByPk(id, { transaction, attributes: ['id', 'eventId'] });
+    if (!found) throw ApiError.notFound('Регистрация не найдена');
+    const event = await Event.findByPk(found.eventId, {
+        transaction, lock: transaction.LOCK.UPDATE, attributes: ['id', 'organizerId', 'status', 'startsAt', 'endsAt']
+    });
+    const registration = await Registration.findByPk(id, { transaction, lock: transaction.LOCK.UPDATE });
+    return { registration, event };
+};
 
 const findOrFail = async (id, transaction) => {
     // FOR UPDATE: изменение и отмена одной регистрации выполняются по очереди
@@ -156,10 +177,11 @@ const cancelInTransaction = async (registration, actor, transaction, reason = nu
 };
 
 // Отмена участия – только до начала мероприятия: после начала неявку отмечают посещением, а не отменой.
-// Участник отменяет свою регистрацию без причины; организатор мероприятия и администратор – с причиной
+// Участник отменяет свою регистрацию без причины; организатор мероприятия и администратор – с причиной.
+// Освободившееся место в той же транзакции достается первому подходящему в листе ожидания (К2)
 const cancel = async (id, user, { reason } = {}) => {
     const ids = await sequelize.transaction(async (transaction) => {
-        const { registration, event } = await findOrFail(id, transaction);
+        const { registration, event } = await lockForCancel(id, transaction);
         const actor = assertActor(user, registration, event);
         // повторная отмена (например, двойной клик) ничего не меняет
         if (registration.status === 'cancelled') return [];
@@ -172,7 +194,9 @@ const cancel = async (id, user, { reason } = {}) => {
                 details: [{ field: 'body.reason', message: 'Укажите причину отмены участия' }]
             });
         }
-        return cancelInTransaction(registration, actor, transaction, actor === 'user' ? null : reason);
+        const created = await cancelInTransaction(registration, actor, transaction, actor === 'user' ? null : reason);
+        const promoted = await waitlist.promote(event.id, transaction);
+        return [...created, ...promoted.notificationIds];
     });
     await notificationService.deliver(ids);
     const registration = await withEvent(id);

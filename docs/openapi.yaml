@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: EventHub API
-  version: 2.3.0
+  version: 2.4.0
   description: |
     REST API веб-приложения для организации конференций, вебинаров и встреч
     с регистрацией участников и напоминаниями (курсовая работа, тема №11).
@@ -25,6 +25,8 @@ tags:
     description: Каталог мероприятий
   - name: Registrations
     description: Регистрации на мероприятия
+  - name: Waitlist
+    description: Лист ожидания заполненных мероприятий с автоматической записью по очереди
   - name: Organizer
     description: Управление мероприятиями (организатор-владелец и администратор)
   - name: Reminders
@@ -149,6 +151,7 @@ components:
         registrationOpen: { type: boolean }
         registrationDeadline: { type: string, format: date-time, nullable: true }
         registrationAvailable: { type: boolean, description: можно ли зарегистрироваться сейчас }
+        waitlistOpen: { type: boolean, description: 'можно ли встать в лист ожидания: запись открыта во всем, кроме мест, а места заняты' }
         scheduleVersion: { type: integer, example: 1, description: увеличивается при каждом переносе }
         publishedAt: { type: string, format: date-time }
         cancelledAt: { type: string, format: date-time }
@@ -171,6 +174,16 @@ components:
             myRegistration: { $ref: '#/components/schemas/Registration' }
             myReminders: { type: array, items: { $ref: '#/components/schemas/Reminder' } }
             isFavorite: { type: boolean }
+            myWaitlist:
+              type: object
+              nullable: true
+              description: 'своя ожидающая запись листа ожидания; до продвижения ссылки подключения, чата и напоминаний нет'
+              properties:
+                id: { type: string }
+                status: { type: string, enum: [waiting] }
+                ahead: { type: integer, description: ожидающих впереди }
+                joinedAt: { type: string, format: date-time }
+            waitlistCount: { type: integer, description: 'только управляющим: число ожидающих' }
     EventInput:
       type: object
       description: Черновик может быть неполным; для публикации нужны даты, часовой пояс и место (город или ссылка)
@@ -252,6 +265,22 @@ components:
         question: { type: object, properties: { id: { type: string }, kind: { type: string }, label: { type: string }, hidden: { type: boolean } } }
         value: { oneOf: [{ type: string }, { type: boolean }] }
         display: { type: string, description: 'текст, название варианта или «да»/«нет»' }
+    WaitlistEntry:
+      type: object
+      properties:
+        id: { type: string }
+        event: { description: 'id или объект мероприятия' }
+        user: { description: 'id или объект пользователя (в очереди мероприятия – с email)' }
+        status: { type: string, enum: [waiting, promoted, left, closed] }
+        registration: { type: string, description: 'id регистрации, созданной при продвижении' }
+        closeReason: { type: string, enum: [deadline, started, event_cancelled, account_deleted] }
+        consentAt: { type: string, format: date-time, description: согласие на автоматическую запись }
+        joinedAt: { type: string, format: date-time }
+        endedAt: { type: string, format: date-time }
+        ahead: { type: integer, description: 'только у ожидающих: сколько ожидающих впереди (включая временно пропускаемых)' }
+        inactive: { type: boolean, description: 'очередь мероприятия: пользователь заблокирован или деактивирован и сейчас пропускается, место в очереди сохранено' }
+        questionsCount: { type: integer, description: 'мои записи: число действующих вопросов формы' }
+        answers: { type: array, items: { $ref: '#/components/schemas/Answer' } }
     Reminder:
       type: object
       properties:
@@ -269,7 +298,7 @@ components:
       type: object
       properties:
         id: { type: string }
-        type: { type: string, enum: [reminder, event_rescheduled, event_location_changed, event_cancelled, registration_cancelled] }
+        type: { type: string, enum: [reminder, event_rescheduled, event_location_changed, event_cancelled, registration_cancelled, waitlist_promoted, waitlist_closed] }
         event: { oneOf: [{ type: string }, { $ref: '#/components/schemas/Event' }] }
         registration: { type: string }
         reminder: { type: string }
@@ -660,7 +689,7 @@ paths:
       responses:
         '201': { description: Создано, content: { application/json: { schema: { $ref: '#/components/schemas/Registration' } } } }
         '404': { $ref: '#/components/responses/Error' }
-        '409': { description: 'ALREADY_REGISTERED, NO_SEATS, EVENT_PAST, EVENT_CANCELLED, REGISTRATION_CLOSED, REGISTRATION_DEADLINE_PASSED, FORM_CHANGED (error.form – актуальная форма); черновик – 404' }
+        '409': { description: 'ALREADY_REGISTERED, NO_SEATS, EVENT_PAST, EVENT_CANCELLED, REGISTRATION_CLOSED, REGISTRATION_DEADLINE_PASSED, FORM_CHANGED (error.form – актуальная форма), ALREADY_WAITING (пользователь в листе ожидания), WAITLIST_PRIORITY (свободное место положено первому в листе ожидания); черновик – 404' }
         '422': { description: 'ANSWERS: ошибки по вопросам, field = answers.<id вопроса>' }
     get:
       tags: [Organizer]
@@ -672,6 +701,86 @@ paths:
       responses:
         '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Registration' } } }, text/csv: {} } }
         '403': { $ref: '#/components/responses/Error' }
+  /events/{id}/waitlist:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post:
+      tags: [Waitlist]
+      summary: Встать в лист ожидания заполненного мероприятия
+      description: 'Только когда запись открыта во всем, кроме мест (опубликовано, до начала, прием открыт, срок не истек, вместимость задана и места заняты). Нужно согласие на автоматическую запись. Ответы на вопросы формы проверяются так же, как при записи. Освободившееся место занимается автоматически по порядку очереди.'
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                autoPromote: { type: boolean, description: 'согласие на автоматическую запись; без true – 422 CONSENT_REQUIRED' }
+                formVersion: { type: integer }
+                answers: { type: array, items: { $ref: '#/components/schemas/AnswerInput' } }
+      responses:
+        '201': { description: Запись в очереди, content: { application/json: { schema: { $ref: '#/components/schemas/WaitlistEntry' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { description: 'SEATS_AVAILABLE, ALREADY_WAITING, ALREADY_REGISTERED, EVENT_PAST, EVENT_CANCELLED, REGISTRATION_CLOSED, REGISTRATION_DEADLINE_PASSED, FORM_CHANGED' }
+        '422': { description: 'CONSENT_REQUIRED; ошибки по вопросам (answers.<id>)' }
+    get:
+      tags: [Waitlist]
+      summary: Лист ожидания мероприятия по порядку (владелец, администратор)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [waiting, promoted, left, closed, all], default: waiting } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/WaitlistEntry' } } } } }
+        '403': { $ref: '#/components/responses/Error' }
+  /waitlist/{id}:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    get:
+      tags: [Waitlist]
+      summary: Запись листа ожидания с ответами (владелец записи, владелец мероприятия, администратор)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/WaitlistEntry' } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [Waitlist]
+      summary: Выйти из листа ожидания
+      description: 'Запись остается в истории (left), ответы очереди удаляются и не подставляются при следующей записи. Повторный выход ничего не меняет.'
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/WaitlistEntry' } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { description: 'WAITLIST_PROMOTED (место уже получено), WAITLIST_NOT_WAITING' }
+  /waitlist/{id}/answers:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    put:
+      tags: [Waitlist]
+      summary: Изменить свои ответы в листе ожидания
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [formVersion, answers]
+              properties:
+                formVersion: { type: integer }
+                answers: { type: array, items: { $ref: '#/components/schemas/AnswerInput' } }
+      responses:
+        '200': { description: Ответы, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Answer' } } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { description: 'WAITLIST_PROMOTED, WAITLIST_NOT_WAITING, EVENT_CANCELLED, EVENT_STARTED, FORM_CHANGED' }
+        '422': { description: Ошибки по вопросам }
+  /auth/me/waitlist:
+    get:
+      tags: [Waitlist]
+      summary: Мои записи в листе ожидания
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [waiting, promoted, left, closed, all], default: waiting } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/WaitlistEntry' } } } } }
   /events/{id}/questions:
     parameters: [{ $ref: '#/components/parameters/id' }]
     get:

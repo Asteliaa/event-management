@@ -7,6 +7,8 @@ const { registrationList, managedList } = require('../validators/misc');
 const { idParam } = require('../validators/common');
 const ctrl = require('../controllers/event.controller');
 const questions = require('../controllers/question.controller');
+const waitlist = require('../controllers/waitlist.controller');
+const waitlistSchemas = require('../validators/waitlist');
 const questionSchemas = require('../validators/question');
 
 // /api/v1/events
@@ -41,5 +43,10 @@ router.delete('/:id/questions/:questionId', authenticate, validate({ params: que
 router.post('/:id/registrations', authenticate, validate({ params: idParam, body: schemas.register }), h(ctrl.register));
 router.get('/:id/registrations', authenticate,
     validate({ params: idParam, query: registrationList }), h(ctrl.registrations));
+
+// Лист ожидания (К2): постановка – вошедшему пользователю на заполненное мероприятие,
+// очередь целиком – владельцу и администратору
+router.post('/:id/waitlist', authenticate, validate({ params: idParam, body: waitlistSchemas.join }), h(waitlist.join));
+router.get('/:id/waitlist', authenticate, validate({ params: idParam, query: waitlistSchemas.forEvent }), h(waitlist.listForEvent));
 
 module.exports = router;

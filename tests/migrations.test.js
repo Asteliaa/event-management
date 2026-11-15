@@ -111,3 +111,35 @@ describe('Миграция посещения (завершение функци
         await migrator.up();
     });
 });
+
+describe('Миграция листа ожидания (К2)', () => {
+    const K2 = '20261115000001-waitlist.js';
+    it('применяется на существующих данных без изменений, ограничения действуют, откат удаляет только новое', async () => {
+        await migrator.down({ to: K2 });
+        expect(await select(`SELECT to_regclass('waitlist_entries') AS t`)).toEqual([{ t: null }]);
+        await q(`INSERT INTO users (name, email, password_hash) VALUES ('Анна', 'anna@demo.eventhub.local', 'x'), ('Иван', 'ivan@demo.eventhub.local', 'x')`);
+        await q(`INSERT INTO events (title, type, status, timezone, starts_at, ends_at, capacity, seats_taken) VALUES
+            ('Семинар', 'meeting', 'published', 'Europe/Minsk', now() + interval '5 days', now() + interval '6 days', 1, 1)`);
+        await q(`INSERT INTO registrations (event_id, user_id) VALUES (1, 1)`);
+        await q(`INSERT INTO notifications (user_id, type, dedup_key) VALUES (1, 'reminder', 'r:1')`);
+        await expect(q(`INSERT INTO notifications (user_id, type, dedup_key) VALUES (1, 'waitlist_promoted', 'w:1')`)).rejects.toThrow();
+
+        await migrator.up();
+        expect(await select('SELECT count(*)::int AS n FROM registrations')).toEqual([{ n: 1 }]);
+        expect(await select('SELECT seats_taken FROM events')).toEqual([{ seats_taken: 1 }]);
+        await q(`INSERT INTO waitlist_entries (event_id, user_id, consent_at, form_version) VALUES (1, 2, now(), 1)`);
+        // вторая ожидающая запись той же пары, согласие без даты, promoted без регистрации – отклоняются
+        await expect(q(`INSERT INTO waitlist_entries (event_id, user_id, consent_at, form_version) VALUES (1, 2, now(), 1)`)).rejects.toThrow();
+        await expect(q(`INSERT INTO waitlist_entries (event_id, user_id, form_version) VALUES (1, 1, 1)`)).rejects.toThrow();
+        await expect(q(`UPDATE waitlist_entries SET status = 'closed', ended_at = now()`)).rejects.toThrow();
+        await expect(q(`UPDATE waitlist_entries SET status = 'left'`)).rejects.toThrow();
+        await q(`INSERT INTO notifications (user_id, type, dedup_key) VALUES (2, 'waitlist_promoted', 'w:1')`);
+
+        await migrator.down({ to: K2 });
+        expect(await select(`SELECT to_regclass('waitlist_entries') AS t`)).toEqual([{ t: null }]);
+        expect(await select('SELECT type FROM notifications')).toEqual([{ type: 'reminder' }]);
+        expect(await select('SELECT count(*)::int AS n FROM registrations')).toEqual([{ n: 1 }]);
+        await q('TRUNCATE notifications, registrations, events, users RESTART IDENTITY CASCADE');
+        await migrator.up();
+    });
+});

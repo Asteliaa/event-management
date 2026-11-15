@@ -73,6 +73,15 @@ class Event extends Model {
         return this.capacity === null || this.capacity === undefined || this.seatsTaken < this.capacity;
     }
 
+    // Можно ли встать в лист ожидания (К2): запись открыта во всем, кроме мест, а места заняты
+    get waitlistOpen() {
+        if (this.status !== 'published' || !this.registrationOpen || !this.startsAt) return false;
+        const now = Date.now();
+        const deadline = this.registrationDeadline || this.startsAt;
+        if (deadline.getTime() <= now || this.startsAt.getTime() <= now) return false;
+        return this.capacity !== null && this.capacity !== undefined && this.seatsTaken >= this.capacity;
+    }
+
     // Ссылка подключения выдается только тем, кому она положена: активному участнику, организатору-владельцу
     // и администратору. По умолчанию toJSON ее не содержит; сервис открывает ее явно (revealLink)
     // после проверки прав – так ссылка не попадает в каталог, похожие, избранное, уведомления и рассылки
@@ -116,6 +125,7 @@ class Event extends Model {
         }
         if (['status', 'registrationOpen', 'startsAt', 'capacity', 'seatsTaken'].every((a) => a in this.dataValues)) {
             json.registrationAvailable = this.registrationAvailable;
+            json.waitlistOpen = this.waitlistOpen;
         }
         return { ...compact(json), ...('seatsLeft' in json && { seatsLeft: json.seatsLeft }) };
     }

@@ -7,7 +7,7 @@ import CatalogPage from './pages/CatalogPage.jsx';
 import EventPage from './pages/EventPage.jsx';
 import { LoginPage, RegisterPage } from './pages/AuthPages.jsx';
 import { ForgotPasswordPage, ResetPasswordPage } from './pages/PasswordRecoveryPages.jsx';
-import ProfileLayout, { MyFavorites, MyRegistrations, MyReminders, ProfileSettings } from './pages/ProfilePage.jsx';
+import ProfileLayout, { MyFavorites, MyRegistrations, MyReminders, MyWaitlist, ProfileSettings } from './pages/ProfilePage.jsx';
 import { AboutPage, NotFoundPage } from './pages/MiscPages.jsx';
 import NotificationsPage from './pages/NotificationsPage.jsx';
 
@@ -42,6 +42,7 @@ export default function App() {
           <Route path="notifications" element={<NotificationsPage />} />
           <Route path="profile" element={<ProfileLayout />}>
             <Route index element={<MyRegistrations />} />
+            <Route path="waitlist" element={<MyWaitlist />} />
             <Route path="favorites" element={<MyFavorites />} />
             <Route path="reminders" element={<MyReminders />} />
             <Route path="settings" element={<ProfileSettings />} />

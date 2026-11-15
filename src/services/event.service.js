@@ -6,6 +6,7 @@ const notify = require('../socket/notify');
 const ApiError = require('../utils/ApiError');
 const { paginate, pageResult, likePattern } = require('../utils/pagination');
 const reminderService = require('./reminder.service');
+const waitlist = require('./waitlist-core');
 
 // id добавлен последним ключом, чтобы порядок при равных значениях был стабильным (важно для пагинации)
 const SORTS = {
@@ -78,20 +79,26 @@ const getById = async (id, user) => {
     const canManage = canManageEvent(user, event);
     let extra = {};
     if (user) {
-        const [registration, reminders, favorite] = await Promise.all([
+        const [registration, reminders, favorite, myWaitlist] = await Promise.all([
             Registration.findOne({ where: { eventId: id, userId: user.id, status: { [Op.ne]: 'cancelled' } } }),
             Reminder.findAll({ where: { eventId: id, userId: user.id, status: ['pending', 'sent'] }, order: [['offsetMinutes', 'DESC']] }),
-            Favorite.count({ where: { eventId: id, userId: user.id } })
+            Favorite.count({ where: { eventId: id, userId: user.id } }),
+            waitlist.mineForEvent(id, user.id)
         ]);
         extra = {
             myRegistration: registration ? registration.toJSON() : null,
             myReminders: reminders.map((r) => r.toJSON()),
-            isFavorite: favorite > 0
+            isFavorite: favorite > 0,
+            // своя ожидающая запись (К2): ссылки подключения и чата у ожидающего нет
+            myWaitlist
         };
         // ссылка подключения – активному участнику опубликованного мероприятия, пока оно не завершилось
         if (registration && event.status === 'published' && event.phase !== 'finished') event.revealLink();
     }
-    if (canManage) event.revealLink();
+    if (canManage) {
+        event.revealLink();
+        extra.waitlistCount = await waitlist.waitingCount(id);
+    }
     return { ...event.toJSON(), canManage, ...extra };
 };
 
@@ -293,7 +300,8 @@ const update = async (id, data, user) => {
                         startsAt: event.startsAt, endsAt: event.endsAt, timezone: event.timezone,
                         previousStartsAt: before.startsAt, previousEndsAt: before.endsAt, scheduleVersion: event.scheduleVersion
                     },
-                    dedupKey: `event:${event.id}:rescheduled:v${event.scheduleVersion}`
+                    dedupKey: `event:${event.id}:rescheduled:v${event.scheduleVersion}`,
+                    includeWaiting: true
                 }, transaction));
             }
             const locationChanged = LOCATION_ATTRS.filter((a) => event.get(a) !== beforeLocation[a]);
@@ -306,9 +314,13 @@ const update = async (id, data, user) => {
                         city: event.locationCity, venue: event.locationVenue, online: event.locationOnline,
                         urlChanged: locationChanged.includes('locationUrl')
                     },
-                    dedupKey: `event:${event.id}:location:${event.updatedAt.getTime()}`
+                    dedupKey: `event:${event.id}:location:${event.updatedAt.getTime()}`,
+                    includeWaiting: true
                 }, transaction));
             }
+            // увеличение или снятие вместимости, открытие приема, продление срока записи – освободившиеся
+            // места занимает очередь по порядку. Пауза (прием закрыт) и истекший срок продвижение не допускают
+            ids.push(...(await waitlist.promote(event.id, transaction)).notificationIds);
         } else {
             await event.save({ transaction });
         }
@@ -360,7 +372,8 @@ const unpublish = async (id, user) => {
 
 // Отмена опубликованного мероприятия: история регистраций сохраняется (регистрации и отметки
 // о посещении остаются как были), регистрация закрывается (бронь требует status = published),
-// ожидающие напоминания отменяются, активные участники получают уведомление – в одной транзакции.
+// ожидающие напоминания отменяются, активные участники и ожидающие в листе ожидания получают уведомление,
+// лист ожидания закрывается (ответы очереди удаляются) – в одной транзакции.
 // Идущее мероприятие отменяется только с причиной
 const cancel = async (id, user, { reason } = {}) => {
     const { eventId, ids } = await withLockedEvent(id, user, async (event, transaction) => {
@@ -372,12 +385,15 @@ const cancel = async (id, user, { reason } = {}) => {
         }
         await event.update({ status: 'cancelled', cancelledAt: new Date(), cancelReason: reason || null }, { transaction });
         await reminderService.cancelForEvent(event.id, transaction);
+        // уведомление получают и участники, и ожидающие в листе ожидания; затем очередь закрывается
         const created = await notificationService.createForEventParticipants({
             eventId: event.id,
             type: 'event_cancelled',
             payload: { reason: reason || null },
-            dedupKey: `event:${event.id}:cancelled`
+            dedupKey: `event:${event.id}:cancelled`,
+            includeWaiting: true
         }, transaction);
+        await waitlist.close({ eventId: event.id, reason: 'event_cancelled' }, transaction);
         return { eventId: event.id, ids: created };
     });
     await notificationService.deliver(ids);

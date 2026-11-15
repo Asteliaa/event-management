@@ -10,16 +10,17 @@ const { QueryTypes } = require('sequelize');
 const config = require('../src/config');
 const { connect, describeTarget } = require('../src/db');
 const migrator = require('../src/db/migrator');
-const { sequelize, User, Category, Event, Registration, Reminder, Message, Favorite, RegistrationQuestion } = require('../src/models');
+const { sequelize, User, Category, Event, Registration, Reminder, Message, Favorite, RegistrationQuestion, WaitlistEntry } = require('../src/models');
 const { slugify } = require('../src/services/category.service');
 const reminderService = require('../src/services/reminder.service');
 const registrationService = require('../src/services/registration.service');
+const waitlistService = require('../src/services/waitlist.service');
 
 const DEMO_DOMAIN = 'demo.eventhub.local';
 const ADMIN_EMAIL = process.env.SEED_ADMIN_EMAIL || `admin@${DEMO_DOMAIN}`;
 const ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD || 'admin12345';
 const USER_PASSWORD = 'user12345';
-const TABLES = ['registration_answers', 'registration_questions', 'notifications', 'favorites', 'messages', 'reminders', 'registrations', 'events', 'categories', 'users'];
+const TABLES = ['waitlist_answers', 'waitlist_entries', 'registration_answers', 'registration_questions', 'notifications', 'favorites', 'messages', 'reminders', 'registrations', 'events', 'categories', 'users'];
 
 // Дата относительно текущей: через days дней в hour:00 по UTC+3.
 // Это только способ получить правдоподобное время для демо; в БД хранится момент времени (timestamptz)
@@ -219,6 +220,19 @@ async function seed() {
         ]
     });
 
+    // Пример листа ожидания (К2): маленькая встреча заполнена, Ольга ждет в очереди с согласием
+    // на автоматическую запись. Если Анна или Иван отменят регистрацию, место сразу получит Ольга
+    const full = await Event.create({
+        title: 'Разбор резюме один на один', type: 'meeting', status: 'published', publishedAt: new Date(),
+        timezone: 'Europe/Minsk', startsAt: at(10, 18), endsAt: at(10, 20), capacity: 2,
+        description: 'Демо. Встреча на два места: при заполнении можно встать в лист ожидания.',
+        categoryId: career.id, organizerId: organizer.id, ...Event.locationToColumns({ city: 'Минск', venue: 'Коворкинг, переговорная 1' }),
+        tags: ['карьера']
+    });
+    await registrationService.register(full.id, anna);
+    await registrationService.register(full.id, ivan);
+    await waitlistService.join(full.id, olga, { autoPromote: true, formVersion: full.formVersion });
+
     // черновик организатора: еще без даты и места (черновик может быть неполным), в каталоге не виден
     await Event.create({
         title: 'Черновик: воркшоп по доступности интерфейсов', type: 'meeting', timezone: 'Europe/Minsk',
@@ -234,7 +248,7 @@ async function seed() {
 
     console.log(`Готово (демо-данные): пользователей ${await User.count()}, категорий ${await Category.count()}, `
         + `мероприятий ${await Event.count()}, регистраций ${await Registration.count()}, `
-        + `напоминаний ${await Reminder.count()}`);
+        + `напоминаний ${await Reminder.count()}, в листе ожидания ${await WaitlistEntry.count({ where: { status: 'waiting' } })}`);
     console.log(`Администратор: ${admin.email}; организатор: organizer@${DEMO_DOMAIN}; `
         + `пользователи: anna@, ivan@, olga@${DEMO_DOMAIN} (пароль ${USER_PASSWORD})`);
 }

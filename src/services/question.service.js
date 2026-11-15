@@ -1,6 +1,6 @@
 const crypto = require('crypto');
 const { Op, QueryTypes } = require('sequelize');
-const { sequelize, Event, Registration, RegistrationQuestion, RegistrationAnswer } = require('../models');
+const { sequelize, Event, Registration, RegistrationQuestion, RegistrationAnswer, WaitlistEntry, WaitlistAnswer } = require('../models');
 const { assertCanManageEvent, canManageEvent } = require('./access');
 const eventService = require('./event.service');
 const ApiError = require('../utils/ApiError');
@@ -100,7 +100,9 @@ const buildOptions = (input, current = []) => {
 // Форма мероприятия. Всем – действующие вопросы опубликованного мероприятия (черновик – только
 // управляющим) и formVersion. Управляющим – еще скрытые вопросы, фиксация и число ответов.
 // Пользователю без активной регистрации – подстановка ответов из последней отмененной регистрации
-// на те же нескрытые вопросы (они зафиксированы, значит не менялись); подтверждает он их сам
+// на те же нескрытые вопросы (они зафиксированы, значит не менялись); подтверждает он их сам.
+// Если после этой отмены пользователь стоял в листе ожидания и вышел (или очередь закрылась), его ответы
+// удалены вместе с записью очереди – тогда подстановки нет: удаленные ответы не возвращаются (К2)
 const list = async (eventId, user) => {
     const event = await eventService.findOrFail(eventId, user);
     const questions = await allQuestions(eventId);
@@ -125,6 +127,10 @@ const prefillFor = async (event, user, questions) => {
         order: [['createdAt', 'DESC'], ['id', 'DESC']]
     });
     if (!last) return [];
+    const laterEnded = await WaitlistEntry.count({
+        where: { eventId: event.id, userId: user.id, status: ['left', 'closed'], endedAt: { [Op.gt]: last.cancelledAt } }
+    });
+    if (laterEnded) return [];
     const byId = new Map(questions.filter((q) => !q.isHidden && q.isLocked).map((q) => [String(q.id), q]));
     const answers = await RegistrationAnswer.findAll({ where: { registrationId: last.id } });
     return answers
@@ -317,67 +323,93 @@ const lockForm = async (eventId, transaction) => {
     );
 };
 
-// Ответы при записи. Строка мероприятия уже заблокирована бронью места (reserveSeat)
-const applyOnRegister = async (event, registration, { formVersion, answers }, transaction) => {
+// Где хранятся ответы: у регистрации (К1) или у записи листа ожидания (К2). Правила проверки
+// и сохранения общие – normalizeAnswers и saveAnswers, отдельной реализации для очереди нет
+const ANSWER_STORES = {
+    registration: { model: RegistrationAnswer, key: 'registrationId' },
+    waitlist: { model: WaitlistAnswer, key: 'entryId' }
+};
+
+// Проверка ответов при записи или постановке в очередь: версия формы (без версии – только если вопросов нет)
+// и значения по действующим вопросам. Возвращает строки ответов
+const checkAnswers = async (event, { formVersion, answers }, transaction, { strictVersion = false } = {}) => {
     const questions = await allQuestions(event.id, transaction);
     const active = questions.filter((q) => !q.isHidden);
-    assertFormVersion(event, active, formVersion);
-    const rows = normalizeAnswers(questions, answers);
+    if (strictVersion) {
+        if (formVersion !== event.formVersion) throw formChanged(event, active);
+    } else {
+        assertFormVersion(event, active, formVersion);
+    }
+    return { rows: normalizeAnswers(questions, answers), active };
+};
+
+// Сохранение ответов владельца (регистрации или записи очереди). replace – правка: прежние ответы
+// на действующие вопросы заменяются, ответы на скрытые вопросы остаются как были.
+// Ответы фиксируют форму (lockForm)
+const saveAnswers = async (store, ownerId, event, { rows, active }, transaction, { replace = false } = {}) => {
+    const { model, key } = ANSWER_STORES[store];
+    if (replace && active.length) {
+        await model.destroy({ where: { [key]: ownerId, questionId: active.map((q) => q.id) }, transaction });
+    }
     await lockForm(event.id, transaction);
     if (rows.length) {
-        await RegistrationAnswer.bulkCreate(rows.map((r) => ({ ...r, registrationId: registration.id, eventId: event.id })), { transaction });
+        await model.bulkCreate(rows.map((r) => ({ ...r, [key]: ownerId, eventId: event.id })), { transaction });
     }
+};
+
+// Ответы при записи. Строка мероприятия уже заблокирована бронью места (reserveSeat)
+const applyOnRegister = async (event, registration, data, transaction) => {
+    await saveAnswers('registration', registration.id, event, await checkAnswers(event, data, transaction), transaction);
 };
 
 // Правка своих ответов: только владелец, активная регистрация, опубликованное мероприятие до начала.
 // Закрытие приема регистраций и срок записи не мешают. Место, регистрация и напоминания не меняются.
 // Ответы на скрытые вопросы остаются как были и не редактируются
-const updateAnswers = async (registrationId, user, { formVersion, answers }) => {
+// Правка ответов владельцем (регистрации или записи очереди) – общая часть.
+// Порядок блокировок – как везде: сначала строка мероприятия (FOR SHARE: изменение формы FOR UPDATE ждет
+// окончания правки и наоборот), затем строка владельца (FOR UPDATE: правка и отмена/выход выполняются по очереди)
+const editAnswers = async ({ store, Model: OwnerModel, id, user, data, notFound, assertState }) => {
     await sequelize.transaction(async (transaction) => {
-        // FOR UPDATE на регистрации: правка и отмена одной регистрации выполняются по очереди
-        const registration = await Registration.findByPk(registrationId, { transaction, lock: transaction.LOCK.UPDATE });
-        if (!registration) throw ApiError.notFound('Регистрация не найдена');
-        if (String(registration.userId) !== String(user.id)) {
-            throw ApiError.forbidden('Ответы может изменить только сам участник');
-        }
-        if (registration.status === 'cancelled') throw ApiError.conflict('Регистрация отменена', 'REGISTRATION_CANCELLED');
-        // FOR SHARE: изменение формы (FOR UPDATE) ждет окончания правки и наоборот
-        const event = await lockEvent(registration.eventId, transaction, 'SHARE');
+        const found = await OwnerModel.findByPk(id, { transaction, attributes: ['id', 'eventId', 'userId'] });
+        if (!found) throw ApiError.notFound(notFound);
+        if (String(found.userId) !== String(user.id)) throw ApiError.forbidden('Ответы может изменить только сам участник');
+        const event = await lockEvent(found.eventId, transaction, 'SHARE');
+        const owner = await OwnerModel.findByPk(id, { transaction, lock: transaction.LOCK.UPDATE });
+        assertState(owner);
         if (event.status === 'cancelled') throw ApiError.conflict('Мероприятие отменено', 'EVENT_CANCELLED');
         if (!event.startsAt || event.startsAt.getTime() <= Date.now()) {
             throw ApiError.conflict('Мероприятие уже началось: ответы изменить нельзя', 'EVENT_STARTED');
         }
-        const questions = await allQuestions(event.id, transaction);
-        const active = questions.filter((q) => !q.isHidden);
-        if (formVersion !== event.formVersion) throw formChanged(event, active);
-        const rows = normalizeAnswers(questions, answers);
-        if (active.length) {
-            await RegistrationAnswer.destroy({
-                where: { registrationId: registration.id, questionId: active.map((q) => q.id) }, transaction
-            });
-        }
-        await lockForm(event.id, transaction);
-        if (rows.length) {
-            await RegistrationAnswer.bulkCreate(rows.map((r) => ({ ...r, registrationId: registration.id, eventId: event.id })), { transaction });
-        }
+        const checked = await checkAnswers(event, data, transaction, { strictVersion: true });
+        await saveAnswers(store, owner.id, event, checked, transaction, { replace: true });
     });
-    return (await answersFor([registrationId])).get(String(registrationId)) || [];
+    return (await answersFor([id], undefined, store)).get(String(id)) || [];
 };
+
+const updateAnswers = (registrationId, user, data) => editAnswers({
+    store: 'registration', Model: Registration, id: registrationId, user, data,
+    notFound: 'Регистрация не найдена',
+    assertState: (registration) => {
+        if (registration.status === 'cancelled') throw ApiError.conflict('Регистрация отменена', 'REGISTRATION_CANCELLED');
+    }
+});
 
 // Ответы регистраций с формулировками (включая скрытые вопросы – только в контексте этих ответов).
 // display – значение для людей: текст, название варианта, «да»/«нет»
-const answersFor = async (registrationIds, transaction) => {
+// store – registration (ответы регистраций) или waitlist (ответы записей листа ожидания)
+const answersFor = async (ownerIds, transaction, store = 'registration') => {
     const map = new Map();
-    if (!registrationIds.length) return map;
-    const rows = await RegistrationAnswer.findAll({
-        where: { registrationId: registrationIds },
+    if (!ownerIds.length) return map;
+    const { model, key: ownerKey } = ANSWER_STORES[store];
+    const rows = await model.findAll({
+        where: { [ownerKey]: ownerIds },
         include: [{ association: 'question' }],
         order: [[{ model: RegistrationQuestion, as: 'question' }, 'position', 'ASC'], ['questionId', 'ASC']],
         transaction
     });
     for (const a of rows) {
         const q = a.question;
-        const key = String(a.registrationId);
+        const key = String(a.get(ownerKey));
         if (!map.has(key)) map.set(key, []);
         map.get(key).push({
             question: { id: String(q.id), kind: q.kind, label: q.label, ...(q.isHidden && { hidden: true }) },
@@ -405,12 +437,13 @@ const activeCounts = async (eventIds) => {
     return new Map(rows.map((r) => [String(r.event_id), r.count]));
 };
 
-const withAnswers = async (registrations) => {
-    const map = await answersFor(registrations.map((r) => r.id));
-    return registrations.map((r) => ({ ...r.toJSON(), answers: map.get(String(r.id)) || [] }));
+const withAnswers = async (owners, store = 'registration', transaction = undefined) => {
+    const map = await answersFor(owners.map((r) => r.id), transaction, store);
+    return owners.map((r) => ({ ...r.toJSON(), answers: map.get(String(r.id)) || [] }));
 };
 
 module.exports = {
     list, create, update, reorder, remove,
-    applyOnRegister, updateAnswers, answersFor, withAnswers, activeCounts, allQuestions, displayValue, normalizeAnswers, formOf
+    applyOnRegister, updateAnswers, answersFor, withAnswers, activeCounts, allQuestions, displayValue, normalizeAnswers, formOf,
+    checkAnswers, saveAnswers, editAnswers, lockEvent
 };

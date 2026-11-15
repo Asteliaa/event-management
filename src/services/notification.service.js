@@ -12,13 +12,18 @@ const { paginate, pageResult } = require('../utils/pagination');
 const includeEvent = { association: 'event', attributes: ['id', 'title', 'startsAt', 'endsAt', 'timezone', 'status', 'type'] };
 
 // Уведомления всем активным участникам мероприятия (INSERT ... SELECT одним запросом).
+// includeWaiting – и ожидающим в листе ожидания (К2): существенные изменения (перенос, место, отмена)
+// касаются и их; у таких уведомлений нет registration_id.
 // dedupKey – шаблон ключа: одинаковый ключ у одного пользователя не создаст второе уведомление
-const createForEventParticipants = async ({ eventId, type, payload, dedupKey }, transaction) => {
+const createForEventParticipants = async ({ eventId, type, payload, dedupKey, includeWaiting = false }, transaction) => {
+    const waiting = includeWaiting ? `UNION ALL
+         SELECT w.user_id, NULL FROM waitlist_entries w WHERE w.event_id = :eventId AND w.status = 'waiting'` : '';
     const rows = await sequelize.query(
         `INSERT INTO notifications (user_id, type, event_id, registration_id, payload, dedup_key)
-         SELECT reg.user_id, :type, :eventId, reg.id, CAST(:payload AS jsonb), :dedupKey
-         FROM registrations reg
-         WHERE reg.event_id = :eventId AND reg.status <> 'cancelled'
+         SELECT p.user_id, :type, :eventId, p.registration_id, CAST(:payload AS jsonb), :dedupKey
+         FROM (SELECT reg.user_id, reg.id AS registration_id FROM registrations reg
+               WHERE reg.event_id = :eventId AND reg.status <> 'cancelled'
+               ${waiting}) p
          ON CONFLICT (user_id, dedup_key) DO NOTHING
          RETURNING id`,
         { replacements: { eventId, type, payload: JSON.stringify(payload || {}), dedupKey }, type: QueryTypes.SELECT, transaction }

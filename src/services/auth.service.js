@@ -3,6 +3,7 @@ const jwt = require('jsonwebtoken');
 const config = require('../config');
 const { sequelize, User } = require('../models');
 const passwordReset = require('./password-reset.service');
+const waitlist = require('./waitlist-core');
 const ApiError = require('../utils/ApiError');
 
 // tv – версия токенов пользователя: после блокировки, деактивации, удаления или смены пароля
@@ -44,6 +45,8 @@ const login = async ({ email, password }) => {
         // деактивацию, выполненную самим пользователем, отменяет вход с паролем;
         // reactivated: true – клиент сообщает, что учетная запись восстановлена
         await user.update({ status: 'active', deactivatedAt: null, deactivatedBy: null });
+        // восстановленный пользователь снова участвует в очередях листа ожидания (К2)
+        await waitlist.promoteForUser(user.id);
         return { user: user.toJSON(), token: signToken(user), reactivated: true };
     }
     return { user: user.toJSON(), token: signToken(user) };

@@ -7,6 +7,8 @@ const schemas = require('../validators/auth');
 const { idParam } = require('../validators/common');
 const { myRegistrations } = require('../validators/misc');
 const ctrl = require('../controllers/auth.controller');
+const waitlist = require('../controllers/waitlist.controller');
+const waitlistSchemas = require('../validators/waitlist');
 
 // /api/v1/auth
 router.post('/register', authLimiter, validate({ body: schemas.register }), h(ctrl.register));
@@ -23,6 +25,8 @@ router.put('/me/password', authenticate, validate({ body: schemas.changePassword
 router.get('/me/registrations', authenticate,
     validate({ query: myRegistrations }),
     h(ctrl.myRegistrations));
+// свои записи в листе ожидания (К2)
+router.get('/me/waitlist', authenticate, validate({ query: waitlistSchemas.mine }), h(waitlist.listMine));
 router.post('/me/deactivate', authenticate, validate({ body: schemas.confirmPassword }), h(ctrl.deactivateMe));
 router.delete('/me', authenticate, validate({ body: schemas.confirmPassword }), h(ctrl.deleteMe));
 router.get('/me/favorites', authenticate, h(ctrl.myFavorites));

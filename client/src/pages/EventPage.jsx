@@ -15,6 +15,7 @@ import EventRow, { CategoryMark, DateBlock, SeatsBar } from '../components/event
 import EventChat from '../components/events/EventChat.jsx';
 import ReminderPanel from '../components/events/ReminderPanel.jsx';
 import AnswersModal from '../components/events/AnswersModal.jsx';
+import WaitlistPanel from '../components/events/WaitlistPanel.jsx';
 import { ConfirmDialog, ErrorState, Field, Modal, Spinner } from '../components/ui/index.jsx';
 import {
   EVENT_STATUS_LABELS, PHASE_LABELS, TYPE_LABELS, formatDate, formatDateTime, formatTime, placeOf, sameOffset, timeUntil,
@@ -30,7 +31,7 @@ function RegistrationPanel({ event, onChange, onReload }) {
   const [answering, setAnswering] = useState(null);
   const reg = event.myRegistration;
   // вопросы формы и версия; для повторной записи – подстановка прежних ответов (prefill)
-  const formFetch = useFetch((signal) => eventsApi.questions(event.id, signal), [event.id, isAuthenticated, Boolean(reg)]);
+  const formFetch = useFetch((signal) => eventsApi.questions(event.id, signal), [event.id, isAuthenticated, Boolean(reg), Boolean(event.myWaitlist)]);
 
   // одна регистрация – одно место; formVersion – версия формы, которую видел пользователь
   async function submitRegistration(body) {
@@ -116,6 +117,16 @@ function RegistrationPanel({ event, onChange, onReload }) {
         <p className="notice notice--success"><Ticket size={16} /> Вы зарегистрированы</p>
         <button type="button" className="btn btn--ghost btn--block" onClick={() => setConfirm(true)} disabled={busy}>Отменить регистрацию</button>
       </>
+    );
+  } else if (event.myWaitlist || event.waitlistOpen) {
+    // лист ожидания (К2): свое место в очереди или постановка на заполненное мероприятие
+    body = (
+      <WaitlistPanel
+        event={event}
+        form={formFetch.data}
+        onFormChanged={(form) => { formFetch.setData((d) => ({ ...d, ...form })); onReload(); }}
+        onReload={onReload}
+      />
     );
   } else if (!event.registrationOpen) body = <p className="notice">Регистрация закрыта организатором.</p>;
   else if (deadlinePassed) body = <p className="notice">Срок регистрации истек.</p>;

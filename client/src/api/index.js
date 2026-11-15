@@ -46,6 +46,8 @@ export const eventsApi = {
   reorderQuestions: (id, ids) => api.put(`/events/${id}/questions/order`, { ids }).then(data),
   removeQuestion: (id, questionId) => api.delete(`/events/${id}/questions/${questionId}`),
   participants: (id) => api.get(`/events/${id}/registrations`).then(data),
+  // лист ожидания мероприятия (владелец и администратор): ожидающие по порядку, inactive – временно пропускается
+  waitlist: (id, params) => api.get(`/events/${id}/waitlist`, { params }).then(data),
   participantsCsv: (id) => api.get(`/events/${id}/registrations`, { params: { format: 'csv' }, responseType: 'blob' }).then(data),
   calendarUrl: (id) => `${API_URL}/events/${id}/calendar.ics`,
 };
@@ -56,6 +58,15 @@ export const registrationsApi = {
   updateAnswers: (id, body) => api.put(`/registrations/${id}/answers`, body).then(data),
   // reason – обязательна, если отменяет организатор или администратор
   cancel: (id, reason) => api.delete(`/registrations/${id}`, reason ? { data: { reason } } : undefined).then(data),
+};
+
+// Лист ожидания (К2): autoPromote: true – согласие на автоматическую запись при освобождении места
+export const waitlistApi = {
+  join: (eventId, body) => api.post(`/events/${eventId}/waitlist`, { autoPromote: true, ...body }).then(data),
+  get: (id) => api.get(`/waitlist/${id}`).then(data),
+  leave: (id) => api.delete(`/waitlist/${id}`).then(data),
+  updateAnswers: (id, body) => api.put(`/waitlist/${id}/answers`, body).then(data),
+  mine: (params) => api.get('/auth/me/waitlist', { params }).then(data),
 };
 
 export const remindersApi = {

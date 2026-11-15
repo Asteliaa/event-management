@@ -9,6 +9,8 @@ const Favorite = require('./Favorite');
 const Notification = require('./Notification');
 const RegistrationQuestion = require('./RegistrationQuestion');
 const RegistrationAnswer = require('./RegistrationAnswer');
+const WaitlistEntry = require('./WaitlistEntry');
+const WaitlistAnswer = require('./WaitlistAnswer');
 
 // Связи между таблицами (внешние ключи созданы миграцией, здесь – только для include в запросах)
 Event.belongsTo(Category, { as: 'category', foreignKey: 'categoryId' });
@@ -41,7 +43,13 @@ RegistrationAnswer.belongsTo(Registration, { as: 'registration', foreignKey: 're
 RegistrationAnswer.belongsTo(RegistrationQuestion, { as: 'question', foreignKey: 'questionId' });
 Registration.hasMany(RegistrationAnswer, { as: 'answers', foreignKey: 'registrationId' });
 
+// Лист ожидания (К2)
+WaitlistEntry.belongsTo(Event, { as: 'event', foreignKey: 'eventId' });
+WaitlistEntry.belongsTo(User, { as: 'user', foreignKey: 'userId' });
+WaitlistAnswer.belongsTo(WaitlistEntry, { as: 'entry', foreignKey: 'entryId' });
+WaitlistAnswer.belongsTo(RegistrationQuestion, { as: 'question', foreignKey: 'questionId' });
+
 module.exports = {
     sequelize, User, Category, Event, Registration, Reminder, Message, Favorite, Notification,
-    RegistrationQuestion, RegistrationAnswer
+    RegistrationQuestion, RegistrationAnswer, WaitlistEntry, WaitlistAnswer
 };

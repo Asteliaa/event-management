@@ -22,6 +22,10 @@ export function notificationText(n) {
       return `${title} отменено${p.reason ? `: ${p.reason}` : ''}`;
     case 'registration_cancelled':
       return `Ваша регистрация на ${title} отменена ${p.by === 'admin' ? 'администратором' : 'организатором'}${p.reason ? `: ${p.reason}` : ''}`;
+    case 'waitlist_promoted':
+      return `Освободилось место: вы зарегистрированы на ${title} из листа ожидания`;
+    case 'waitlist_closed':
+      return `Лист ожидания на ${title} закрыт: ${p.reason === 'started' ? 'мероприятие началось' : 'срок регистрации истек'}. Место не освободилось`;
     default:
       return `Уведомление: ${title}`;
   }

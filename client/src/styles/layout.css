@@ -261,3 +261,6 @@
   .tabs__link, .admin__link { flex-direction: column; justify-content: center; gap: 4px; height: 60px; padding: 0 2px; font-size: var(--fs-xs); text-align: center; white-space: nowrap; }
   .admin__nav nav { gap: 2px; }
 }
+
+/* Лист ожидания (К2) в окне участников: отступ от таблицы регистраций */
+.waitlist-section { margin-top: var(--sp-5); }

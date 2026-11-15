@@ -26,7 +26,17 @@ export function notificationText(n) {
       return `Освободилось место: вы зарегистрированы на ${title} из листа ожидания`;
     case 'waitlist_closed':
       return `Лист ожидания на ${title} закрыт: ${p.reason === 'started' ? 'мероприятие началось' : 'срок регистрации истек'}. Место не освободилось`;
+    case 'announcement':
+      // в уведомлении нет текста объявления – только id и тип; содержимое открывается на странице мероприятия
+      return `Новое объявление в мероприятии ${title}`;
     default:
       return `Уведомление: ${title}`;
   }
+}
+
+// Куда ведет уведомление: объявление – к нему на странице мероприятия (удаленное покажет «Объявление удалено»)
+export function notificationHref(n) {
+  if (!n.event) return '/notifications';
+  const base = `/events/${n.event.id}`;
+  return n.type === 'announcement' && n.payload?.announcement ? `${base}#announcement-${n.payload.announcement}` : base;
 }

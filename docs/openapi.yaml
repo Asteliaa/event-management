@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: EventHub API
-  version: 2.4.0
+  version: 2.5.0
   description: |
     REST API веб-приложения для организации конференций, вебинаров и встреч
     с регистрацией участников и напоминаниями (курсовая работа, тема №11).
@@ -14,6 +14,8 @@ info:
     опубликованного мероприятия, организатору-владельцу и администратору.
     Вопросы регистрационной формы (К1): запись сверяет версию формы `formVersion`; если вопросы изменились,
     ответ 409 FORM_CHANGED содержит актуальную форму в `error.form`, место не занимается.
+    Объявления (К3): ответы с объявлениями не кэшируются (`Cache-Control: no-store`); удаленное объявление –
+    410 ANNOUNCEMENT_DELETED тем, у кого был доступ, и 404 остальным; уведомление `announcement` содержит только id и тип.
     JWT содержит версию токенов (`tv`): после блокировки, деактивации, удаления, смены роли или пароля
     ранее выданные токены отклоняются с кодом 401.
 servers:
@@ -27,6 +29,8 @@ tags:
     description: Регистрации на мероприятия
   - name: Waitlist
     description: Лист ожидания заполненных мероприятий с автоматической записью по очереди
+  - name: Announcements
+    description: Объявления организатора и ссылки на материалы для участников и листа ожидания
   - name: Organizer
     description: Управление мероприятиями (организатор-владелец и администратор)
   - name: Reminders
@@ -281,6 +285,53 @@ components:
         inactive: { type: boolean, description: 'очередь мероприятия: пользователь заблокирован или деактивирован и сейчас пропускается, место в очереди сохранено' }
         questionsCount: { type: integer, description: 'мои записи: число действующих вопросов формы' }
         answers: { type: array, items: { $ref: '#/components/schemas/Answer' } }
+    AnnouncementLink:
+      type: object
+      properties:
+        url: { type: string, example: 'https://docs.example.com/slides', description: нормализованный https-адрес }
+        label: { type: string, maxLength: 100 }
+        host: { type: string, example: docs.example.com, description: сервер (показывается рядом с подписью) }
+    Announcement:
+      type: object
+      description: 'Удаленное объявление – только { id, deleted: true }'
+      properties:
+        id: { type: string }
+        event: { type: string }
+        kind: { type: string, enum: [info, materials] }
+        audience: { type: string, enum: [participants, participants_and_waiting] }
+        title: { type: string, minLength: 3, maxLength: 120 }
+        body: { type: string, maxLength: 2000, description: 'обычный текст, переносы строк сохраняются' }
+        links: { type: array, maxItems: 5, items: { $ref: '#/components/schemas/AnnouncementLink' } }
+        createdAt: { type: string, format: date-time }
+        editedAt: { type: string, format: date-time, description: 'есть, если содержимое меняли' }
+        deleted: { type: boolean, description: 'только у удаленного' }
+    AnnouncementLinkInput:
+      type: object
+      additionalProperties: false
+      required: [url, label]
+      properties:
+        url: { type: string, description: 'только https://, без имени пользователя и пароля, порт 443, домен (не IP и не localhost), без процентных кодов, обратных слэшей и невидимых символов' }
+        label: { type: string, minLength: 1, maxLength: 100 }
+    AnnouncementInput:
+      type: object
+      additionalProperties: false
+      required: [kind, title, body]
+      properties:
+        kind: { type: string, enum: [info, materials] }
+        audience: { type: string, enum: [participants, participants_and_waiting], default: participants, description: 'у materials – только participants' }
+        title: { type: string, minLength: 3, maxLength: 120, description: одной строкой }
+        body: { type: string, minLength: 1, maxLength: 2000 }
+        links: { type: array, maxItems: 5, items: { $ref: '#/components/schemas/AnnouncementLinkInput' }, description: 'у materials – от 1' }
+    AnnouncementUpdate:
+      type: object
+      additionalProperties: false
+      description: 'Хотя бы одно из title, body, links. kind и audience принимаются только равными текущим (иначе 422): они неизменяемы'
+      properties:
+        kind: { type: string, enum: [info, materials] }
+        audience: { type: string, enum: [participants, participants_and_waiting] }
+        title: { type: string, minLength: 3, maxLength: 120 }
+        body: { type: string, minLength: 1, maxLength: 2000 }
+        links: { type: array, maxItems: 5, items: { $ref: '#/components/schemas/AnnouncementLinkInput' } }
     Reminder:
       type: object
       properties:
@@ -298,11 +349,11 @@ components:
       type: object
       properties:
         id: { type: string }
-        type: { type: string, enum: [reminder, event_rescheduled, event_location_changed, event_cancelled, registration_cancelled, waitlist_promoted, waitlist_closed] }
+        type: { type: string, enum: [reminder, event_rescheduled, event_location_changed, event_cancelled, registration_cancelled, waitlist_promoted, waitlist_closed, announcement] }
         event: { oneOf: [{ type: string }, { $ref: '#/components/schemas/Event' }] }
         registration: { type: string }
         reminder: { type: string }
-        payload: { type: object, description: подробности без личных данных и без ссылки подключения }
+        payload: { type: object, description: 'подробности без личных данных и без ссылки подключения; у announcement – только { announcement: id, kind }' }
         readAt: { type: string, format: date-time, nullable: true }
         createdAt: { type: string, format: date-time }
     NotificationPage:
@@ -732,6 +783,63 @@ paths:
       responses:
         '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/WaitlistEntry' } } } } }
         '403': { $ref: '#/components/responses/Error' }
+  /events/{id}/announcements:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    get:
+      tags: [Announcements]
+      summary: Объявления мероприятия, новые сверху
+      description: 'Активному участнику, владельцу и администратору – все неудаленные; ожидающему в листе ожидания – только participants_and_waiting. Видимость – по текущему статусу.'
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: 'OK (Cache-Control: no-store)', content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Announcement' } } } } }
+        '403': { description: Нет активной регистрации и записи в листе ожидания }
+        '404': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [Announcements]
+      summary: Опубликовать объявление (владелец, администратор)
+      description: 'Опубликованное мероприятие до 30 дней после окончания. Уведомление announcement – аудитории в момент публикации, кроме автора. В объявлении для листа ожидания закрытая ссылка подключения запрещена в любом поле (сравнение по нормализованной странице).'
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/AnnouncementInput' } } }
+      responses:
+        '201': { description: Опубликовано, content: { application/json: { schema: { $ref: '#/components/schemas/Announcement' } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { description: 'EVENT_CANCELLED, EVENT_NOT_PUBLISHED, ANNOUNCEMENT_WINDOW_CLOSED, ANNOUNCEMENT_RATE_LIMIT (5 за 24 часа, удаленные считаются; error.retryAfter), ANNOUNCEMENTS_LIMIT (100 неудаленных)' }
+        '422': { description: 'Ошибки по полям (body.links.<i>.url и др.); PRIVATE_LINK_FORBIDDEN' }
+  /announcements/{id}:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    get:
+      tags: [Announcements]
+      summary: Одно объявление (переход из уведомления)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: 'OK (Cache-Control: no-store)', content: { application/json: { schema: { $ref: '#/components/schemas/Announcement' } } } }
+        '404': { description: 'Нет объявления или нет доступа к нему' }
+        '410': { description: 'ANNOUNCEMENT_DELETED: удалено; error.announcement = { id, deleted: true }. Только тем, кто видит такие объявления сейчас или получил уведомление о нем' }
+    patch:
+      tags: [Announcements]
+      summary: Изменить заголовок, текст или ссылки (владелец мероприятия, администратор)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/AnnouncementUpdate' } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Announcement' } } } }
+        '403': { description: Участник мероприятия без прав организатора }
+        '404': { description: Нет объявления или нет доступа к мероприятию }
+        '409': { description: 'ANNOUNCEMENT_DELETED, EVENT_CANCELLED, EVENT_NOT_PUBLISHED, ANNOUNCEMENT_WINDOW_CLOSED' }
+        '422': { description: 'Ошибки по полям; смена kind или audience; PRIVATE_LINK_FORBIDDEN' }
+    delete:
+      tags: [Announcements]
+      summary: Удалить объявление без восстановления (владелец мероприятия, администратор)
+      description: 'Заголовок, текст и ссылки стираются; повторное удаление ничего не меняет. Уведомления остаются и показывают «Объявление удалено».'
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { $ref: '#/components/responses/NoContent' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
   /waitlist/{id}:
     parameters: [{ $ref: '#/components/parameters/id' }]
     get:

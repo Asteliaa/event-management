@@ -10,17 +10,18 @@ const { QueryTypes } = require('sequelize');
 const config = require('../src/config');
 const { connect, describeTarget } = require('../src/db');
 const migrator = require('../src/db/migrator');
-const { sequelize, User, Category, Event, Registration, Reminder, Message, Favorite, RegistrationQuestion, WaitlistEntry } = require('../src/models');
+const { sequelize, User, Category, Event, Registration, Reminder, Message, Favorite, RegistrationQuestion, WaitlistEntry, Announcement } = require('../src/models');
 const { slugify } = require('../src/services/category.service');
 const reminderService = require('../src/services/reminder.service');
 const registrationService = require('../src/services/registration.service');
 const waitlistService = require('../src/services/waitlist.service');
+const announcementService = require('../src/services/announcement.service');
 
 const DEMO_DOMAIN = 'demo.eventhub.local';
 const ADMIN_EMAIL = process.env.SEED_ADMIN_EMAIL || `admin@${DEMO_DOMAIN}`;
 const ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD || 'admin12345';
 const USER_PASSWORD = 'user12345';
-const TABLES = ['waitlist_answers', 'waitlist_entries', 'registration_answers', 'registration_questions', 'notifications', 'favorites', 'messages', 'reminders', 'registrations', 'events', 'categories', 'users'];
+const TABLES = ['announcements', 'waitlist_answers', 'waitlist_entries', 'registration_answers', 'registration_questions', 'notifications', 'favorites', 'messages', 'reminders', 'registrations', 'events', 'categories', 'users'];
 
 // Дата относительно текущей: через days дней в hour:00 по UTC+3.
 // Это только способ получить правдоподобное время для демо; в БД хранится момент времени (timestamptz)
@@ -233,6 +234,25 @@ async function seed() {
     await registrationService.register(full.id, ivan);
     await waitlistService.join(full.id, olga, { autoPromote: true, formVersion: full.formVersion });
 
+    // Примеры объявлений (К3): на встрече – для участников и листа ожидания (Ольга видит) и только для участников;
+    // на прошедшем митапе – материалы со ссылками (публикация открыта 30 дней после окончания).
+    // Адреса – на зарезервированном для примеров домене example.com
+    await announcementService.create(full.id, organizer, {
+        kind: 'info', audience: 'participants_and_waiting', title: 'Возьмите резюме в печатном виде',
+        body: 'Разбираем по одному резюме на участника.\nЕсли место освободится, очередь получит его автоматически.'
+    });
+    await announcementService.create(full.id, organizer, {
+        kind: 'info', audience: 'participants', title: 'Переговорная 1, второй этаж',
+        body: 'Вход через главный холл, на ресепшене назовите фамилию.'
+    });
+    await announcementService.create(events[11].id, admin, {
+        kind: 'materials', title: 'Слайды и запись митапа', body: 'Спасибо, что пришли! Материалы докладов – по ссылкам.',
+        links: [
+            { url: 'https://example.com/meetup/slides', label: 'Слайды докладов' },
+            { url: 'https://example.com/meetup/recording', label: 'Запись трансляции' }
+        ]
+    });
+
     // черновик организатора: еще без даты и места (черновик может быть неполным), в каталоге не виден
     await Event.create({
         title: 'Черновик: воркшоп по доступности интерфейсов', type: 'meeting', timezone: 'Europe/Minsk',
@@ -248,7 +268,7 @@ async function seed() {
 
     console.log(`Готово (демо-данные): пользователей ${await User.count()}, категорий ${await Category.count()}, `
         + `мероприятий ${await Event.count()}, регистраций ${await Registration.count()}, `
-        + `напоминаний ${await Reminder.count()}, в листе ожидания ${await WaitlistEntry.count({ where: { status: 'waiting' } })}`);
+        + `напоминаний ${await Reminder.count()}, в листе ожидания ${await WaitlistEntry.count({ where: { status: 'waiting' } })}, объявлений ${await Announcement.count()}`);
     console.log(`Администратор: ${admin.email}; организатор: organizer@${DEMO_DOMAIN}; `
         + `пользователи: anna@, ivan@, olga@${DEMO_DOMAIN} (пароль ${USER_PASSWORD})`);
 }

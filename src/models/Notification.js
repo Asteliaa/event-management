@@ -6,7 +6,7 @@ const { compact, ref } = require('./serialize');
 // что и событие-причина (отправка напоминания, перенос, отмена); Socket.IO лишь ускоряет доставку.
 // payload содержит только идентификаторы и неперсональные значения – без имен, email и ссылки подключения
 const TYPES = ['reminder', 'event_rescheduled', 'event_location_changed', 'event_cancelled', 'registration_cancelled',
-    'waitlist_promoted', 'waitlist_closed'];
+    'waitlist_promoted', 'waitlist_closed', 'announcement'];
 
 class Notification extends Model {
     toJSON() {

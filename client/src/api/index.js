@@ -69,6 +69,15 @@ export const waitlistApi = {
   mine: (params) => api.get('/auth/me/waitlist', { params }).then(data),
 };
 
+// Объявления (К3). Ответы сервер не кэширует (no-store); клиент хранит их только в состоянии страницы
+export const announcementsApi = {
+  list: (eventId, signal) => api.get(`/events/${eventId}/announcements`, { signal }).then(data),
+  get: (id, signal) => api.get(`/announcements/${id}`, { signal }).then(data),
+  create: (eventId, body) => api.post(`/events/${eventId}/announcements`, body).then(data),
+  update: (id, body) => api.patch(`/announcements/${id}`, body).then(data),
+  remove: (id) => api.delete(`/announcements/${id}`),
+};
+
 export const remindersApi = {
   list: (params) => api.get('/reminders', { params }).then(data),
   create: (body) => api.post('/reminders', body).then(data),

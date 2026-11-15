@@ -16,6 +16,8 @@ import EventChat from '../components/events/EventChat.jsx';
 import ReminderPanel from '../components/events/ReminderPanel.jsx';
 import AnswersModal from '../components/events/AnswersModal.jsx';
 import WaitlistPanel from '../components/events/WaitlistPanel.jsx';
+import AnnouncementsPanel from '../components/events/AnnouncementsPanel.jsx';
+import { anchorFromHash } from '../utils/announcements.js';
 import { ConfirmDialog, ErrorState, Field, Modal, Spinner } from '../components/ui/index.jsx';
 import {
   EVENT_STATUS_LABELS, PHASE_LABELS, TYPE_LABELS, formatDate, formatDateTime, formatTime, placeOf, sameOffset, timeUntil,
@@ -268,6 +270,7 @@ function ManagePanel({ event, onChange }) {
 export default function EventPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { isAuthenticated, isAdmin, user } = useAuth();
   const { notify } = useNotifications();
   const { data: event, loading, error, reload, setData } = useFetch((signal) => eventsApi.get(id, signal), [id, user?.id]);
@@ -379,6 +382,9 @@ export default function EventPage() {
               </div>
             )}
           </section>
+
+          {/* объявления: участникам, ожидающим (только для листа ожидания), организатору и администратору */}
+          {isAuthenticated && (canManage || event.myRegistration || event.myWaitlist || anchorFromHash(location.hash)) && <AnnouncementsPanel event={event} />}
 
           {canChat && <EventChat eventId={event.id} />}
           {isAuthenticated && !canChat && event.phase !== 'finished' && event.status !== 'draft' && (

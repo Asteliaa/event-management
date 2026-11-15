@@ -30,7 +30,8 @@ const errorHandler = (err, req, res, next) => {
         // нарушение CHECK: данные противоречат ограничениям схемы (например, места больше вместимости)
         error = new ApiError(422, 'Данные нарушают ограничения базы данных', { code: 'CONSTRAINT_VIOLATION' });
     } else if (!(err instanceof ApiError)) {
-        if (!config.isTest) console.error(err);
+        // только стек: у ошибок Sequelize в полях sql и parameters может оказаться содержимое запроса
+        if (!config.isTest) console.error(err.stack || String(err));
         error = new ApiError(500, 'Внутренняя ошибка сервера');
     }
 

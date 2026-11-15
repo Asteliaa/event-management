@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { Bell, BellOff, CheckCheck } from 'lucide-react';
 import { useNotifications } from '../../context/NotificationContext.jsx';
 import { formatDateTime } from '../../utils/format.js';
-import { notificationText } from '../../utils/notifications.js';
+import { notificationHref, notificationText } from '../../utils/notifications.js';
 
 // Центр уведомлений: последние уведомления из истории (напоминания, перенос, смена места, отмена)
 export default function NotificationBell() {
@@ -38,7 +38,7 @@ export default function NotificationBell() {
             <ul className="notif__list">
               {inbox.slice(0, 8).map((r) => (
                 <li key={r.id} className={r.readAt ? '' : 'is-unread'}>
-                  <Link to={r.event ? `/events/${r.event.id}` : '/notifications'} onClick={() => { markRead(r.id); setOpen(false); }}>
+                  <Link to={notificationHref(r)} onClick={() => { markRead(r.id); setOpen(false); }}>
                     <span className="notif__title">{notificationText(r)}</span>
                     <span className="notif__meta">{formatDateTime(r.createdAt)}</span>
                   </Link>

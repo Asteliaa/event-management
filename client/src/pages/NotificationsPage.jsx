@@ -8,7 +8,7 @@ import { getErrorMessage } from '../api/client.js';
 import { useNotifications } from '../context/NotificationContext.jsx';
 import { EmptyState, ErrorState, Pagination, Spinner } from '../components/ui/index.jsx';
 import { formatDateTime } from '../utils/format.js';
-import { notificationText } from '../utils/notifications.js';
+import { notificationHref, notificationText } from '../utils/notifications.js';
 
 // История уведомлений: хранится на сервере, поэтому доступна и после того, как пользователь был не в сети
 export default function NotificationsPage() {
@@ -57,7 +57,7 @@ export default function NotificationsPage() {
             <li key={n.id} className={`reminder ${n.readAt ? '' : 'is-unread'}`}>
               <span className="reminder__icon"><Bell size={16} /></span>
               <span className="reminder__text">
-                {n.event ? <Link to={`/events/${n.event.id}`} onClick={() => read(n)}><b>{notificationText(n)}</b></Link> : <b>{notificationText(n)}</b>}
+                {n.event ? <Link to={notificationHref(n)} onClick={() => read(n)}><b>{notificationText(n)}</b></Link> : <b>{notificationText(n)}</b>}
                 <small>{formatDateTime(n.createdAt)}</small>
               </span>
               {!n.readAt && <button type="button" className="link-btn" onClick={() => read(n)}>Прочитано</button>}

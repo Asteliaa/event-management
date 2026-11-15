@@ -10,6 +10,9 @@ const questions = require('../controllers/question.controller');
 const waitlist = require('../controllers/waitlist.controller');
 const waitlistSchemas = require('../validators/waitlist');
 const questionSchemas = require('../validators/question');
+const announcements = require('../controllers/announcement.controller');
+const announcementSchemas = require('../validators/announcement');
+const noStore = require('../middleware/noStore');
 
 // /api/v1/events
 router.get('/', validate({ query: schemas.list }), h(ctrl.list));
@@ -48,5 +51,11 @@ router.get('/:id/registrations', authenticate,
 // очередь целиком – владельцу и администратору
 router.post('/:id/waitlist', authenticate, validate({ params: idParam, body: waitlistSchemas.join }), h(waitlist.join));
 router.get('/:id/waitlist', authenticate, validate({ params: idParam, query: waitlistSchemas.forEvent }), h(waitlist.listForEvent));
+
+// Объявления (К3): список – участникам и ожидающим (по аудитории), владельцу и администратору;
+// публикация – владельцу и администратору. Ответы не кэшируются
+router.get('/:id/announcements', noStore, authenticate, validate({ params: idParam }), h(announcements.list));
+router.post('/:id/announcements', noStore, authenticate,
+    validate({ params: idParam, body: announcementSchemas.create }), h(announcements.create));
 
 module.exports = router;

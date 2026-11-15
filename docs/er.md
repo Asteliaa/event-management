@@ -1,6 +1,6 @@
 # Модель данных EventHub
 
-Схема после миграций этапов А и Б, точки «Завершение функциональных сценариев» и контрольных точек К1 «Вопросы регистрационной формы» и К2 «Лист ожидания» (`migrations/`). Всего 13 таблиц. Диаграмма в формате Mermaid отображается на GitHub и в редакторах с поддержкой Mermaid.
+Схема после миграций этапов А и Б, точки «Завершение функциональных сценариев» и контрольных точек К1 «Вопросы регистрационной формы», К2 «Лист ожидания» и К3 «Объявления и ссылки на материалы» (`migrations/`). Всего 14 таблиц. Диаграмма в формате Mermaid отображается на GitHub и в редакторах с поддержкой Mermaid.
 
 ```mermaid
 erDiagram
@@ -29,6 +29,9 @@ erDiagram
     registrations |o--o| waitlist_entries : "registration_id (после продвижения)"
     waitlist_entries ||--o{ waitlist_answers : "(entry_id, event_id)"
     registration_questions ||--o{ waitlist_answers : "(question_id, event_id)"
+    events ||--o{ announcements : "event_id"
+    users ||--o{ announcements : "author_id"
+    users |o--o{ announcements : "deleted_by"
 
     users {
         bigint id PK
@@ -177,6 +180,20 @@ erDiagram
         varchar option_id
         boolean checked
     }
+    announcements {
+        bigint id PK
+        bigint event_id FK "ON DELETE CASCADE"
+        bigint author_id FK
+        text kind "info | materials"
+        text audience "participants | participants_and_waiting"
+        varchar title "3–120; пусто у удаленного"
+        varchar body "до 2000; пусто у удаленного"
+        jsonb links "[{url, label}] до 5; [] у удаленного"
+        timestamptz edited_at
+        timestamptz deleted_at "мягкое удаление без восстановления"
+        bigint deleted_by FK
+        timestamptz created_at
+    }
 ```
 
 ## Ограничения и индексы, важные для логики
@@ -201,6 +218,11 @@ erDiagram
 | waitlist_answers | Те же правила, что у registration_answers | CHECK `waitlist_answers_one_value`, UNIQUE `(entry_id, question_id)`, составные внешние ключи `(entry_id, event_id)` и `(question_id, event_id)` |
 | events, waitlist_entries | Место после освобождения не перехватывается прямой записью | продвижение в той же транзакции под блокировкой строки мероприятия; условие `NOT EXISTS (подходящий ожидающий)` в UPDATE брони |
 | notifications | Уведомления листа ожидания | ключи `waitlist:<id>:promoted`, `waitlist:<id>:closed`; типы `waitlist_promoted`, `waitlist_closed` |
+| announcements | Материалы – только для активных участников | CHECK `announcements_materials_audience_check` (`kind <> 'materials' OR audience = 'participants'`) |
+| announcements | Действующее объявление заполнено (заголовок от 3 символов, текст, до 5 ссылок, у материалов от 1); у удаленного содержимое стерто | CHECK `announcements_content_check` |
+| announcements | Удаление всегда с автором удаления | CHECK `announcements_deleted_check` (`(deleted_at IS NULL) = (deleted_by IS NULL)`) |
+| announcements | Список неудаленных новыми сверху; частотный лимит (5 за 24 часа, включая удаленные) | индексы `announcements_event_idx (event_id, created_at DESC, id DESC) WHERE deleted_at IS NULL`, `announcements_event_created_idx (event_id, created_at)` |
+| notifications | Уведомление о новом объявлении | тип `announcement`, ключ `announcement:<id>`, payload – только `{ announcement, kind }` |
 | users | email обязателен, кроме удаленных; состояние согласовано с отметками времени | CHECK `users_email_unless_deleted`, `users_deleted_at_check`, `users_deactivated_check` |
 
 Пользователь при удалении не удаляется из таблицы, а обезличивается, поэтому внешние ключи с `ON DELETE CASCADE` на `users` историю не стирают.

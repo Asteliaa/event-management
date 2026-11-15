@@ -143,3 +143,35 @@ describe('Миграция листа ожидания (К2)', () => {
         await migrator.up();
     });
 });
+
+describe('Миграция объявлений (К3)', () => {
+    const K3 = '20261115000002-announcements.js';
+    it('применяется на данных К2 без изменений, ограничения действуют, откат удаляет только новое', async () => {
+        await migrator.down({ to: K3 });
+        expect(await select(`SELECT to_regclass('announcements') AS t`)).toEqual([{ t: null }]);
+        await q(`INSERT INTO users (name, email, password_hash) VALUES ('Анна', 'anna@demo.eventhub.local', 'x'), ('Иван', 'ivan@demo.eventhub.local', 'x')`);
+        await q(`INSERT INTO events (title, type, status, timezone, starts_at, ends_at, capacity, seats_taken) VALUES
+            ('Семинар', 'meeting', 'published', 'Europe/Minsk', now() + interval '5 days', now() + interval '6 days', 1, 1)`);
+        await q(`INSERT INTO registrations (event_id, user_id) VALUES (1, 1)`);
+        await q(`INSERT INTO waitlist_entries (event_id, user_id, consent_at, form_version) VALUES (1, 2, now(), 1)`);
+        await q(`INSERT INTO notifications (user_id, type, dedup_key) VALUES (2, 'waitlist_promoted', 'w:1')`);
+        await expect(q(`INSERT INTO notifications (user_id, type, dedup_key) VALUES (1, 'announcement', 'announcement:1')`)).rejects.toThrow();
+
+        await migrator.up();
+        expect(await select('SELECT count(*)::int AS n FROM waitlist_entries')).toEqual([{ n: 1 }]);
+        await q(`INSERT INTO announcements (event_id, author_id, kind, audience, title, body) VALUES (1, 1, 'info', 'participants', 'Заголовок', 'Текст')`);
+        // материалы без ссылок, материалы для ожидающих, удаленное с содержимым, удаление без автора – отклоняются
+        await expect(q(`INSERT INTO announcements (event_id, author_id, kind, audience, title, body) VALUES (1, 1, 'materials', 'participants', 'Слайды', 'Текст')`)).rejects.toThrow();
+        await expect(q(`INSERT INTO announcements (event_id, author_id, kind, audience, title, body, links) VALUES (1, 1, 'materials', 'participants_and_waiting', 'Слайды', 'Текст', '[{"url":"https://a.example.com","label":"A"}]')`)).rejects.toThrow();
+        await expect(q(`UPDATE announcements SET deleted_at = now(), deleted_by = 1`)).rejects.toThrow();
+        await expect(q(`UPDATE announcements SET deleted_at = now(), title = '', body = ''`)).rejects.toThrow();
+        await q(`INSERT INTO notifications (user_id, type, event_id, payload, dedup_key) VALUES (1, 'announcement', 1, '{"announcement":"1","kind":"info"}', 'announcement:1')`);
+
+        await migrator.down({ to: K3 });
+        expect(await select(`SELECT to_regclass('announcements') AS t`)).toEqual([{ t: null }]);
+        expect(await select('SELECT type FROM notifications')).toEqual([{ type: 'waitlist_promoted' }]);
+        expect(await select('SELECT count(*)::int AS n FROM waitlist_entries')).toEqual([{ n: 1 }]);
+        await q('TRUNCATE notifications, waitlist_entries, registrations, events, users RESTART IDENTITY CASCADE');
+        await migrator.up();
+    });
+});

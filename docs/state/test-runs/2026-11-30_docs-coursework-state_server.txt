@@ -1,0 +1,113 @@
+
+===== Дата: 2026-11-30 23:31 +0100 | ветка: docs/coursework-state | перед коммитом: пометка ветки как устаревшей (поверх a8105b8) | Node v24.20.0
+Команда: npm test
+
+
+> eventhub@1.0.0 test
+> jest --coverage --runInBand
+
+◇ injected env (0) from .env
+-----------------------------|---------|----------|---------|---------|---------------------------------
+File                         | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s               
+-----------------------------|---------|----------|---------|---------|---------------------------------
+All files                    |   95.14 |    83.59 |    96.1 |   97.41 |                                 
+ src                         |   96.29 |       25 |     100 |     100 |                                 
+  app.js                     |   96.29 |       25 |     100 |     100 | 22                              
+ src/config                  |   64.28 |    67.85 |      50 |   64.28 |                                 
+  index.js                   |   64.28 |    67.85 |      50 |   64.28 | 51-56                           
+ src/controllers             |   98.68 |    72.72 |   98.73 |   99.45 |                                 
+  admin.controller.js        |     100 |      100 |     100 |     100 |                                 
+  announcement.controller.js |     100 |      100 |     100 |     100 |                                 
+  auth.controller.js         |     100 |      100 |     100 |     100 |                                 
+  category.controller.js     |     100 |      100 |     100 |     100 |                                 
+  event.controller.js        |   98.73 |    85.71 |     100 |     100 | 19,69                           
+  health.controller.js       |    87.5 |       50 |     100 |    87.5 | 10                              
+  notification.controller.js |     100 |      100 |     100 |     100 |                                 
+  question.controller.js     |     100 |      100 |     100 |     100 |                                 
+  registration.controller.js |     100 |       50 |     100 |     100 | 8                               
+  reminder.controller.js     |     100 |      100 |     100 |     100 |                                 
+  waitlist.controller.js     |   92.85 |      100 |   83.33 |     100 |                                 
+ src/db                      |   58.33 |       20 |       0 |   66.66 |                                 
+  index.js                   |   47.36 |       20 |       0 |   56.25 | 24-26,30-33                     
+  migrator.js                |     100 |      100 |     100 |     100 |                                 
+ src/jobs                    |   88.88 |       50 |     100 |   95.83 |                                 
+  reminderScheduler.js       |   88.88 |       50 |     100 |   95.83 | 27                              
+ src/middleware              |   92.59 |    77.94 |   90.47 |   93.47 |                                 
+  auth.js                    |   97.72 |    86.66 |     100 |     100 | 21,24,26,59                     
+  errorHandler.js            |   74.07 |    58.33 |      50 |      76 | 16,22-23,26-27,31               
+  noStore.js                 |     100 |      100 |     100 |     100 |                                 
+  rateLimit.js               |     100 |      100 |     100 |     100 |                                 
+  validate.js                |     100 |       90 |     100 |     100 | 9                               
+ src/models                  |    99.2 |    87.87 |   97.82 |   99.56 |                                 
+  Announcement.js            |     100 |       75 |     100 |     100 | 30                              
+  Category.js                |     100 |      100 |     100 |     100 |                                 
+  Event.js                   |   98.59 |    90.78 |     100 |     100 | 27,39,96,122,136-171            
+  Favorite.js                |     100 |      100 |     100 |     100 |                                 
+  Message.js                 |     100 |    71.42 |     100 |     100 | 13-14                           
+  Notification.js            |     100 |      100 |     100 |     100 |                                 
+  Registration.js            |     100 |      100 |     100 |     100 |                                 
+  RegistrationAnswer.js      |     100 |      100 |     100 |     100 |                                 
+  RegistrationQuestion.js    |   94.11 |    71.42 |    87.5 |   93.75 | 51                              
+  Reminder.js                |     100 |       75 |     100 |     100 | 18                              
+  User.js                    |     100 |    83.33 |     100 |     100 | 26                              
+  WaitlistAnswer.js          |     100 |      100 |     100 |     100 |                                 
+  WaitlistEntry.js           |     100 |       50 |     100 |     100 | 18                              
+  index.js                   |     100 |      100 |     100 |     100 |                                 
+  serialize.js               |     100 |      100 |     100 |     100 |                                 
+ src/routes                  |     100 |      100 |     100 |     100 |                                 
+  admin.routes.js            |     100 |      100 |     100 |     100 |                                 
+  announcement.routes.js     |     100 |      100 |     100 |     100 |                                 
+  auth.routes.js             |     100 |      100 |     100 |     100 |                                 
+  category.routes.js         |     100 |      100 |     100 |     100 |                                 
+  event.routes.js            |     100 |      100 |     100 |     100 |                                 
+  index.js                   |     100 |      100 |     100 |     100 |                                 
+  notification.routes.js     |     100 |      100 |     100 |     100 |                                 
+  registration.routes.js     |     100 |      100 |     100 |     100 |                                 
+  reminder.routes.js         |     100 |      100 |     100 |     100 |                                 
+  waitlist.routes.js         |     100 |      100 |     100 |     100 |                                 
+ src/services                |   94.76 |    85.87 |   97.67 |   97.77 |                                 
+  access.js                  |    92.3 |      100 |      80 |     100 |                                 
+  account.service.js         |    97.5 |    86.84 |   95.83 |     100 | 59,71,86-116                    
+  announcement.service.js    |   97.77 |    92.42 |     100 |     100 | 35,60,68,94,161-163,184,188,216 
+  auth.service.js            |    90.9 |    79.16 |     100 |      94 | 27-30                           
+  category.service.js        |     100 |       80 |     100 |     100 | 12,42                           
+  chat.service.js            |     100 |      100 |     100 |     100 |                                 
+  event.service.js           |      94 |    88.84 |     100 |   98.35 | 148,185,287,413                 
+  mail.service.js            |   73.91 |    23.07 |     100 |   82.35 | 11-24                           
+  notification.service.js    |     100 |    71.42 |     100 |     100 | 18-43,60-62,80                  
+  password-reset.service.js  |   95.91 |    73.33 |   91.66 |   97.43 | 70                              
+  question.service.js        |   93.87 |    89.23 |   97.05 |   98.26 | 155,206,209,239                 
+  registration.service.js    |   96.49 |    85.08 |     100 |   99.26 | 105                             
+  reminder.service.js        |   94.04 |    78.78 |     100 |   95.58 | 43,104,115                      
+  stats.service.js           |     100 |       75 |     100 |     100 | 40                              
+  user.service.js            |   95.65 |     87.5 |     100 |     100 | 9                               
+  waitlist-core.js           |     100 |    95.65 |     100 |     100 | 145                             
+  waitlist.service.js        |   87.39 |    74.28 |   91.66 |   89.01 | 87-88,108,135-142               
+ src/socket                  |    93.5 |    83.09 |    93.1 |   94.11 |                                 
+  auth.js                    |   94.44 |    84.61 |     100 |   94.11 | 28                              
+  index.js                   |   91.66 |    77.27 |      90 |    92.7 | 101,106-107,145,152-154         
+  notify.js                  |     100 |      100 |     100 |     100 |                                 
+ src/utils                   |   91.12 |    77.64 |     100 |   96.73 |                                 
+  ApiError.js                |     100 |     37.5 |     100 |     100 | 9-23                            
+  asyncHandler.js            |     100 |      100 |     100 |     100 |                                 
+  csv.js                     |     100 |      100 |     100 |     100 |                                 
+  ics.js                     |     100 |       40 |     100 |     100 | 3-8                             
+  id.js                      |     100 |      100 |     100 |     100 |                                 
+  links.js                   |   85.13 |    85.96 |     100 |   94.33 | 35,52,67                        
+  pagination.js              |     100 |        0 |     100 |     100 | 3                               
+ src/validators              |   99.08 |      100 |   95.23 |   99.04 |                                 
+  announcement.js            |   92.85 |      100 |   66.66 |   92.85 | 19                              
+  auth.js                    |     100 |      100 |     100 |     100 |                                 
+  common.js                  |     100 |      100 |     100 |     100 |                                 
+  event.js                   |     100 |      100 |     100 |     100 |                                 
+  misc.js                    |     100 |      100 |     100 |     100 |                                 
+  question.js                |     100 |      100 |     100 |     100 |                                 
+  waitlist.js                |     100 |      100 |     100 |     100 |                                 
+-----------------------------|---------|----------|---------|---------|---------------------------------
+
+Test Suites: 16 passed, 16 total
+Tests:       274 passed, 274 total
+Snapshots:   0 total
+Time:        71.154 s
+Ran all test suites.
+exit=0

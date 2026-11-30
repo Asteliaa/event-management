@@ -276,3 +276,24 @@ erDiagram
 | Удаление аккаунта | `author`, `text` заменяются, `clientMsgId` удаляется, ставится `deletedAt` | сверка при восстановлении; до нее история показывает такие сообщения обезличенными |
 | Удаление черновика (вручную или вместе с аккаунтом организатора) | сообщения мероприятия удаляются | сверка при восстановлении |
 | `seed -- --reset`, восстановление PostgreSQL из копии | сообщения с несуществующей парой `eventId + eventCreatedAt` не показываются и удаляются сверкой | то же после восстановления |
+
+## Таблицы PostgreSQL: поля и правила
+
+Схема создается миграциями (`migrations/`), диаграмма связей – выше. Первичные ключи – `bigint` (identity), в API, Socket.IO и клиенте передаются строками (`"42"`). Моменты времени – `timestamptz`, теги – `text[]`.
+
+- **users** – name, email (уникальный, в нижнем регистре; пустой только у удаленных), password_hash, role (user/organizer/admin), city, blocked + blocked_at, status (active/deactivated/deleted), deactivated_at/by, deleted_at, token_version
+- **categories** – name (уникальное), slug (уникальный), color, description
+- **events** – title, description, type, status (draft/published/cancelled), timezone (IANA), category_id → categories, organizer_id → users, starts_at, ends_at (обязательны для опубликованных), capacity, seats_taken, registration_open, registration_deadline (не позже начала), schedule_version, form_version, form_locked_at, published_at, cancelled_at, cancel_reason, location_city/venue/online/url, tags
+- **registrations** – event_id → events, user_id → users, status (registered/cancelled), attended + attendance_marked_at + attendance_marked_by → users (посещение отдельно от статуса), cancelled_at, cancelled_by (user/organizer/admin/system), cancel_reason, comment, legacy_tickets (число билетов до перехода на «одна регистрация – одно место»); у пользователя не больше одной активной регистрации на мероприятие (частичный уникальный индекс), отмененные хранятся в истории
+- **reminders** – registration_id → registrations, user_id, event_id, offset_minutes, remind_at, kind (auto/custom), status (pending/sent/cancelled/skipped), cancel_reason, schedule_version, sent_at
+- **notifications** – user_id → users, type (reminder, event_rescheduled, event_location_changed, event_cancelled, registration_cancelled, waitlist_promoted, waitlist_closed, announcement), event_id, registration_id, reminder_id, payload (jsonb, без личных данных и ссылки подключения), dedup_key (уникален вместе с user_id), read_at
+- **messages** – прежнее хранилище чата (event_id → events, user_id → users, author, text, deleted_at). Новые сообщения сюда не пишутся и не читаются, в том числе при недоступной MongoDB; таблица сохранена до решения о переносе ее данных, при удалении аккаунта ее строки обезличиваются
+- **favorites** – user_id → users, event_id → events (составной первичный ключ)
+- **registration_questions** – event_id → events, position, kind (text/choice/checkbox), label, help, required, options (jsonb `[{id, label}]`), locked_at, hidden_at
+- **registration_answers** – registration_id, event_id, question_id (составные внешние ключи: вопрос и регистрация одного мероприятия), ровно одно из text_value / option_id / checked; уникальна пара (registration_id, question_id)
+- **waitlist_entries** – event_id → events, user_id → users, status (waiting/promoted/left/closed), consent_at (согласие на автоматическую запись), form_version, registration_id → registrations (только у promoted), close_reason (deadline/started/event_cancelled/account_deleted), ended_at; порядок очереди – по id; одна ожидающая запись пары (event_id, user_id) – частичный уникальный индекс
+- **waitlist_answers** – entry_id, event_id, question_id (составные внешние ключи, как у registration_answers), ровно одно из text_value / option_id / checked; уникальна пара (entry_id, question_id)
+- **announcements** – event_id → events (каскадно), author_id → users, kind (info/materials), audience (participants/participants_and_waiting; у materials – только participants), title, body, links (jsonb `[{url, label}]`, до 5; у materials – от 1), edited_at, deleted_at + deleted_by → users; у удаленного title, body и links пусты (CHECK); индексы по (event_id, created_at) – список неудаленных и частотный лимит
+- **password_reset_tokens** – user_id → users, token_hash (SHA-256, уникальный), expires_at, used_at, revoked_at – одноразовые токены восстановления пароля
+
+Счетчик `seats_taken` меняется только в транзакциях вместе с регистрацией и отменой. Уведомления пишутся в БД в той же транзакции, что и изменение (отметка «отправлено» у напоминания, перенос, отмена), и рассылаются через Socket.IO после фиксации; повтор исключает ключ `(user_id, dedup_key)`. Пользователи не удаляются физически (обезличивание), поэтому каскадное удаление истории не происходит.

@@ -17,6 +17,22 @@ const config = {
         ssl: process.env.DB_SSL === 'true',
         logging: process.env.DB_LOGGING === 'true'
     },
+    // MongoDB – только сообщения чата мероприятий. Остальные данные и права доступа – в PostgreSQL.
+    // Без MONGO_URI или при недоступной MongoDB приложение работает, а чат сообщает, что временно недоступен
+    mongo: {
+        // mongodb://user:password@host:27017/eventhub_chat
+        get url() {
+            return process.env.MONGO_URI;
+        },
+        // пауза между попытками подключения, если MongoDB недоступна при запуске
+        retryMs: Number(process.env.MONGO_RETRY_MS) || 5000,
+        // сколько ждать ответа сервера MongoDB, прежде чем считать его недоступным
+        timeoutMs: Number(process.env.MONGO_TIMEOUT_MS) || 3000
+    },
+    chat: {
+        // как часто сверять сообщения чата в MongoDB с PostgreSQL (удаленные аккаунты и мероприятия)
+        reconcileIntervalMs: Number(process.env.CHAT_RECONCILE_INTERVAL_MS) || 10 * 60_000
+    },
     clientUrl: (process.env.CLIENT_URL || 'http://localhost:5173').split(',').map((s) => s.trim()),
     jwt: {
         get secret() {

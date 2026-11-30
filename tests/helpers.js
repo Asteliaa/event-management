@@ -4,19 +4,28 @@ process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = 'test-secret';
 // globalSetup выполняется в отдельном контексте, поэтому адрес тестовой базы задается и здесь
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
+process.env.MONGO_URI = process.env.TEST_MONGO_URI;
 
 const { sequelize, User, Event, Category } = require('../src/models');
 const { signToken } = require('../src/services/auth.service');
+const mongo = require('../src/db/mongo');
+const ChatMessage = require('../src/models/ChatMessage');
 
 const TABLES = ['announcements', 'waitlist_answers', 'waitlist_entries', 'registration_answers', 'registration_questions', 'password_reset_tokens', 'notifications', 'favorites', 'messages', 'reminders', 'registrations', 'events', 'categories', 'users'];
 
-// Тестовая база PostgreSQL (tests/globalSetup.js): после каждого теста таблицы очищаются
+// Тестовые базы (tests/globalSetup.js): PostgreSQL и MongoDB (сообщения чата).
+// После каждого теста таблицы и коллекция очищаются. Тест, который отключал MongoDB, подключает ее обратно
 const useTestDB = () => {
+    beforeAll(async () => {
+        await mongo.connect();
+    });
     afterEach(async () => {
+        if (!mongo.isAvailable()) await mongo.connect();
+        await ChatMessage.deleteMany({});
         await sequelize.query(`TRUNCATE ${TABLES.join(', ')} RESTART IDENTITY CASCADE`);
     });
     afterAll(async () => {
-        await sequelize.close();
+        await Promise.all([sequelize.close(), mongo.close()]);
     });
 };
 

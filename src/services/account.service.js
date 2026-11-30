@@ -7,6 +7,7 @@ const passwordReset = require('./password-reset.service');
 const notify = require('../socket/notify');
 const notificationService = require('./notification.service');
 const waitlist = require('./waitlist-core');
+const chat = require('./chat.service');
 
 // Три разных действия с аккаунтом:
 // 1. Блокировка (администратор) – обратимая мера: вход и запросы запрещены, данные не меняются.
@@ -122,7 +123,11 @@ const reactivateByAdmin = async (id) => {
 // Что очищается:
 // - users: имя → «Удаленный пользователь», email и город → NULL, хеш пароля → случайный (вход невозможен),
 //   роль → user, блокировка снимается, status = deleted, token_version + 1 (токены и сокеты недействительны);
-// - messages: автор → «Удаленный пользователь», текст → «Сообщение удалено» (текст мог содержать личные данные);
+// - сообщения чата (MongoDB, chat_messages): автор → «Удаленный пользователь», текст → «Сообщение удалено»
+//   (текст мог содержать личные данные). Выполняется после фиксации транзакции PostgreSQL (общей транзакции
+//   между базами нет); если MongoDB недоступна – при сверке после ее восстановления. До этого история чата
+//   все равно показывает такие сообщения обезличенными (автор удален по данным PostgreSQL).
+//   Прежняя таблица messages в PostgreSQL больше не пополняется, но ее строки обезличиваются так же;
 // - registrations: комментарий очищается, ответы на вопросы формы удаляются; будущие активные регистрации отменяются (cancelled_by = system),
 //   места освобождаются; прошедшие остаются в истории (статистика мероприятий не искажается);
 // - reminders: ожидающие отменяются;
@@ -186,8 +191,9 @@ const anonymize = async (user, transaction) => {
     await q('DELETE FROM notifications WHERE user_id = :id');
     await q('DELETE FROM favorites WHERE user_id = :id');
     await q(`UPDATE messages SET author = :name, text = 'Сообщение удалено', deleted_at = now() WHERE user_id = :id`);
-    await q(`DELETE FROM events e WHERE e.organizer_id = :id AND e.status = 'draft'
-             AND NOT EXISTS (SELECT 1 FROM registrations r WHERE r.event_id = e.id)`);
+    // сообщения чата удаленных черновиков в MongoDB удаляются после фиксации (finishDeletion)
+    const [removedDrafts] = await q(`DELETE FROM events e WHERE e.organizer_id = :id AND e.status = 'draft'
+             AND NOT EXISTS (SELECT 1 FROM registrations r WHERE r.event_id = e.id) RETURNING e.id`);
     await user.update({
         name: User.DELETED_NAME,
         email: null,
@@ -206,12 +212,14 @@ const anonymize = async (user, transaction) => {
     const eventIds = [...new Set(future.map((r) => String(r.event_id)))].sort((a, b) => Number(a) - Number(b));
     const notificationIds = [];
     for (const eventId of eventIds) notificationIds.push(...(await waitlist.promote(eventId, transaction)).notificationIds);
-    return { eventIds, notificationIds };
+    return { eventIds, notificationIds, removedDraftIds: removedDrafts.map((r) => String(r.id)) };
 };
 
-const finishDeletion = async (userId, { eventIds, notificationIds }) => {
+const finishDeletion = async (userId, { eventIds, notificationIds, removedDraftIds }) => {
     await notificationService.deliver(notificationIds);
     notify.disconnectUser(userId);
+    await chat.afterAccountDeleted(userId);
+    await chat.afterEventsDeleted(removedDraftIds);
     for (const eventId of eventIds) notify.revokeChat(userId, eventId, 'account_deleted');
 };
 

@@ -1,7 +1,8 @@
 const { useTestDB, createUser, createAdmin, createOrganizer, createEvent, createCategory, createEvents, inDays, missingId } = require('./helpers');
 const request = require('supertest');
 const app = require('../src/app');
-const { Event, Reminder, Message, Favorite } = require('../src/models');
+const { Event, Reminder, Favorite } = require('../src/models');
+const ChatMessage = require('../src/models/ChatMessage');
 
 useTestDB();
 
@@ -203,16 +204,16 @@ describe('Создание, изменение и удаление (админи
         expect(res.body.error.code).toBe('EVENT_NOT_DRAFT');
     });
 
-    it('DELETE: 204 для черновика без регистраций, сообщения и избранное удаляются', async () => {
+    it('DELETE: 204 для черновика без регистраций, сообщения (MongoDB) и избранное удаляются', async () => {
         const admin = await createAdmin();
         const user = await createUser();
         const event = await createEvent({ status: 'draft' });
         await Favorite.create({ userId: user.id, eventId: event.id });
-        await Message.create({ eventId: event.id, userId: user.id, author: user.name, text: 'Привет' });
+        await ChatMessage.create({ eventId: String(event.id), eventCreatedAt: event.createdAt, userId: String(user.id), author: user.name, text: 'Привет' });
 
         const res = await request(app).delete(`${api}/${event.id}`).set('Authorization', admin.auth);
         expect(res.status).toBe(204);
-        expect(await Message.count()).toBe(0);
+        expect(await ChatMessage.countDocuments()).toBe(0);
         expect(await Favorite.count()).toBe(0);
         expect((await request(app).delete(`${api}/${event.id}`).set('Authorization', admin.auth)).status).toBe(404);
     });

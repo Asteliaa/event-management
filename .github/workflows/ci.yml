@@ -9,7 +9,7 @@ jobs:
   backend:
     name: Сервер (Jest)
     runs-on: ubuntu-latest
-    # отдельная временная PostgreSQL только для тестов; пароль тестовый, не секрет
+    # отдельные временные PostgreSQL и MongoDB только для тестов; пароль тестовый, не секрет
     services:
       postgres:
         image: postgres:16-alpine
@@ -24,8 +24,18 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand(\"ping\").ok'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
       TEST_DATABASE_URL: postgres://eventhub:ci_test_password@localhost:5432/eventhub_test
+      TEST_MONGO_URI: mongodb://localhost:27017/eventhub_chat_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -50,6 +60,7 @@ jobs:
           cache-dependency-path: client/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - run: npm test
       - run: npm run build
         env:
           VITE_API_URL: /api/v1

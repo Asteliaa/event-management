@@ -7,6 +7,7 @@ const ApiError = require('../utils/ApiError');
 const { paginate, pageResult, likePattern } = require('../utils/pagination');
 const reminderService = require('./reminder.service');
 const waitlist = require('./waitlist-core');
+const chat = require('./chat.service');
 
 // id добавлен последним ключом, чтобы порядок при равных значениях был стабильным (важно для пагинации)
 const SORTS = {
@@ -404,17 +405,22 @@ const cancel = async (id, user, { reason } = {}) => {
 
 // Удаление – только черновика без регистраций: история участия не уничтожается,
 // опубликованное мероприятие снимают с публикации или отменяют.
-// Сообщения чата и избранное черновика удаляет БД (ON DELETE CASCADE)
-const remove = async (id, user) => withLockedEvent(id, user, async (event, transaction) => {
-    if (event.status !== 'draft') {
-        throw ApiError.conflict('Удалить можно только черновик: опубликованное мероприятие снимите с публикации или отмените', 'EVENT_NOT_DRAFT');
-    }
-    if (await Registration.count({ where: { eventId: event.id }, transaction })) {
-        throw ApiError.conflict('Нельзя удалить мероприятие, на которое уже регистрировались: его можно отменить', 'EVENT_HAS_REGISTRATIONS');
-    }
-    await event.destroy({ transaction });
-    return event;
-});
+// Избранное черновика удаляет PostgreSQL (ON DELETE CASCADE). Сообщения чата хранятся в MongoDB
+// и удаляются после фиксации; если MongoDB недоступна – сверкой после ее восстановления
+const remove = async (id, user) => {
+    const removed = await withLockedEvent(id, user, async (event, transaction) => {
+        if (event.status !== 'draft') {
+            throw ApiError.conflict('Удалить можно только черновик: опубликованное мероприятие снимите с публикации или отмените', 'EVENT_NOT_DRAFT');
+        }
+        if (await Registration.count({ where: { eventId: event.id }, transaction })) {
+            throw ApiError.conflict('Нельзя удалить мероприятие, на которое уже регистрировались: его можно отменить', 'EVENT_HAS_REGISTRATIONS');
+        }
+        await event.destroy({ transaction });
+        return event;
+    });
+    await chat.afterEventsDeleted([removed.id]);
+    return removed;
+};
 
 // Мероприятия организатора (для администратора – все) с числом активных и отмененных регистраций
 const listManaged = async (user, query) => {

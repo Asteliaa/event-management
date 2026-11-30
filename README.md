@@ -1,7 +1,8 @@
 # EventHub — конференции, вебинары и встречи с регистрацией и напоминаниями
 
 Курсовая работа по дисциплине «Интернет-технологии и веб-программирование» (БГУИР), тема №11.
-Полнофункциональное SPA-приложение: React + Node.js/Express + PostgreSQL (Sequelize) + JWT + Socket.IO.
+Полнофункциональное SPA-приложение: React + Node.js/Express + PostgreSQL (Sequelize) + MongoDB (Mongoose) + JWT + Socket.IO.
+Две базы данных: реляционная PostgreSQL хранит все основные данные и права доступа, нереляционная MongoDB – сообщения чата мероприятий (см. [Две базы данных](#две-базы-данных)).
 Вне объема: QR-билеты, отзывы, оплата, доставка по email.
 
 ## Функциональные модули
@@ -15,7 +16,7 @@
 | Напоминания и уведомления | Автоматическое напоминание за сутки и свои напоминания, пересчет при переносе, история уведомлений с пагинацией и отметками прочтения; Socket.IO только ускоряет доставку |
 | Организатор | Свои мероприятия: создание, редактирование, публикация, отмена, участники с email и выгрузкой CSV, статистика |
 | Объявления | Объявления организатора и ссылки на материалы для участников (часть – и для листа ожидания): уведомление о новом, правка, мягкое удаление; ссылки только https, проверка по компонентам адреса |
-| Чат | Чат участников мероприятия (Socket.IO, история в PostgreSQL); права проверяются на каждом сообщении, после отмены мероприятия – только чтение |
+| Чат | Чат участников мероприятия (Socket.IO, сообщения в MongoDB); права проверяются по PostgreSQL на каждом сообщении, после отмены мероприятия – только чтение; повторная отправка не создает дублей; при недоступной MongoDB чат сообщает об этом, остальное приложение работает |
 | Админ-панель | Статистика, все мероприятия, категории, пользователи: роль, блокировка, деактивация, удаление (обезличивание) |
 
 ### Роли и права
@@ -143,27 +144,31 @@
 ## Технологии
 
 - **Клиент:** React 19, React Router 7, Context API + useReducer, свои хуки (`useFetch`, `useDebounce`), axios, Socket.IO client, Vite, адаптивная верстка (CSS Grid/Flexbox), светлая и темная тема.
-- **Сервер:** Node.js 22, Express 4, Sequelize 6 + pg, Umzug (миграции), Zod (валидация), JWT, bcrypt, helmet, cors, express-rate-limit, morgan, Socket.IO, Swagger UI.
-- **БД:** PostgreSQL 16 (контейнер Docker или управляемая облачная база).
-- **Инфраструктура:** Jest + Supertest на отдельной тестовой PostgreSQL, Docker Compose, nginx, GitHub Actions, Render/Netlify.
+- **Сервер:** Node.js 22, Express 4, Sequelize 6 + pg, Mongoose 9, Umzug (миграции), Zod (валидация), JWT, bcrypt, helmet, cors, express-rate-limit, morgan, Socket.IO, Swagger UI.
+- **БД:** PostgreSQL 16 – основные данные; MongoDB 7 – сообщения чата (контейнеры Docker или управляемые облачные базы).
+- **Инфраструктура:** Jest + Supertest на отдельных тестовых PostgreSQL и MongoDB, Docker Compose, nginx, GitHub Actions, Render/Netlify.
 
 ## Архитектура
 
 ```
-Браузер (React SPA) ──HTTP /api/v1──▶ Express ──Sequelize──▶ PostgreSQL
-        ▲                              │
-        └──────── WebSocket (Socket.IO) ┘  ◀── планировщик напоминаний
+Браузер (React SPA) ──HTTP /api/v1──▶ Express ──Sequelize──▶ PostgreSQL (все данные, кроме чата; права)
+        ▲                              │                         ▲
+        └──── WebSocket (Socket.IO) ───┤  чат: права ────────────┘
+                                       └──Mongoose──▶ MongoDB (chat_messages)
+          планировщик напоминаний и сверка чата ──▶ обе базы
 ```
+
+Подробная схема компонентов, ER PostgreSQL и структура коллекции MongoDB – [docs/architecture.md](docs/architecture.md) и [docs/er.md](docs/er.md).
 
 Сервер разделен на слои: **маршруты → валидация (Zod) → контроллеры → сервисы → модели**.
 
 ```
-server.js                 точка входа: БД (проверка миграций), HTTP + Socket.IO, планировщик
+server.js                 точка входа: PostgreSQL (проверка миграций), MongoDB (в фоне), HTTP + Socket.IO, планировщики
 src/
   app.js                  Express: helmet, cors, json, Swagger, /api/v1, обработчик ошибок
   config/                 переменные окружения
-  db/                     подключение Sequelize к PostgreSQL, запуск миграций (Umzug)
-  models/                 User, Category, Event, Registration, Reminder, Notification, Message, Favorite
+  db/                     подключение Sequelize к PostgreSQL, запуск миграций (Umzug); mongo.js – подключение к MongoDB
+  models/                 модели Sequelize (PostgreSQL) и ChatMessage (Mongoose, MongoDB)
   validators/             схемы Zod для тела запроса, query и params
   middleware/             auth (JWT, роли), validate, errorHandler, rateLimit
   controllers/            разбор запроса и формирование ответа
@@ -171,9 +176,10 @@ src/
   routes/                 маршруты REST API v1
   socket/                 Socket.IO: авторизация, комнаты, чат, уведомления
   jobs/reminderScheduler  отправка наступивших напоминаний
+  jobs/chatReconcile      сверка чата (MongoDB) с PostgreSQL
   utils/                  ApiError, пагинация, CSV, iCalendar
 migrations/               версионируемые миграции схемы БД
-scripts/                  migrate.js (миграции), seed.js (демо-данные)
+scripts/                  migrate.js (миграции), seed.js (демо-данные), chat-reconcile.js (сверка чата)
 docs/openapi.yaml         документация API (OpenAPI 3)
 tests/                    тесты Jest
 client/src/
@@ -196,7 +202,7 @@ client/src/
 - **registrations** – event_id → events, user_id → users, status (registered/cancelled), attended + attendance_marked_at + attendance_marked_by → users (посещение отдельно от статуса), cancelled_at, cancelled_by (user/organizer/admin/system), cancel_reason, comment, legacy_tickets (число билетов до перехода на «одна регистрация – одно место»); у пользователя не больше одной активной регистрации на мероприятие (частичный уникальный индекс), отмененные хранятся в истории
 - **reminders** – registration_id → registrations, user_id, event_id, offset_minutes, remind_at, kind (auto/custom), status (pending/sent/cancelled/skipped), cancel_reason, schedule_version, sent_at
 - **notifications** – user_id → users, type (reminder, event_rescheduled, event_location_changed, event_cancelled, registration_cancelled, waitlist_promoted, waitlist_closed, announcement), event_id, registration_id, reminder_id, payload (jsonb, без личных данных и ссылки подключения), dedup_key (уникален вместе с user_id), read_at
-- **messages** – event_id → events, user_id → users, author, text, deleted_at
+- **messages** – прежнее хранилище чата (event_id → events, user_id → users, author, text, deleted_at). Новые сообщения сюда не пишутся и не читаются, в том числе при недоступной MongoDB; таблица сохранена до решения о переносе ее данных, при удалении аккаунта ее строки обезличиваются
 - **favorites** – user_id → users, event_id → events (составной первичный ключ)
 - **registration_questions** – event_id → events, position, kind (text/choice/checkbox), label, help, required, options (jsonb `[{id, label}]`), locked_at, hidden_at
 - **registration_answers** – registration_id, event_id, question_id (составные внешние ключи: вопрос и регистрация одного мероприятия), ровно одно из text_value / option_id / checked; уникальна пара (registration_id, question_id)
@@ -206,6 +212,23 @@ client/src/
 - **password_reset_tokens** – user_id → users, token_hash (SHA-256, уникальный), expires_at, used_at, revoked_at – одноразовые токены восстановления пароля
 
 Счетчик `seats_taken` меняется только в транзакциях вместе с регистрацией и отменой. Уведомления пишутся в БД в той же транзакции, что и изменение (отметка «отправлено» у напоминания, перенос, отмена), и рассылаются через Socket.IO после фиксации; повтор исключает ключ `(user_id, dedup_key)`. Пользователи не удаляются физически (обезличивание), поэтому каскадное удаление истории не происходит.
+
+### Две базы данных
+
+| Данные | Где хранятся | Источник истины |
+|---|---|---|
+| Пользователи, мероприятия, регистрации, места, лист ожидания, вопросы и ответы формы, напоминания, уведомления, избранное, объявления, токены | PostgreSQL | PostgreSQL |
+| Права доступа к чату (участие, роль, статус мероприятия) | PostgreSQL | PostgreSQL |
+| Тексты сообщений чата | MongoDB, коллекция `chat_messages` | MongoDB (существование автора и мероприятия – PostgreSQL) |
+
+- **Связь баз.** В документе сообщения хранятся `eventId` и `userId` – id строк PostgreSQL строками, и `eventCreatedAt` – момент создания мероприятия. Внешних ключей между базами нет. Пара `eventId + eventCreatedAt` защищает от совпадения id: после `seed -- --reset` или восстановления старой копии PostgreSQL тот же id может означать другое мероприятие, и чужие сообщения не показываются.
+- **Права** проверяются только по PostgreSQL – при входе в комнату и на каждом сообщении; MongoDB решений о доступе не принимает.
+- **Общей транзакции нет.** Удаление аккаунта или черновика сначала фиксируется в PostgreSQL, затем применяется к MongoDB (обезличивание или удаление сообщений). Если MongoDB в этот момент недоступна, это делает **сверка**: при каждом подключении к MongoDB, раз в `CHAT_RECONCILE_INTERVAL_MS` (10 минут) и вручную `npm run chat:reconcile`. Сверка удаляет сообщения мероприятий, которых нет в PostgreSQL, и обезличивает сообщения удаленных пользователей; повторный запуск ничего не меняет.
+- **Удаленные данные не возвращаются.** До сверки история все равно показывает сообщения удаленных пользователей обезличенными (статус берется из PostgreSQL). Сообщение, записанное в момент удаления аккаунта или мероприятия, после записи проверяется по PostgreSQL еще раз: оно обезличивается или удаляется и не рассылается.
+- **Повтор отправки.** Клиент передает `clientMsgId`; уникальный индекс `(eventId, userId, clientMsgId)` не дает сохранить дубль. Повтор с тем же текстом возвращает уже сохраненное сообщение (`duplicate: true`) и не рассылается снова, с другим текстом – ошибка `CLIENT_MSG_ID_REUSED`. Без `clientMsgId` каждое сообщение сохраняется отдельно.
+- **Недоступность MongoDB.** Сервер стартует и работает без нее (подключение в фоне с повторами). Вход в чат проходит проверку прав, но возвращает `unavailable: true` без истории, отправка – ошибку `unavailable`; клиенты получают `chat:status` и после восстановления входят заново. `/health` отвечает 200 с `mongo: "down"` и `status: "degraded"`. Таблица `messages` не используется как запасное хранилище.
+- **Порядок истории** – по времени создания, при равном времени – по `_id`; выдаются последние 50 сообщений.
+- **Резервные копии** делаются раздельно: `pg_dump` для PostgreSQL и `mongodump` для MongoDB. После восстановления любой из баз запускается `npm run chat:reconcile` – он снова применяет к MongoDB удаления, зафиксированные в PostgreSQL.
 
 ### REST API v1
 
@@ -262,8 +285,9 @@ client/src/
 
 | Событие | Направление | Назначение |
 |---|---|---|
-| `event:join`, `event:leave` | клиент → сервер | Вход в чат (ответ: история, участники, `readOnly`) |
-| `chat:message`, `chat:typing` | оба | Сообщение и индикатор набора; права проверяются на каждом сообщении |
+| `event:join`, `event:leave` | клиент → сервер | Вход в чат (ответ: история из MongoDB, участники, `readOnly`; `unavailable: true`, если MongoDB недоступна) |
+| `chat:message`, `chat:typing` | оба | Сообщение (`{ eventId, text, clientMsgId? }`) и индикатор набора; права проверяются на каждом сообщении; повтор с тем же `clientMsgId` не сохраняется и не рассылается |
+| `chat:status` | сервер → клиент | Доступность хранилища чата (`{ available }`): при отказе и восстановлении MongoDB, а также при подключении, пока она недоступна |
 | `chat:revoked`, `chat:readonly` | сервер → клиент | Доступ к чату закрыт (отмена участия, передача мероприятия); чат только для чтения (отмена мероприятия) |
 | `notification:new` | сервер → клиент | Новое уведомление из истории (личная комната пользователя) |
 | `event:created`, `event:updated`, `event:deleted` | сервер → все | Изменения каталога (без ссылки подключения) |
@@ -272,9 +296,9 @@ client/src/
 
 ## Запуск
 
-Требования: Node.js 20+, PostgreSQL 16 (локально или в Docker) либо Docker Desktop. Браузер: актуальные Chrome, Firefox, Edge, Safari.
+Требования: Node.js 20+, PostgreSQL 16 и MongoDB 7 (локально или в Docker) либо Docker Desktop. Браузер: актуальные Chrome, Firefox, Edge, Safari.
 
-> Используйте новую отдельную базу для EventHub. Миграции, тесты и `npm run seed -- --reset` изменяют базу, поэтому не направляйте их на учебные или другие ценные базы. Перед запуском команды печатают адрес базы, к которой подключаются.
+> Используйте новые отдельные базы для EventHub. Миграции, тесты и `npm run seed -- --reset` изменяют базы (`--reset` очищает и таблицы PostgreSQL, и коллекцию `chat_messages` в MongoDB), поэтому не направляйте их на учебные или другие ценные базы. Перед запуском команды печатают адрес базы, к которой подключаются.
 
 ### Вариант 1. Docker (весь стек одной командой)
 
@@ -282,22 +306,24 @@ client/src/
 git clone https://github.com/Asteliaa/event-management.git
 cd event-management
 git checkout coursework/postgres
-cp .env.example .env              # задать POSTGRES_PASSWORD, JWT_SECRET, SEED_ADMIN_PASSWORD
+cp .env.example .env              # задать POSTGRES_PASSWORD, MONGO_PASSWORD, JWT_SECRET, SEED_ADMIN_PASSWORD
 docker compose up --build -d      # backend применяет миграции перед стартом
 docker compose exec backend npm run seed   # демо-данные (только в пустую базу)
 ```
 
 Приложение: http://localhost, API: http://localhost:5000/api/v1, документация: http://localhost:5000/api/docs.
 PostgreSQL работает во внутренней сети Compose без публикации порта; консоль: `docker compose exec postgres psql -U eventhub eventhub`. Данные хранятся в томе `event-management_pg-data`.
-Тома прежней версии на MongoDB (`event-management_mongo-data`) эта конфигурация не использует и не удаляет.
+MongoDB (сообщения чата) тоже работает только во внутренней сети; данные – в томе `event-management_chat-mongo-data`.
+Том прежней версии приложения на MongoDB (`event-management_mongo-data`) эта конфигурация не использует и не удаляет.
 
 ### Вариант 2. Режим разработки
 
 ```bash
 npm install
-cp .env.example .env              # DATABASE_URL, JWT_SECRET
+cp .env.example .env              # DATABASE_URL, MONGO_URI, JWT_SECRET
+docker run -d --name eventhub-mongo -p 127.0.0.1:27017:27017 mongo:7   # MongoDB для чата, если нет своей
 npm run db:migrate                # применить миграции (status – состояние, down – откат последней)
-npm run seed                      # демо-данные (только в пустую базу; -- --reset очищает таблицы)
+npm run seed                      # демо-данные (только в пустые базы; -- --reset очищает таблицы и коллекцию чата)
 npm run dev                       # сервер http://localhost:3000
 
 cd client
@@ -322,14 +348,17 @@ docker run --rm -d --name eventhub-mailpit -p 127.0.0.1:1025:1025 -p 127.0.0.1:8
 
 ### Тесты
 
-Тестам нужна отдельная база, имя которой оканчивается на `_test` (иначе тесты откажутся запускаться): перед прогоном ее схема пересоздается из миграций, после каждого теста таблицы очищаются.
+Тестам нужны отдельные базы PostgreSQL и MongoDB, имена которых оканчиваются на `_test` (иначе тесты откажутся запускаться): перед прогоном схема PostgreSQL пересоздается из миграций, а база MongoDB удаляется; после каждого теста таблицы и коллекция очищаются.
 
 ```bash
 # временная тестовая PostgreSQL в Docker (удаляется при остановке, пароль только для тестов)
 docker run --rm -d --name eventhub-test-db -e POSTGRES_USER=eventhub -e POSTGRES_PASSWORD=test_only \
   -e POSTGRES_DB=eventhub_test -p 127.0.0.1:5434:5432 postgres:16-alpine
-TEST_DATABASE_URL=postgres://eventhub:test_only@127.0.0.1:5434/eventhub_test npm test
-docker stop eventhub-test-db
+# временная тестовая MongoDB (удаляется при остановке)
+docker run --rm -d --name eventhub-test-mongo -p 127.0.0.1:27018:27017 mongo:7
+TEST_DATABASE_URL=postgres://eventhub:test_only@127.0.0.1:5434/eventhub_test \
+TEST_MONGO_URI=mongodb://127.0.0.1:27018/eventhub_chat_test npm test
+docker stop eventhub-test-db eventhub-test-mongo
 
 cd client && npm test && npm run lint && npm run build
 ```
@@ -338,10 +367,10 @@ cd client && npm test && npm run lint && npm run build
 
 Провайдер развертывания курсовой на PostgreSQL окончательно не выбран; файлы ниже описывают вариант Render + Netlify.
 
-- **БД:** управляемая PostgreSQL → строка `DATABASE_URL` (для облачных баз с SSL — `DB_SSL=true`).
-- **Backend:** Render, файл `render.yaml` (Blueprint): перед стартом применяются миграции. Переменные: `DATABASE_URL`, `DB_SSL`, `JWT_SECRET`, `CLIENT_URL`.
+- **БД:** управляемая PostgreSQL → строка `DATABASE_URL` (для облачных баз с SSL — `DB_SSL=true`); MongoDB (например, Atlas) → `MONGO_URI`. Без `MONGO_URI` сервис работает, но чат недоступен.
+- **Backend:** Render, файл `render.yaml` (Blueprint): перед стартом применяются миграции. Переменные: `DATABASE_URL`, `DB_SSL`, `MONGO_URI`, `JWT_SECRET`, `CLIENT_URL`.
 - **Frontend:** Netlify, base directory `client`, файл `client/netlify.toml`. Переменная `VITE_API_URL=https://<сервис>.onrender.com/api/v1`.
-- **CI:** GitHub Actions (`.github/workflows/ci.yml`) запускает тесты сервера на временной PostgreSQL и lint + сборку клиента при каждом push.
+- **CI:** GitHub Actions (`.github/workflows/ci.yml`) запускает тесты сервера на временных PostgreSQL и MongoDB, тесты, lint и сборку клиента при каждом push.
 
 ## Лабораторные работы
 

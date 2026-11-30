@@ -392,11 +392,24 @@ components:
 paths:
   /health:
     get:
-      summary: Состояние сервера и БД
+      summary: Состояние сервера и баз данных
+      description: >-
+        200 – PostgreSQL отвечает. Состояние MongoDB (сообщения чата) – в поле mongo; на код ответа не влияет,
+        потому что без MongoDB недоступен только чат.
       tags: [Admin]
       responses:
-        '200': { description: Сервер и PostgreSQL работают }
-        '503': { description: Нет соединения с PostgreSQL }
+        '200':
+          description: Сервер и PostgreSQL работают (status – ok, если доступна и MongoDB, иначе degraded)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, enum: [ok, degraded], example: ok }
+                  db: { type: string, enum: [up], description: PostgreSQL }
+                  mongo: { type: string, enum: [up, down], description: MongoDB (чат) }
+                  uptime: { type: integer, description: Секунды с запуска }
+        '503': { description: Нет соединения с PostgreSQL (status – error) }
   /auth/register:
     post:
       tags: [Auth]

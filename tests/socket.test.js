@@ -6,7 +6,7 @@ const { io: Client } = require('socket.io-client');
 const app = require('../src/app');
 const createSocketServer = require('../src/socket');
 const scheduler = require('../src/jobs/reminderScheduler');
-const { Message } = require('../src/models');
+const ChatMessage = require('../src/models/ChatMessage');
 
 useTestDB();
 
@@ -78,7 +78,7 @@ describe('Чат мероприятия', () => {
         expect(await a.emitWithAck('event:join', { eventId: missingId })).toMatchObject({ ok: false, error: 'Мероприятие не найдено' });
     });
 
-    it('сообщение сохраняется в БД с именем автора и приходит другим участникам', async () => {
+    it('сообщение сохраняется в MongoDB с именем автора и приходит другим участникам', async () => {
         const event = await createEvent({ title: 'Вебинар' });
         const anna = await createUser({ name: 'Анна' });
         const ivan = await createUser({ name: 'Иван' });
@@ -93,7 +93,7 @@ describe('Чат мероприятия', () => {
         const ack = await a.emitWithAck('chat:message', { eventId: event.id, text: '  Привет!  ' });
         expect(ack).toMatchObject({ ok: true, message: { text: 'Привет!', author: 'Анна' } });
         expect(await received).toMatchObject({ text: 'Привет!', author: 'Анна' });
-        expect(await Message.count({ where: { eventId: event.id } })).toBe(1);
+        expect(await ChatMessage.countDocuments({ eventId: String(event.id) })).toBe(1);
 
         const late = await createUser();
         await registerUser(event, late);
@@ -179,7 +179,7 @@ describe('Права доступа к чату', () => {
         expect(await join(a, event)).toMatchObject({ ok: false });
         await new Promise((r) => setTimeout(r, 100));
         expect(bGot).toBe(false);
-        expect(await Message.count()).toBe(0);
+        expect(await ChatMessage.countDocuments()).toBe(0);
     });
 
     it('проверка на каждом сообщении: регистрацию отменили в обход сокет-уведомления', async () => {

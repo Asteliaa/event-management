@@ -3,14 +3,20 @@
 // Все записи вымышленные и помечены как демо: учетные записи в домене demo.eventhub.local,
 // в описаниях категорий – пометка «Демо». Реальные персональные данные не используются.
 //
-// Безопасность: скрипт заполняет только пустую базу. Чтобы пересоздать демо-данные в базе,
-// где уже есть записи, нужен явный флаг: npm run seed -- --reset (все таблицы будут очищены).
+// Безопасность: скрипт заполняет только пустые базы. Чтобы пересоздать демо-данные там,
+// где уже есть записи, нужен явный флаг: npm run seed -- --reset (все таблицы PostgreSQL и коллекция
+// chat_messages в MongoDB будут очищены).
+// Нужны обе базы: DATABASE_URL (PostgreSQL) и MONGO_URI (MongoDB, сообщения чата). Если MongoDB недоступна,
+// скрипт останавливается до изменения PostgreSQL: иначе после --reset (id мероприятий начинаются заново)
+// в MongoDB остались бы сообщения прежних мероприятий.
 const bcrypt = require('bcrypt');
 const { QueryTypes } = require('sequelize');
 const config = require('../src/config');
 const { connect, describeTarget } = require('../src/db');
 const migrator = require('../src/db/migrator');
-const { sequelize, User, Category, Event, Registration, Reminder, Message, Favorite, RegistrationQuestion, WaitlistEntry, Announcement } = require('../src/models');
+const { sequelize, User, Category, Event, Registration, Reminder, Favorite, RegistrationQuestion, WaitlistEntry, Announcement } = require('../src/models');
+const mongo = require('../src/db/mongo');
+const ChatMessage = require('../src/models/ChatMessage');
 const { slugify } = require('../src/services/category.service');
 const reminderService = require('../src/services/reminder.service');
 const registrationService = require('../src/services/registration.service');
@@ -39,19 +45,28 @@ async function ensureEmptyOrReset() {
         `SELECT (SELECT count(*) FROM users) + (SELECT count(*) FROM events) + (SELECT count(*) FROM categories) AS total`,
         { type: QueryTypes.SELECT }
     );
-    if (Number(total) > 0 && !reset) {
-        throw new Error('В базе уже есть данные. Демо-данные загружаются только в пустую базу; '
+    const messages = await ChatMessage.estimatedDocumentCount();
+    if ((Number(total) > 0 || messages > 0) && !reset) {
+        throw new Error('В базах уже есть данные. Демо-данные загружаются только в пустые базы; '
             + 'для полной очистки и перезаполнения запустите: npm run seed -- --reset');
     }
-    if (Number(total) > 0) {
-        console.log('Флаг --reset: таблицы очищаются');
-        await sequelize.query(`TRUNCATE ${TABLES.join(', ')} RESTART IDENTITY CASCADE`);
+    if (reset) {
+        // сначала MongoDB: если она откажет, PostgreSQL останется нетронутой
+        if (messages > 0) {
+            console.log('Флаг --reset: сообщения чата в MongoDB удаляются');
+            await ChatMessage.deleteMany({});
+        }
+        if (Number(total) > 0) {
+            console.log('Флаг --reset: таблицы PostgreSQL очищаются');
+            await sequelize.query(`TRUNCATE ${TABLES.join(', ')} RESTART IDENTITY CASCADE`);
+        }
     }
 }
 
 async function seed() {
-    console.log(`База данных: ${describeTarget()}`);
+    console.log(`PostgreSQL: ${describeTarget()}; MongoDB: ${mongo.describeTarget()}`);
     await connect();
+    await mongo.connect();
     const pending = await migrator.pending();
     if (pending.length) throw new Error('Сначала примените миграции: npm run db:migrate');
     await ensureEmptyOrReset();
@@ -261,14 +276,18 @@ async function seed() {
 
     await Favorite.bulkCreate([{ userId: anna.id, eventId: events[3].id }, { userId: anna.id, eventId: events[5].id }]);
 
-    await Message.bulkCreate([
-        { eventId: events[0].id, userId: anna.id, author: anna.name, text: 'Кто-нибудь идет на поток про облака?' },
-        { eventId: events[0].id, userId: ivan.id, author: ivan.name, text: 'Я! Встретимся у входа в 9:45' }
+    // сообщения чата – в MongoDB; ключ мероприятия – id и момент создания строки в PostgreSQL
+    const chatEvent = { eventId: String(events[0].id), eventCreatedAt: events[0].createdAt };
+    const chatStart = Date.now() - 2 * 60e3;
+    await ChatMessage.insertMany([
+        { ...chatEvent, userId: String(anna.id), author: anna.name, text: 'Кто-нибудь идет на поток про облака?', createdAt: new Date(chatStart) },
+        { ...chatEvent, userId: String(ivan.id), author: ivan.name, text: 'Я! Встретимся у входа в 9:45', createdAt: new Date(chatStart + 60e3) }
     ]);
 
     console.log(`Готово (демо-данные): пользователей ${await User.count()}, категорий ${await Category.count()}, `
         + `мероприятий ${await Event.count()}, регистраций ${await Registration.count()}, `
-        + `напоминаний ${await Reminder.count()}, в листе ожидания ${await WaitlistEntry.count({ where: { status: 'waiting' } })}, объявлений ${await Announcement.count()}`);
+        + `напоминаний ${await Reminder.count()}, в листе ожидания ${await WaitlistEntry.count({ where: { status: 'waiting' } })}, объявлений ${await Announcement.count()}, `
+        + `сообщений чата (MongoDB) ${await ChatMessage.countDocuments()}`);
     console.log(`Администратор: ${admin.email}; организатор: organizer@${DEMO_DOMAIN}; `
         + `пользователи: anna@, ivan@, olga@${DEMO_DOMAIN} (пароль ${USER_PASSWORD})`);
 }
@@ -278,4 +297,4 @@ seed()
         console.error('Ошибка заполнения:', err.message);
         process.exitCode = 1;
     })
-    .finally(() => sequelize.close());
+    .finally(() => Promise.allSettled([sequelize.close(), mongo.close()]));

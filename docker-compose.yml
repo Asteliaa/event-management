@@ -1,4 +1,5 @@
 # Запуск всего приложения: docker compose up --build, демо-данные: docker compose exec backend npm run seed
+# Две базы: PostgreSQL – основные данные и права доступа, MongoDB – только сообщения чата мероприятий
 # Переменные ${...} берутся из файла .env рядом с этим файлом (см. .env.example).
 # Пароли и секреты в репозитории не хранятся: без них (${VAR:?...}) Compose не запустится
 name: event-management
@@ -24,6 +25,27 @@ services:
       retries: 10
       start_period: 10s
 
+  # MongoDB 7: коллекция chat_messages (сообщения чата). Как и PostgreSQL, доступна только во внутренней сети db.
+  # Консоль: docker compose exec mongo mongosh -u "$MONGO_USER" -p --authenticationDatabase admin eventhub_chat
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:-eventhub}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?задайте MONGO_PASSWORD в .env}
+    volumes:
+      # сообщения сохраняются при пересоздании контейнера. Отдельный том chat-mongo-data: прежний том mongo-data
+      # (версия приложения целиком на MongoDB) не используется и не изменяется
+      - chat-mongo-data:/data/db
+    networks:
+      - db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
   backend:
     build: .
     image: event-management-backend
@@ -34,6 +56,8 @@ services:
     environment:
       PORT: 5000
       DATABASE_URL: postgres://${POSTGRES_USER:-eventhub}:${POSTGRES_PASSWORD:?задайте POSTGRES_PASSWORD в .env}@postgres:5432/${POSTGRES_DB:-eventhub}
+      # сообщения чата; без MongoDB сервер работает, а чат показывает «временно недоступен»
+      MONGO_URI: mongodb://${MONGO_USER:-eventhub}:${MONGO_PASSWORD:?задайте MONGO_PASSWORD в .env}@mongo:27017/${MONGO_DB:-eventhub_chat}?authSource=admin
       JWT_SECRET: ${JWT_SECRET:?задайте JWT_SECRET в .env}
       CLIENT_URL: http://localhost
       SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@demo.eventhub.local}
@@ -53,6 +77,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy   # backend стартует, когда PostgreSQL принимает подключения
+      mongo:
+        condition: service_started   # MongoDB не обязательна для старта: backend подключается к ней с повторами
     networks:
       - db
       - web
@@ -84,7 +110,8 @@ services:
 networks:
   web:                               # внешняя сеть: nginx и backend
   db:
-    internal: true                   # внутренняя сеть без выхода наружу: PostgreSQL и backend
+    internal: true                   # внутренняя сеть без выхода наружу: PostgreSQL, MongoDB и backend
 
 volumes:
   pg-data:
+  chat-mongo-data:

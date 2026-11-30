@@ -1,6 +1,7 @@
 const { Server } = require('socket.io');
-const { Message } = require('../models');
-const { chatAccess } = require('../services/chat.service');
+const chat = require('../services/chat.service');
+const ChatMessage = require('../models/ChatMessage');
+const mongo = require('../db/mongo');
 const config = require('../config');
 const socketAuth = require('./auth');
 const { isValidId } = require('../utils/id');
@@ -70,14 +71,16 @@ function onConnection(io, socket) {
     if (firstTab) socket.broadcast.emit('user:connected', user);
     broadcastOnline(io);
 
-    // Вход в комнату мероприятия: права проверяются по БД (участник, организатор, администратор);
-    // ответ содержит историю чата, список участников и признак «только чтение»
+    // Вход в комнату мероприятия: права проверяются по PostgreSQL (участник, организатор, администратор);
+    // ответ содержит историю чата из MongoDB, список участников и признак «только чтение».
+    // Если MongoDB недоступна, вход выполняется, но истории нет и ответ содержит unavailable: true –
+    // клиент показывает, что чат временно недоступен, и входит заново по событию chat:status
     socket.on('event:join', async ({ eventId } = {}, ack) => {
         try {
             if (!isValidId(eventId)) {
                 return reply(ack, { ok: false, error: 'Некорректный id мероприятия' });
             }
-            const access = await chatAccess(user, eventId);
+            const access = await chat.chatAccess(user, eventId);
             if (!access.allowed) {
                 return reply(ack, { ok: false, error: access.error });
             }
@@ -87,14 +90,19 @@ function onConnection(io, socket) {
             // повторный вход и вход из второй вкладки того же пользователя не объявляются
             const alreadyPresent = (await roomMembers(io, room)).some((m) => m.id === user.id);
             socket.join(room);
-            const [history, members] = await Promise.all([Message.history(eventId), roomMembers(io, room)]);
+            const loadHistory = chat.history(event).catch((err) => {
+                if (err instanceof chat.ChatUnavailableError) return null;
+                throw err;
+            });
+            const [history, members] = await Promise.all([loadHistory, roomMembers(io, room)]);
             // Остальным участникам комнаты (без отправителя)
             if (!alreadyPresent) socket.to(room).emit('room:joined', { eventId, user, members });
             reply(ack, {
                 ok: true,
                 event: { id: String(event.id), title: event.title },
                 readOnly: !access.canWrite,
-                history: history.map((m) => m.toJSON()),
+                history: history || [],
+                ...(history === null && { unavailable: true }),
                 members
             });
         } catch {
@@ -107,8 +115,10 @@ function onConnection(io, socket) {
         reply(ack, { ok: true });
     });
 
-    // Сообщение в чат мероприятия: проверка, сохранение в БД, рассылка в комнату
-    socket.on('chat:message', async ({ eventId, text } = {}, ack) => {
+    // Сообщение в чат мероприятия: проверка прав по PostgreSQL, сохранение в MongoDB, рассылка в комнату.
+    // clientMsgId (необязательный) – ключ повторной отправки: повтор с тем же ключом и текстом возвращает
+    // уже сохраненное сообщение и не рассылается повторно
+    socket.on('chat:message', async ({ eventId, text, clientMsgId } = {}, ack) => {
         const room = rooms.event(eventId);
         const clean = typeof text === 'string' ? text.trim() : '';
 
@@ -118,8 +128,8 @@ function onConnection(io, socket) {
         if (!clean) {
             return reply(ack, { ok: false, error: 'Пустое сообщение' });
         }
-        if (clean.length > Message.MAX_LENGTH) {
-            return reply(ack, { ok: false, error: `Сообщение длиннее ${Message.MAX_LENGTH} символов` });
+        if (clean.length > ChatMessage.MAX_LENGTH) {
+            return reply(ack, { ok: false, error: `Сообщение длиннее ${ChatMessage.MAX_LENGTH} символов` });
         }
         if (isRateLimited(socket)) {
             return reply(ack, { ok: false, error: 'Слишком много сообщений, подождите несколько секунд' });
@@ -127,7 +137,7 @@ function onConnection(io, socket) {
 
         try {
             // права проверяются заново: участие могли отменить, мероприятие – отменить, роль – отозвать
-            const access = await chatAccess(user, eventId);
+            const access = await chat.chatAccess(user, eventId);
             if (!access.allowed) {
                 await leaveEventRoom(io, socket, String(eventId));
                 return reply(ack, { ok: false, error: access.error, revoked: true });
@@ -135,12 +145,11 @@ function onConnection(io, socket) {
             if (!access.canWrite) {
                 return reply(ack, { ok: false, error: 'Чат доступен только для чтения', readOnly: true });
             }
-            const message = (await Message.create({
-                eventId, userId: user.id, author: user.name, text: clean
-            })).toJSON();
-            // Отправитель получает сообщение в подтверждении, остальные – событием
-            socket.to(room).emit('chat:message', message);
-            reply(ack, { ok: true, message });
+            const result = await chat.send(user, access.event, { text: clean, clientMsgId });
+            if (result.revoked) await leaveEventRoom(io, socket, String(eventId));
+            // Отправитель получает сообщение в подтверждении, остальные – событием (повтор не рассылается)
+            if (result.ok && !result.duplicate) socket.to(room).emit('chat:message', result.message);
+            reply(ack, result);
         } catch {
             reply(ack, { ok: false, error: 'Не удалось сохранить сообщение' });
         }
@@ -185,8 +194,20 @@ function createSocketServer(httpServer) {
     });
 
     io.use(socketAuth);
-    io.on('connection', (socket) => onConnection(io, socket));
+    io.on('connection', (socket) => {
+        onConnection(io, socket);
+        // клиент, подключившийся при недоступной MongoDB, сразу узнает, почему чат не работает
+        if (!mongo.isAvailable()) socket.emit('chat:status', { available: false });
+    });
     notify.setIO(io);
+    // смена доступности MongoDB: клиенты показывают или скрывают «чат временно недоступен»
+    // и после восстановления заново входят в комнаты, чтобы получить историю
+    const unsubscribe = mongo.onStatus((available) => io.emit('chat:status', { available }));
+    const close = io.close.bind(io);
+    io.close = (fn) => {
+        unsubscribe();
+        return close(fn);
+    };
     return io;
 }
 

@@ -6,6 +6,7 @@ const request = require('supertest');
 const app = require('../src/app');
 const scheduler = require('../src/jobs/reminderScheduler');
 const { sequelize, User, Event, Registration, Reminder, Notification, Message, Favorite } = require('../src/models');
+const ChatMessage = require('../src/models/ChatMessage');
 
 useTestDB();
 
@@ -154,7 +155,13 @@ describe('Удаление аккаунта (обезличивание)', () =>
         await request(app).post(`${api}/reminders`).set('Authorization', user.auth).send({ event: future.id, offsetMinutes: 60 });
         await request(app).put(`${api}/auth/me/favorites/${future.id}`).set('Authorization', user.auth);
         await Notification.create({ userId: user.id, type: 'event_cancelled', eventId: past.id, payload: {}, dedupKey: 'x' });
+        // прежняя таблица messages (PostgreSQL) больше не пополняется, но ее строки тоже обезличиваются
         await Message.create({ eventId: past.id, userId: user.id, author: user.name, text: 'Пишите мне на почту' });
+        // сообщения чата – в MongoDB
+        await ChatMessage.create({
+            eventId: String(past.id), eventCreatedAt: past.createdAt, userId: String(user.id), author: user.name,
+            text: 'Мой телефон в чате', clientMsgId: 'client-msg-0001'
+        });
         return { organizer, future, past, futureReg };
     };
 
@@ -188,6 +195,12 @@ describe('Удаление аккаунта (обезличивание)', () =>
         expect(await Favorite.count({ where: { userId: user.id } })).toBe(0);
         const [msg] = await Message.findAll({ where: { userId: user.id } });
         expect(msg.toJSON()).toMatchObject({ author: User.DELETED_NAME, text: 'Сообщение удалено', deleted: true });
+        const chat = await ChatMessage.find({ userId: String(user.id) });
+        expect(chat).toHaveLength(1);
+        expect(chat[0].toJSON()).toMatchObject({ author: User.DELETED_NAME, text: 'Сообщение удалено', deleted: true });
+        expect(chat[0].deletedAt).toBeTruthy();
+        expect(chat[0].clientMsgId).toBeUndefined();
+        expect(await ChatMessage.countDocuments({ $or: [{ author: 'Анна Петрова' }, { text: /телефон/ }] })).toBe(0);
         expect(await Event.count({ where: { id: draft.id } })).toBe(0);
 
         // ни в одной строке БД не осталось прежнего имени, email и текста комментария

@@ -11,7 +11,7 @@ import EventRow, { DateBlock } from '../components/events/EventCard.jsx';
 import { EmptyState, ErrorState, Field, Modal, Spinner } from '../components/ui/index.jsx';
 import AnswersModal from '../components/events/AnswersModal.jsx';
 import { answerLine } from '../utils/answers.js';
-import { ATTENDED_LABEL, STATUS_LABELS, TYPE_LABELS, formatDateTime, formatOffset, formatShort, formatTime, placeOf, timeUntil } from '../utils/format.js';
+import { ATTENDED_LABEL, STATUS_LABELS, TYPE_LABELS, formatDateTime, formatEventMoment, formatOffset, formatShort, placeOf, timeUntil } from '../utils/format.js';
 
 const TABS = [
   { to: '/profile', label: 'Регистрации', icon: CalendarCheck, end: true },
@@ -121,10 +121,10 @@ export function MyRegistrations() {
         {data?.map((r) => (
           <div key={r.id} className="timeline__entry">
           <Link to={`/events/${r.event.id}`} className="timeline__item">
-            <DateBlock date={r.event.startsAt} size="sm" />
+            <DateBlock date={r.event.startsAt} tz={r.event.timezone} size="sm" />
             <div className="timeline__body">
               <h3>{r.event.title}</h3>
-              <p className="muted">{TYPE_LABELS[r.event.type]}, {formatTime(r.event.startsAt)}, {placeOf(r.event)}</p>
+              <p className="muted">{TYPE_LABELS[r.event.type]}, {formatEventMoment(r.event.startsAt, r.event.timezone)}, {placeOf(r.event)}</p>
             </div>
             <div className="timeline__side">
               {r.attended
@@ -193,10 +193,10 @@ export function MyWaitlist() {
         {data?.map((w) => (
           <div key={w.id} className="timeline__entry">
             <Link to={`/events/${w.event.id}`} className="timeline__item">
-              <DateBlock date={w.event.startsAt} size="sm" />
+              <DateBlock date={w.event.startsAt} tz={w.event.timezone} size="sm" />
               <div className="timeline__body">
                 <h3>{w.event.title}</h3>
-                <p className="muted">{TYPE_LABELS[w.event.type]}, {formatTime(w.event.startsAt)}, {placeOf(w.event)}</p>
+                <p className="muted">{TYPE_LABELS[w.event.type]}, {formatEventMoment(w.event.startsAt, w.event.timezone)}, {placeOf(w.event)}</p>
               </div>
               <div className="timeline__side">
                 <span className="chip">{WAITLIST_STATUS[w.status]}</span>
@@ -298,7 +298,7 @@ export function MyReminders() {
               <span className="reminder__icon"><Check size={16} /></span>
               <span className="reminder__text">
                 <Link to={`/events/${r.event.id}`}><b>{r.event.title}</b></Link>
-                <small>Отправлено {formatDateTime(r.sentAt)}, начало {formatDateTime(r.event.startsAt, r.event.timezone)}</small>
+                <small>Отправлено {formatDateTime(r.sentAt)}, начало {formatEventMoment(r.event.startsAt, r.event.timezone, { date: 'long' })}</small>
               </span>
             </li>
           ))}

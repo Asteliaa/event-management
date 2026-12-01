@@ -10,7 +10,7 @@ import { useNotifications } from '../../context/NotificationContext.jsx';
 import { ConfirmDialog, ErrorState, Pagination, Spinner } from '../../components/ui/index.jsx';
 import ParticipantsModal from '../../components/events/ParticipantsModal.jsx';
 import TransferModal from '../../components/events/TransferModal.jsx';
-import { EVENT_STATUS_LABELS, TYPE_LABELS, formatShort, formatTime } from '../../utils/format.js';
+import { EVENT_STATUS_LABELS, TYPE_LABELS, formatEventMoment } from '../../utils/format.js';
 
 export default function AdminEvents() {
   useDocumentTitle('Мероприятия');
@@ -70,10 +70,10 @@ export default function AdminEvents() {
                   <td>
                     <b>{e.title}</b>
                     <small className="muted">{EVENT_STATUS_LABELS[e.status]}{e.organizer?.name ? `, ${e.organizer.name}` : ''}</small>
-                    <small className="muted only-mobile">{TYPE_LABELS[e.type]}, {e.startsAt ? `${formatShort(e.startsAt, e.timezone)}, ${formatTime(e.startsAt, e.timezone)}` : 'без даты'}, мест {e.seatsTaken}{e.capacity ? ` / ${e.capacity}` : ''}</small>
+                    <small className="muted only-mobile">{TYPE_LABELS[e.type]}, {e.startsAt ? formatEventMoment(e.startsAt, e.timezone, { date: 'short' }) : 'без даты'}, мест {e.seatsTaken}{e.capacity ? ` / ${e.capacity}` : ''}</small>
                   </td>
                   <td className="hide-mobile">{TYPE_LABELS[e.type]}</td>
-                  <td className="hide-mobile nowrap">{e.startsAt ? `${formatShort(e.startsAt, e.timezone)}, ${formatTime(e.startsAt, e.timezone)}` : '—'}</td>
+                  <td className="hide-mobile nowrap">{e.startsAt ? formatEventMoment(e.startsAt, e.timezone, { date: 'short' }) : '—'}</td>
                   <td className="hide-mobile nowrap">{e.seatsTaken}{e.capacity ? ` / ${e.capacity}` : ''}</td>
                   <td className="table__actions">
                     <Link to={`/events/${e.id}`} className="icon-btn icon-btn--sm" title="Открыть"><Eye size={16} /></Link>

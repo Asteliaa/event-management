@@ -22,7 +22,7 @@ const overview = async () => {
                 GROUP BY c.id, c.name, c.color ORDER BY events DESC, name`),
         Event.findAll({
             where: { startsAt: { [Op.gte]: now } },
-            attributes: ['id', 'title', 'startsAt', 'seatsTaken', 'capacity', 'type'],
+            attributes: ['id', 'title', 'startsAt', 'timezone', 'seatsTaken', 'capacity', 'type'],
             order: [['seatsTaken', 'DESC'], ['startsAt', 'ASC'], ['id', 'ASC']],
             limit: 5
         }),

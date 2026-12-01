@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { Clock, MapPin, Video } from 'lucide-react';
-import { TYPE_LABELS, formatDay, formatMonth, formatTime, formatWeekday, placeOf } from '../../utils/format.js';
+import { TYPE_LABELS, eventDateParts, formatEventMoment, placeOf } from '../../utils/format.js';
 
 // Дата в виде листка календаря: месяц, число и день недели
 // Дата – по поясу мероприятия (tz); у черновика даты может не быть
@@ -14,11 +14,12 @@ export function DateBlock({ date, tz, size = 'md' }) {
       </span>
     );
   }
+  const parts = eventDateParts(date, tz);
   return (
     <span className={`date-block date-block--${size}`}>
-      <span className="date-block__month">{formatMonth(date, tz).replace('.', '')}</span>
-      <span className="date-block__day">{formatDay(date, tz)}</span>
-      <span className="date-block__wd">{formatWeekday(date, tz)}</span>
+      <span className="date-block__month">{parts.month.replace('.', '')}</span>
+      <span className="date-block__day">{parts.day}</span>
+      <span className="date-block__wd">{parts.weekday}</span>
     </span>
   );
 }
@@ -55,7 +56,7 @@ export default function EventRow({ event, compact = false }) {
         </span>
         <span className="event-row__title">{event.title}</span>
         <span className="event-row__place">
-          {event.startsAt && <span><Clock size={14} /> {formatTime(event.startsAt, event.timezone)}</span>}
+          {event.startsAt && <span><Clock size={14} /> {formatEventMoment(event.startsAt, event.timezone)}</span>}
           <span>{event.location?.online ? <Video size={14} /> : <MapPin size={14} />} {placeOf(event)}</span>
         </span>
       </span>

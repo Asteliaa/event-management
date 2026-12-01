@@ -103,6 +103,8 @@ describe('Статистика', () => {
             { name: 'Без категории', color: '#94a3b8', events: 1, seats: 0 }
         ]));
         expect(res.body.topEvents[0].title).toBe(event.title);
+        // пояс нужен клиенту, чтобы показать время мероприятия по месту проведения
+        expect(res.body.topEvents[0].timezone).toEqual(expect.any(String));
         expect(res.body.timeline).toHaveLength(1);
     });
 });

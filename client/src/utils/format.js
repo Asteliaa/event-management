@@ -4,8 +4,7 @@ export const TYPE_LABELS = { conference: 'Конференция', webinar: 'В�
 export const STATUS_LABELS = { registered: 'Зарегистрирован', cancelled: 'Отменена' };
 export const ATTENDED_LABEL = 'Посетил';
 
-// Форматтеры кэшируются по набору опций и часовому поясу. Без пояса – локальное время браузера;
-// с поясом мероприятия (IANA, например Europe/Minsk) – время по месту проведения
+// Форматтеры кэшируются по набору опций и часовому поясу
 const cache = new Map();
 const fmt = (options, timeZone) => {
   const key = JSON.stringify([options, timeZone || null]);
@@ -16,13 +15,15 @@ const DATE = { day: 'numeric', month: 'long', year: 'numeric' };
 const SHORT = { day: 'numeric', month: 'short' };
 const TIME = { hour: '2-digit', minute: '2-digit' };
 
-export const formatDate = (d, tz) => fmt(DATE, tz).format(new Date(d));
-export const formatShort = (d, tz) => fmt(SHORT, tz).format(new Date(d));
-export const formatTime = (d, tz) => fmt(TIME, tz).format(new Date(d));
-export const formatWeekday = (d, tz) => fmt({ weekday: 'short' }, tz).format(new Date(d));
-export const formatMonth = (d, tz) => fmt({ month: 'short' }, tz).format(new Date(d));
-export const formatDay = (d, tz) => fmt({ day: 'numeric' }, tz).format(new Date(d));
-export const formatDateTime = (d, tz) => `${formatDate(d, tz)}, ${formatTime(d, tz)}`;
+// Момент, не принадлежащий мероприятию (регистрация, сообщение, уведомление, отправка): время браузера.
+// Время самого мероприятия (начало, окончание, срок регистрации, перенос) показывает ТОЛЬКО formatEventMoment:
+// у этих функций нет параметра пояса, поэтому поясом мероприятия их не подменить
+export const formatDate = (d) => fmt(DATE).format(new Date(d));
+export const formatShort = (d) => fmt(SHORT).format(new Date(d));
+export const formatTime = (d) => fmt(TIME).format(new Date(d));
+export const formatDateTime = (d) => `${formatDate(d)}, ${formatTime(d)}`;
+// Подсказка «по вашему времени» рядом со временем мероприятия: намеренно в поясе браузера
+export const formatInBrowserZone = (d) => formatDateTime(d);
 
 // Пояс браузера пользователя (для формы мероприятия и подсказки «по вашему времени»)
 export const browserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
@@ -33,6 +34,35 @@ export function sameOffset(d, tz) {
   const parts = (zone) => fmt({ hour: 'numeric', minute: 'numeric', day: 'numeric', hourCycle: 'h23' }, zone).format(t);
   return parts(tz) === parts(undefined);
 }
+
+// Единая функция показа времени мероприятия на всех экранах: каталог, карточка, «Мои регистрации», лист ожидания,
+// уведомления, кабинет организатора, админ-панель. Время всегда в поясе мероприятия tz (IANA);
+// если смещение пояса отличается от смещения браузера, рядом показывается пояс – «18:00 (GMT+3)».
+// Параметры: date – 'none' (только время), 'short' («5 дек.») или 'long' («5 декабря 2026 г.»);
+// time – показывать ли время; zone – разрешить пометку пояса (карточка мероприятия показывает пояс отдельно)
+export function formatEventMoment(d, tz, { date = 'none', time = true, zone = true } = {}) {
+  const moment = new Date(d);
+  const parts = [];
+  if (date === 'long') parts.push(fmt(DATE, tz).format(moment));
+  if (date === 'short') parts.push(fmt(SHORT, tz).format(moment));
+  if (time) {
+    const label = zone && tz && !sameOffset(moment, tz)
+      ? ` (${fmt({ timeZoneName: 'short' }, tz).formatToParts(moment).find((p) => p.type === 'timeZoneName')?.value})`
+      : '';
+    parts.push(`${fmt(TIME, tz).format(moment)}${label}`);
+  }
+  return parts.join(', ');
+}
+
+// Листок календаря: месяц, число и день недели в поясе мероприятия
+export const eventDateParts = (d, tz) => {
+  const moment = new Date(d);
+  return {
+    month: fmt({ month: 'short' }, tz).format(moment),
+    day: fmt({ day: 'numeric' }, tz).format(moment),
+    weekday: fmt({ weekday: 'short' }, tz).format(moment),
+  };
+};
 
 export const EVENT_STATUS_LABELS = { draft: 'Черновик', published: 'Опубликовано', cancelled: 'Отменено' };
 export const PHASE_LABELS = { upcoming: 'Скоро', live: 'Идет сейчас', finished: 'Завершено' };

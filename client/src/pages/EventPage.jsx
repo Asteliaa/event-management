@@ -20,7 +20,7 @@ import AnnouncementsPanel from '../components/events/AnnouncementsPanel.jsx';
 import { anchorFromHash } from '../utils/announcements.js';
 import { ConfirmDialog, ErrorState, Field, Modal, Spinner } from '../components/ui/index.jsx';
 import {
-  EVENT_STATUS_LABELS, PHASE_LABELS, TYPE_LABELS, formatDate, formatDateTime, formatTime, placeOf, sameOffset, timeUntil,
+  EVENT_STATUS_LABELS, PHASE_LABELS, TYPE_LABELS, formatEventMoment, formatInBrowserZone, placeOf, sameOffset, timeUntil,
 } from '../utils/format.js';
 
 function RegistrationPanel({ event, onChange, onReload }) {
@@ -138,7 +138,7 @@ function RegistrationPanel({ event, onChange, onReload }) {
       <>
         <p className="muted small">
           Одна регистрация – одно место.
-          {event.registrationDeadline && ` Регистрация до ${formatDateTime(event.registrationDeadline, event.timezone)}.`}
+          {event.registrationDeadline && ` Регистрация до ${formatEventMoment(event.registrationDeadline, event.timezone, { date: 'long' })}.`}
         </p>
         {formFetch.data?.questions.length > 0 && <p className="muted small">Перед записью организатор просит ответить на вопросы ({formFetch.data.questions.length}).</p>}
         <button type="button" className="btn btn--primary btn--block btn--lg" onClick={register} disabled={busy || formFetch.loading}>
@@ -343,9 +343,9 @@ export default function EventPage() {
               <CalendarDays size={16} />
               {event.startsAt ? (
                 <span>
-                  {formatDate(event.startsAt, tz)}, {formatTime(event.startsAt, tz)}{event.endsAt && `–${formatTime(event.endsAt, tz)}`}
+                  {formatEventMoment(event.startsAt, tz, { date: 'long', zone: false })}{event.endsAt && `–${formatEventMoment(event.endsAt, tz, { zone: false })}`}
                   <small className="muted"> ({tz})</small>
-                  {!sameOffset(event.startsAt, tz) && <small className="muted"> · по вашему времени {formatDateTime(event.startsAt)}</small>}
+                  {!sameOffset(event.startsAt, tz) && <small className="muted"> · по вашему времени {formatInBrowserZone(event.startsAt)}</small>}
                 </span>
               ) : <span>Дата не назначена</span>}
             </li>

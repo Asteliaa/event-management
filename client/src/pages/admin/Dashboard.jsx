@@ -4,7 +4,7 @@ import { useFetch } from '../../hooks/useFetch.js';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle.js';
 import { adminApi } from '../../api/index.js';
 import { ErrorState, Spinner } from '../../components/ui/index.jsx';
-import { TYPE_LABELS, formatShort } from '../../utils/format.js';
+import { TYPE_LABELS, formatEventMoment, formatShort } from '../../utils/format.js';
 
 function Bars({ items, label, value, color }) {
   const max = Math.max(...items.map(value), 1);
@@ -92,7 +92,7 @@ export default function Dashboard() {
             {data.topEvents.map((e) => (
               <tr key={e.id}>
                 <td><Link to={`/events/${e.id}`}>{e.title}</Link></td>
-                <td>{formatShort(e.startsAt)}</td>
+                <td>{formatEventMoment(e.startsAt, e.timezone, { date: 'short' })}</td>
                 <td>{e.seatsTaken}{e.capacity ? ` / ${e.capacity}` : ''}</td>
               </tr>
             ))}

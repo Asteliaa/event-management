@@ -1,12 +1,13 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { io } from 'socket.io-client';
 import { API_URL } from '../api/client.js';
+import { resolveSocketUrl } from '../api/config.js';
 import { useAuth } from './AuthContext.jsx';
 
 const SocketContext = createContext({ socket: null, connected: false, online: [] });
 
 // Socket.IO работает на том же сервере, что и REST API, но без пути /api/v1
-const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || new URL(API_URL, window.location.origin).origin;
+const SOCKET_URL = resolveSocketUrl(API_URL, window.location.origin);
 
 // Одно соединение на приложение для вошедшего пользователя; JWT передается при рукопожатии
 export function SocketProvider({ children }) {

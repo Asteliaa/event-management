@@ -1,7 +1,9 @@
 import axios from 'axios';
 
-// Базовый адрес REST API v1 из client/.env (VITE_API_URL)
-export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api/v1';
+import { resolveApiUrl } from './config.js';
+
+// Базовый адрес REST API v1: в dev относительный /api/v1 (прокси Vite), в публичной сборке – VITE_API_URL
+export const API_URL = resolveApiUrl();
 const TOKEN_KEY = 'eventhub:token';
 
 export const tokenStorage = {

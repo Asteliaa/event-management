@@ -102,3 +102,107 @@ dist/assets/index-BaOui1Jx.js                                  475.24 kB │ gzi
 
 ✓ built in 670ms
 exit(build)=0
+
+===== Дата: 2026-12-01 20:10 +0100 | ветка: coursework/mongo-chat | перед коммитом: этап 3, п. 1: STATUS.md (поверх 219b202) | Node v24.20.0
+Команда: npm test; npm run lint; npm run build (VITE_API_URL=/api/v1)
+
+
+> client@0.0.0 test
+> node --test tests/*.test.js
+
+✔ уведомление: только название мероприятия, без текста объявления; ведет к объявлению (2.3387ms)
+✔ якорь объявления и безопасные ссылки (0.3926ms)
+✔ тело запроса: материалы – только участникам, при правке тип и аудитория не передаются (1.4631ms)
+✔ проверка черновика до отправки (0.3702ms)
+✔ окно публикации: опубликовано и не больше 30 дней после окончания (0.2864ms)
+✔ подстановка берет только совместимые значения (3.0514ms)
+✔ слияние после изменения формы сохраняет совместимое введенное (0.336ms)
+✔ тело запроса: пустые необязательные не отправляются, флажок – boolean (1.1052ms)
+✔ проверка обязательности и длины (0.4612ms)
+✔ ключ соответствует формату сервера, в том числе без crypto.randomUUID (6.4471ms)
+✔ повтор того же текста использует тот же ключ, новый текст – новый (0.3074ms)
+✔ сообщение с тем же id не добавляется дважды (1.2856ms)
+✔ обычное время: туда и обратно без изменений (36.9457ms)
+✔ несуществующее время весной: момент не выбирается, форма показывает ошибку (1.3454ms)
+✔ неоднозначное время осенью: выбирается первое наступление, второе – в alternative (1.2712ms)
+✔ пояс без перевода часов и пустое значение (0.2842ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 154.7627
+exit(test)=0
+
+> client@0.0.0 lint
+> oxlint
+
+src/components/events/ReminderPanel.jsx:15:81: warning react(purity): Cannot call impure function during render help: `Date.now` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component re-renders
+src/components/layout/Layout.jsx:22:21: warning react(purity): Cannot call impure function during render help: `Date` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component re-renders
+src/pages/admin/Dashboard.jsx:40:24: warning react(purity): Cannot call impure function during render help: `Date.now` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component re-renders
+src/context/SocketContext.jsx:21:5: warning react(set-state-in-effect): Calling setState synchronously within an effect can trigger cascading renders help: Effects should synchronize React with external systems. Calling setState synchronously inside an effect starts another render and is usually unnecessary. Derive the value during render, initialize state directly, or update it from the event that caused the change. Use an effect only when synchronizing with an external system.
+src/components/layout/Header.jsx:22:19: warning react(set-state-in-effect): Calling setState synchronously within an effect can trigger cascading renders help: Effects should synchronize React with external systems. Calling setState synchronously inside an effect starts another render and is usually unnecessary. Derive the value during render, initialize state directly, or update it from the event that caused the change. Use an effect only when synchronizing with an external system.
+src/pages/admin/EventFormPage.jsx:135:72: warning react(purity): Cannot call impure function during render help: `Date` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component re-renders
+src/pages/admin/EventFormPage.jsx:63:24: warning react(set-state-in-effect): Calling setState synchronously within an effect can trigger cascading renders help: Effects should synchronize React with external systems. Calling setState synchronously inside an effect starts another render and is usually unnecessary. Derive the value during render, initialize state directly, or update it from the event that caused the change. Use an effect only when synchronizing with an external system.
+src/pages/EventPage.jsx:102:96: warning react(purity): Cannot call impure function during render help: `Date` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component re-renders
+exit(lint)=0
+
+> client@0.0.0 build
+> vite build
+
+vite v8.3.6 building client environment for production...
+transforming...
+✓ 2198 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                                  1.24 kB │ gzip:   0.72 kB
+dist/assets/golos-text-cyrillic-ext-400-normal-Bo67NYBq.woff2    5.10 kB
+dist/assets/golos-text-cyrillic-ext-700-normal-D3ZaBy6G.woff2    5.29 kB
+dist/assets/golos-text-cyrillic-ext-500-normal-CLsu_eDI.woff2    5.32 kB
+dist/assets/golos-text-cyrillic-ext-600-normal-uuhKjiyO.woff2    5.38 kB
+dist/assets/golos-text-cyrillic-ext-400-normal-D592xEk3.woff     6.74 kB
+dist/assets/golos-text-cyrillic-ext-700-normal-DPkDx3rk.woff     6.92 kB
+dist/assets/golos-text-cyrillic-400-normal-C7us6pn1.woff2        6.96 kB
+dist/assets/golos-text-cyrillic-ext-500-normal-InHNvB7v.woff     6.96 kB
+dist/assets/golos-text-latin-ext-400-normal-BjKcJWKY.woff2       6.98 kB
+dist/assets/golos-text-cyrillic-ext-600-normal-rSWq63aw.woff     7.02 kB
+dist/assets/golos-text-cyrillic-500-normal-BSLQUuP1.woff2        7.04 kB
+dist/assets/golos-text-latin-ext-700-normal-0O3DoeVP.woff2       7.09 kB
+dist/assets/golos-text-cyrillic-700-normal-BKmY45Ip.woff2        7.10 kB
+dist/assets/golos-text-latin-ext-500-normal-9vZPKadr.woff2       7.12 kB
+dist/assets/golos-text-cyrillic-600-normal-lpQ9rVRR.woff2        7.14 kB
+dist/assets/golos-text-latin-ext-600-normal-DLLCs_GQ.woff2       7.18 kB
+dist/assets/golos-text-cyrillic-400-normal-BwL4n7Pb.woff         8.86 kB
+dist/assets/golos-text-cyrillic-500-normal-hXinzVVQ.woff         8.93 kB
+dist/assets/golos-text-cyrillic-600-normal-BgvEFMNR.woff         9.04 kB
+dist/assets/golos-text-cyrillic-700-normal-ClsrbE7_.woff         9.05 kB
+dist/assets/golos-text-latin-ext-400-normal-BXgyX_iE.woff        9.27 kB
+dist/assets/golos-text-latin-ext-500-normal-BmtMVntR.woff        9.32 kB
+dist/assets/golos-text-latin-ext-700-normal-CezX9NlQ.woff        9.37 kB
+dist/assets/golos-text-latin-ext-600-normal-C6iohuVX.woff        9.44 kB
+dist/assets/golos-text-latin-400-normal-Coi1FYaD.woff2          11.99 kB
+dist/assets/golos-text-latin-500-normal-BznAvurO.woff2          12.03 kB
+dist/assets/golos-text-latin-600-normal-Bhk8uV1U.woff2          12.30 kB
+dist/assets/golos-text-latin-700-normal-CxmN_Nfd.woff2          12.38 kB
+dist/assets/golos-text-latin-400-normal-DOuJOmdK.woff           15.03 kB
+dist/assets/golos-text-latin-500-normal-BQo4s7Kn.woff           15.17 kB
+dist/assets/golos-text-latin-600-normal-B_o32mE8.woff           15.44 kB
+dist/assets/golos-text-latin-700-normal-DAuVRgMH.woff           15.49 kB
+dist/assets/index-WacYiDgc.css                                  50.95 kB │ gzip:   9.57 kB
+dist/assets/users-B1u4QUTn.js                                    0.34 kB │ gzip:   0.25 kB
+dist/assets/calendar-range-B-FWbwOv.js                           0.45 kB │ gzip:   0.28 kB
+dist/assets/AdminLayout-DG6oIm0H.js                              1.30 kB │ gzip:   0.72 kB
+dist/assets/AdminCategories-Be60-iiS.js                          3.40 kB │ gzip:   1.36 kB
+dist/assets/OrganizerEvents-DPvRMOJ1.js                          4.06 kB │ gzip:   1.51 kB
+dist/assets/Dashboard-qh2Dh38J.js                                4.35 kB │ gzip:   1.75 kB
+dist/assets/ParticipantsModal-552Ag7p9.js                        5.28 kB │ gzip:   2.00 kB
+dist/assets/AdminUsers-DULLAorx.js                               6.53 kB │ gzip:   2.44 kB
+dist/assets/AdminEvents-4voA5lju.js                              6.55 kB │ gzip:   2.53 kB
+dist/assets/createLucideIcon-D1Rbj1GU.js                        11.93 kB │ gzip:   4.68 kB
+dist/assets/EventFormPage-BdnpRmbe.js                           19.71 kB │ gzip:   6.14 kB
+dist/assets/index-BaOui1Jx.js                                  475.24 kB │ gzip: 148.33 kB
+
+✓ built in 535ms
+exit(build)=0

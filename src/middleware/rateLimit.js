@@ -1,12 +1,31 @@
 const rateLimit = require('express-rate-limit');
+const { ipKeyGenerator } = rateLimit;
 const config = require('../config');
 
-// Ограничение частоты попыток входа и регистрации с одного IP: защита от подбора пароля
+// Ограничение регистраций с одного IP
 const authLimiter = rateLimit({
     windowMs: config.rateLimit.windowMs,
     limit: config.rateLimit.authMax,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
+    skip: () => config.isTest && !process.env.TEST_RATE_LIMIT,
+    handler: (req, res) => res.status(429).json({
+        error: { status: 429, code: 'TOO_MANY_REQUESTS', message: 'Слишком много попыток, повторите через 15 минут' }
+    })
+});
+
+// Ограничение входа: считаются только неудачные попытки (успешный вход лимит не тратит), ключ – «IP + email».
+// Email приводится к нижнему регистру и без пробелов по краям, поэтому «A@x.y» и « a@x.y » – одна пара.
+// Подбор пароля к одному адресу блокируется, а другие адреса с того же IP (общая сеть, показ на защите) не страдают.
+// Ответ при превышении прежний: 429 TOO_MANY_REQUESTS
+const normalizeEmail = (req) => String(req.body?.email ?? '').trim().toLowerCase();
+const loginLimiter = rateLimit({
+    windowMs: config.rateLimit.authWindowMs,
+    limit: config.rateLimit.authMax,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    skipSuccessfulRequests: true,
+    keyGenerator: (req) => `${ipKeyGenerator(req.ip)}|${normalizeEmail(req)}`,
     skip: () => config.isTest && !process.env.TEST_RATE_LIMIT,
     handler: (req, res) => res.status(429).json({
         error: { status: 429, code: 'TOO_MANY_REQUESTS', message: 'Слишком много попыток, повторите через 15 минут' }
@@ -40,4 +59,4 @@ const resetEmailLimiter = rateLimit({
     handler: tooMany('Письмо на этот адрес уже отправлялось несколько раз, повторите через час')
 });
 
-module.exports = { authLimiter, resetIpLimiter, resetEmailLimiter };
+module.exports = { authLimiter, loginLimiter, resetIpLimiter, resetEmailLimiter };

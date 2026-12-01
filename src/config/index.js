@@ -50,6 +50,8 @@ const config = {
     rateLimit: {
         windowMs: 15 * 60 * 1000,
         authMax: Number(process.env.AUTH_RATE_LIMIT) || 20,
+        // окно лимита входа (мс); отдельная настройка нужна тестам, по умолчанию 15 минут
+        authWindowMs: Number(process.env.AUTH_RATE_WINDOW_MS) || 15 * 60 * 1000,
         // восстановление пароля: запросы с одного IP за 15 минут и письма на один адрес за час
         resetIpMax: Number(process.env.RESET_RATE_LIMIT_IP) || 10,
         resetEmailMax: Number(process.env.RESET_RATE_LIMIT_EMAIL) || 3

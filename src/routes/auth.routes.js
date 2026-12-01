@@ -2,7 +2,7 @@ const router = require('express').Router();
 const h = require('../utils/asyncHandler');
 const validate = require('../middleware/validate');
 const { authenticate } = require('../middleware/auth');
-const { authLimiter, resetIpLimiter, resetEmailLimiter } = require('../middleware/rateLimit');
+const { authLimiter, loginLimiter, resetIpLimiter, resetEmailLimiter } = require('../middleware/rateLimit');
 const schemas = require('../validators/auth');
 const { idParam } = require('../validators/common');
 const { myRegistrations } = require('../validators/misc');
@@ -11,8 +11,9 @@ const waitlist = require('../controllers/waitlist.controller');
 const waitlistSchemas = require('../validators/waitlist');
 
 // /api/v1/auth
+// регистрация – лимит с IP; вход – лимит неудачных попыток по паре «IP + email»
 router.post('/register', authLimiter, validate({ body: schemas.register }), h(ctrl.register));
-router.post('/login', authLimiter, validate({ body: schemas.login }), h(ctrl.login));
+router.post('/login', loginLimiter, validate({ body: schemas.login }), h(ctrl.login));
 
 // восстановление пароля: письмо со ссылкой (ответ одинаков для любого адреса) и новый пароль по токену
 router.post('/password/forgot', resetIpLimiter, validate({ body: schemas.forgotPassword }), resetEmailLimiter, h(ctrl.forgotPassword));

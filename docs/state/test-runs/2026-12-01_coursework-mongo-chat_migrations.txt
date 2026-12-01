@@ -1,0 +1,13 @@
+Цикл миграций этапа 3 | 2026-12-01 20:46 +0100 | код 96bf5f1 | PostgreSQL 16 во временном контейнере
+Миграции: 20261201000001-drop-messages-table.js, 20261201000002-email-reminders.js
+
+База: eventhub_test (пересоздается с нуля)
+up (с нуля): применено 11 миграций
+после up   : таблица messages=false; notifications.email_*=[email_attempts, email_last_attempt_at, email_last_error, email_sent_at]; users.email_reminders=[email_reminders]; таблиц в схеме=13; последние применённые=20261115000002-announcements.js, 20261201000001-drop-messages-table.js, 20261201000002-email-reminders.js
+down (до 20261201000001-drop-messages-table.js включительно): откачено 20261201000002-email-reminders.js, 20261201000001-drop-messages-table.js
+после down : таблица messages=true; notifications.email_*=[]; users.email_reminders=[]; таблиц в схеме=14; последние применённые=20261114000001-registration-questions.js, 20261115000001-waitlist.js, 20261115000002-announcements.js
+up (повторно): применено 20261201000001-drop-messages-table.js, 20261201000002-email-reminders.js
+после up   : таблица messages=false; notifications.email_*=[email_attempts, email_last_attempt_at, email_last_error, email_sent_at]; users.email_reminders=[email_reminders]; таблиц в схеме=13; последние применённые=20261115000002-announcements.js, 20261201000001-drop-messages-table.js, 20261201000002-email-reminders.js
+полный down: откачено 11 миграций, таблиц в схеме после отката: 0
+полный up: применено 11 миграций
+итог       : таблица messages=false; notifications.email_*=[email_attempts, email_last_attempt_at, email_last_error, email_sent_at]; users.email_reminders=[email_reminders]; таблиц в схеме=13; последние применённые=20261115000002-announcements.js, 20261201000001-drop-messages-table.js, 20261201000002-email-reminders.js

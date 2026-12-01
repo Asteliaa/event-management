@@ -1089,3 +1089,118 @@ dist/assets/index-C-6oWGre.js                                  479.03 kB │ gzi
 
 ✓ built in 341ms
 exit(build)=0
+
+===== Дата: 2026-12-01 20:59 +0100 | ветка: coursework/mongo-chat | перед коммитом: этап 3, п. 10: заморозка функционала (поверх 96bf5f1) | Node v24.20.0
+Команда: npm test; npm run lint; npm run build (VITE_API_URL=/api/v1)
+
+
+> client@0.0.0 test
+> node --test tests/*.test.js
+
+✔ уведомление: только название мероприятия, без текста объявления; ведет к объявлению (1.7192ms)
+✔ якорь объявления и безопасные ссылки (0.2876ms)
+✔ тело запроса: материалы – только участникам, при правке тип и аудитория не передаются (0.8787ms)
+✔ проверка черновика до отправки (0.273ms)
+✔ окно публикации: опубликовано и не больше 30 дней после окончания (0.1992ms)
+✔ подстановка берет только совместимые значения (1.5638ms)
+✔ слияние после изменения формы сохраняет совместимое введенное (0.4709ms)
+✔ тело запроса: пустые необязательные не отправляются, флажок – boolean (1.5082ms)
+✔ проверка обязательности и длины (0.5739ms)
+✔ dev: клиент ходит на относительный адрес, VITE_API_URL его переопределяет (0.8181ms)
+✔ prod: адрес берется из VITE_API_URL, без него прежний запасной адрес (0.1388ms)
+✔ Socket.IO: относительный адрес API – источник страницы, полный – источник сервера, VITE_SOCKET_URL приоритетнее (0.1568ms)
+✔ Vite проксирует /api и Socket.IO (ws: true) на сервер (0.2326ms)
+✔ ключ соответствует формату сервера, в том числе без crypto.randomUUID (6.82ms)
+✔ повтор того же текста использует тот же ключ, новый текст – новый (0.2309ms)
+✔ сообщение с тем же id не добавляется дважды (0.8648ms)
+✔ без флага подсказка не рендерится (0.8885ms)
+✔ с флагом true подсказка есть (0.2792ms)
+✔ вне Vite (нет import.meta.env) подсказка выключена (0.2702ms)
+✔ пояс браузера не совпадает с поясом мероприятия: на всех экранах 18:00 и день по месту проведения (250.0627ms)
+✔ Токио: день по месту мероприятия, а не по браузеру; пояс показан, если отличается (58.8553ms)
+✔ пояс показан только если смещение отличается от браузера (116.6588ms)
+✔ в клиенте нет прямых вызовов форматирования времени мероприятия, листки даты получают пояс (10.0918ms)
+✔ обычное время: туда и обратно без изменений (19.9717ms)
+✔ несуществующее время весной: момент не выбирается, форма показывает ошибку (0.8741ms)
+✔ неоднозначное время осенью: выбирается первое наступление, второе – в alternative (0.7474ms)
+✔ пояс без перевода часов и пустое значение (0.238ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 540.9512
+exit(test)=0
+
+> client@0.0.0 lint
+> oxlint
+
+src/components/layout/Layout.jsx:22:21: warning react(purity): Cannot call impure function during render help: `Date` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component re-renders
+src/context/SocketContext.jsx:22:5: warning react(set-state-in-effect): Calling setState synchronously within an effect can trigger cascading renders help: Effects should synchronize React with external systems. Calling setState synchronously inside an effect starts another render and is usually unnecessary. Derive the value during render, initialize state directly, or update it from the event that caused the change. Use an effect only when synchronizing with an external system.
+src/components/events/ReminderPanel.jsx:15:81: warning react(purity): Cannot call impure function during render help: `Date.now` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component re-renders
+src/components/layout/Header.jsx:22:19: warning react(set-state-in-effect): Calling setState synchronously within an effect can trigger cascading renders help: Effects should synchronize React with external systems. Calling setState synchronously inside an effect starts another render and is usually unnecessary. Derive the value during render, initialize state directly, or update it from the event that caused the change. Use an effect only when synchronizing with an external system.
+src/pages/admin/Dashboard.jsx:40:24: warning react(purity): Cannot call impure function during render help: `Date.now` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component re-renders
+src/pages/admin/EventFormPage.jsx:135:72: warning react(purity): Cannot call impure function during render help: `Date` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component re-renders
+src/pages/admin/EventFormPage.jsx:63:24: warning react(set-state-in-effect): Calling setState synchronously within an effect can trigger cascading renders help: Effects should synchronize React with external systems. Calling setState synchronously inside an effect starts another render and is usually unnecessary. Derive the value during render, initialize state directly, or update it from the event that caused the change. Use an effect only when synchronizing with an external system.
+src/pages/EventPage.jsx:102:96: warning react(purity): Cannot call impure function during render help: `Date` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component re-renders
+exit(lint)=0
+
+> client@0.0.0 build
+> vite build
+
+vite v8.3.6 building client environment for production...
+transforming...
+✓ 2200 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                                  1.24 kB │ gzip:   0.72 kB
+dist/assets/golos-text-cyrillic-ext-400-normal-Bo67NYBq.woff2    5.10 kB
+dist/assets/golos-text-cyrillic-ext-700-normal-D3ZaBy6G.woff2    5.29 kB
+dist/assets/golos-text-cyrillic-ext-500-normal-CLsu_eDI.woff2    5.32 kB
+dist/assets/golos-text-cyrillic-ext-600-normal-uuhKjiyO.woff2    5.38 kB
+dist/assets/golos-text-cyrillic-ext-400-normal-D592xEk3.woff     6.74 kB
+dist/assets/golos-text-cyrillic-ext-700-normal-DPkDx3rk.woff     6.92 kB
+dist/assets/golos-text-cyrillic-400-normal-C7us6pn1.woff2        6.96 kB
+dist/assets/golos-text-cyrillic-ext-500-normal-InHNvB7v.woff     6.96 kB
+dist/assets/golos-text-latin-ext-400-normal-BjKcJWKY.woff2       6.98 kB
+dist/assets/golos-text-cyrillic-ext-600-normal-rSWq63aw.woff     7.02 kB
+dist/assets/golos-text-cyrillic-500-normal-BSLQUuP1.woff2        7.04 kB
+dist/assets/golos-text-latin-ext-700-normal-0O3DoeVP.woff2       7.09 kB
+dist/assets/golos-text-cyrillic-700-normal-BKmY45Ip.woff2        7.10 kB
+dist/assets/golos-text-latin-ext-500-normal-9vZPKadr.woff2       7.12 kB
+dist/assets/golos-text-cyrillic-600-normal-lpQ9rVRR.woff2        7.14 kB
+dist/assets/golos-text-latin-ext-600-normal-DLLCs_GQ.woff2       7.18 kB
+dist/assets/golos-text-cyrillic-400-normal-BwL4n7Pb.woff         8.86 kB
+dist/assets/golos-text-cyrillic-500-normal-hXinzVVQ.woff         8.93 kB
+dist/assets/golos-text-cyrillic-600-normal-BgvEFMNR.woff         9.04 kB
+dist/assets/golos-text-cyrillic-700-normal-ClsrbE7_.woff         9.05 kB
+dist/assets/golos-text-latin-ext-400-normal-BXgyX_iE.woff        9.27 kB
+dist/assets/golos-text-latin-ext-500-normal-BmtMVntR.woff        9.32 kB
+dist/assets/golos-text-latin-ext-700-normal-CezX9NlQ.woff        9.37 kB
+dist/assets/golos-text-latin-ext-600-normal-C6iohuVX.woff        9.44 kB
+dist/assets/golos-text-latin-400-normal-Coi1FYaD.woff2          11.99 kB
+dist/assets/golos-text-latin-500-normal-BznAvurO.woff2          12.03 kB
+dist/assets/golos-text-latin-600-normal-Bhk8uV1U.woff2          12.30 kB
+dist/assets/golos-text-latin-700-normal-CxmN_Nfd.woff2          12.38 kB
+dist/assets/golos-text-latin-400-normal-DOuJOmdK.woff           15.03 kB
+dist/assets/golos-text-latin-500-normal-BQo4s7Kn.woff           15.17 kB
+dist/assets/golos-text-latin-600-normal-B_o32mE8.woff           15.44 kB
+dist/assets/golos-text-latin-700-normal-DAuVRgMH.woff           15.49 kB
+dist/assets/index-WacYiDgc.css                                  50.95 kB │ gzip:   9.57 kB
+dist/assets/users-B1u4QUTn.js                                    0.34 kB │ gzip:   0.25 kB
+dist/assets/calendar-range-B-FWbwOv.js                           0.45 kB │ gzip:   0.28 kB
+dist/assets/AdminLayout-DkyLN62e.js                              1.30 kB │ gzip:   0.72 kB
+dist/assets/AdminCategories-Bv46QzzB.js                          3.40 kB │ gzip:   1.36 kB
+dist/assets/OrganizerEvents-BiZUQylC.js                          4.02 kB │ gzip:   1.50 kB
+dist/assets/Dashboard-DMKCfmLO.js                                4.38 kB │ gzip:   1.78 kB
+dist/assets/ParticipantsModal-DDWlLRnZ.js                        5.28 kB │ gzip:   2.00 kB
+dist/assets/AdminEvents-COG8OK_R.js                              6.50 kB │ gzip:   2.52 kB
+dist/assets/AdminUsers-B2XA1vFl.js                               6.53 kB │ gzip:   2.45 kB
+dist/assets/createLucideIcon-D1Rbj1GU.js                        11.93 kB │ gzip:   4.68 kB
+dist/assets/EventFormPage-TFXDr7D_.js                           19.71 kB │ gzip:   6.13 kB
+dist/assets/index-C-6oWGre.js                                  479.03 kB │ gzip: 149.42 kB
+
+✓ built in 349ms
+exit(build)=0

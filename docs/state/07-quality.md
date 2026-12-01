@@ -12,6 +12,10 @@
 
 Предупреждения oxlint – правила React (`set-state-in-effect`, вызов `Date` при рендере); на работу не влияют, исправление не согласовывалось.
 
+## Заморозка функционала 01.12.2026 (П)
+
+Код `coursework/mongo-chat` после этапа 3. Сервер: 318 тестов в 18 наборах, клиент: 27; lint без ошибок, сборка успешна ([server](test-runs/2026-12-01_coursework-mongo-chat_server.txt), [client](test-runs/2026-12-01_coursework-mongo-chat_client.txt)). Цикл миграций `up` → `down` → `up` и полный откат цепочки на чистой базе – [журнал](test-runs/2026-12-01_coursework-mongo-chat_migrations.txt). Ручной прогон в Docker Compose на новых томах – [журнал](test-runs/2026-12-01_coursework-mongo-chat_manual.txt).
+
 ## Проверка 01.12.2026: запущенное приложение (П)
 
 `docker compose up --build` отдельным проектом на пустых томах (слои образов – из кеша), миграции, демо-данные. Ручные сценарии в интерфейсе и сценарии через REST API: все роли, отказ MongoDB, доставка напоминания, восстановление пароля через Mailpit. Результат и найденные ошибки – [FEATURES.md](FEATURES.md), [журнал](test-runs/2026-12-01_coursework-mongo-chat_manual.txt).

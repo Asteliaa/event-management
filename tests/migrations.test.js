@@ -175,3 +175,40 @@ describe('Миграция объявлений (К3)', () => {
         await migrator.up();
     });
 });
+
+describe('Миграция удаления таблицы messages', () => {
+    const M = '20261201000001-drop-messages-table.js';
+    const exists = async () => (await select(`SELECT to_regclass('public.messages') IS NOT NULL AS e`))[0].e;
+
+    it('up удаляет таблицу, down создает ее заново со старой схемой без данных, повторный up удаляет', async () => {
+        expect(await exists()).toBe(false);
+
+        await migrator.down({ to: M });
+        expect(await exists()).toBe(true);
+        expect(await select(`SELECT column_name, is_nullable FROM information_schema.columns
+                             WHERE table_name = 'messages' ORDER BY ordinal_position`))
+            .toEqual([
+                { column_name: 'id', is_nullable: 'NO' },
+                { column_name: 'event_id', is_nullable: 'NO' },
+                { column_name: 'user_id', is_nullable: 'YES' },
+                { column_name: 'author', is_nullable: 'NO' },
+                { column_name: 'text', is_nullable: 'NO' },
+                { column_name: 'created_at', is_nullable: 'NO' },
+                { column_name: 'deleted_at', is_nullable: 'YES' }
+            ]);
+        expect(await select('SELECT count(*)::int AS n FROM messages')).toEqual([{ n: 0 }]);
+        expect(await select(`SELECT indexname FROM pg_indexes WHERE tablename = 'messages' ORDER BY indexname`))
+            .toEqual([{ indexname: 'messages_event_created_idx' }, { indexname: 'messages_pkey' }]);
+        // ограничения прежней схемы действуют: пустой текст и несуществующее мероприятие отклоняются
+        await q(`INSERT INTO users (name, email, password_hash) VALUES ('Анна', 'anna@demo.eventhub.local', 'x')`);
+        await q(`INSERT INTO events (title, type, status, timezone, starts_at, ends_at) VALUES
+            ('Событие', 'meeting', 'published', 'Europe/Minsk', now() + interval '5 days', now() + interval '6 days')`);
+        await q(`INSERT INTO messages (event_id, user_id, author, text) VALUES (1, 1, 'Анна', 'Привет')`);
+        await expect(q(`INSERT INTO messages (event_id, author, text) VALUES (1, 'Анна', '   ')`)).rejects.toThrow();
+        await expect(q(`INSERT INTO messages (event_id, author, text) VALUES (999, 'Анна', 'Привет')`)).rejects.toThrow();
+        await q('TRUNCATE events, users RESTART IDENTITY CASCADE');
+
+        await migrator.up();
+        expect(await exists()).toBe(false);
+    });
+});

@@ -5,7 +5,7 @@ const { useTestDB, createUser, createAdmin, createOrganizer, registerUser, creat
 const request = require('supertest');
 const app = require('../src/app');
 const scheduler = require('../src/jobs/reminderScheduler');
-const { sequelize, User, Event, Registration, Reminder, Notification, Message, Favorite } = require('../src/models');
+const { sequelize, User, Event, Registration, Reminder, Notification, Favorite } = require('../src/models');
 const ChatMessage = require('../src/models/ChatMessage');
 
 useTestDB();
@@ -155,8 +155,6 @@ describe('Удаление аккаунта (обезличивание)', () =>
         await request(app).post(`${api}/reminders`).set('Authorization', user.auth).send({ event: future.id, offsetMinutes: 60 });
         await request(app).put(`${api}/auth/me/favorites/${future.id}`).set('Authorization', user.auth);
         await Notification.create({ userId: user.id, type: 'event_cancelled', eventId: past.id, payload: {}, dedupKey: 'x' });
-        // прежняя таблица messages (PostgreSQL) больше не пополняется, но ее строки тоже обезличиваются
-        await Message.create({ eventId: past.id, userId: user.id, author: user.name, text: 'Пишите мне на почту' });
         // сообщения чата – в MongoDB
         await ChatMessage.create({
             eventId: String(past.id), eventCreatedAt: past.createdAt, userId: String(user.id), author: user.name,
@@ -193,8 +191,6 @@ describe('Удаление аккаунта (обезличивание)', () =>
         expect(await Reminder.count({ where: { userId: user.id, status: 'pending' } })).toBe(0);
         expect(await Notification.count({ where: { userId: user.id } })).toBe(0);
         expect(await Favorite.count({ where: { userId: user.id } })).toBe(0);
-        const [msg] = await Message.findAll({ where: { userId: user.id } });
-        expect(msg.toJSON()).toMatchObject({ author: User.DELETED_NAME, text: 'Сообщение удалено', deleted: true });
         const chat = await ChatMessage.find({ userId: String(user.id) });
         expect(chat).toHaveLength(1);
         expect(chat[0].toJSON()).toMatchObject({ author: User.DELETED_NAME, text: 'Сообщение удалено', deleted: true });
@@ -206,8 +202,7 @@ describe('Удаление аккаунта (обезличивание)', () =>
         // ни в одной строке БД не осталось прежнего имени, email и текста комментария
         const leftovers = await sequelize.query(
             `SELECT 'users' AS t FROM users WHERE id = :id AND (name = :name OR email = :email)
-             UNION ALL SELECT 'registrations' FROM registrations WHERE user_id = :id AND comment <> ''
-             UNION ALL SELECT 'messages' FROM messages WHERE user_id = :id AND (author = :name OR text LIKE '%почту%')`,
+             UNION ALL SELECT 'registrations' FROM registrations WHERE user_id = :id AND comment <> ''`,
             { replacements: { id: user.id, name: 'Анна Петрова', email: user.email }, type: QueryTypes.SELECT }
         );
         expect(leftovers).toEqual([]);

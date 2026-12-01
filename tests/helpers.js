@@ -11,7 +11,7 @@ const { signToken } = require('../src/services/auth.service');
 const mongo = require('../src/db/mongo');
 const ChatMessage = require('../src/models/ChatMessage');
 
-const TABLES = ['announcements', 'waitlist_answers', 'waitlist_entries', 'registration_answers', 'registration_questions', 'password_reset_tokens', 'notifications', 'favorites', 'messages', 'reminders', 'registrations', 'events', 'categories', 'users'];
+const TABLES = ['announcements', 'waitlist_answers', 'waitlist_entries', 'registration_answers', 'registration_questions', 'password_reset_tokens', 'notifications', 'favorites', 'reminders', 'registrations', 'events', 'categories', 'users'];
 
 // Тестовые базы (tests/globalSetup.js): PostgreSQL и MongoDB (сообщения чата).
 // После каждого теста таблицы и коллекция очищаются. Тест, который отключал MongoDB, подключает ее обратно

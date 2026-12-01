@@ -127,7 +127,7 @@ const reactivateByAdmin = async (id) => {
 //   (текст мог содержать личные данные). Выполняется после фиксации транзакции PostgreSQL (общей транзакции
 //   между базами нет); если MongoDB недоступна – при сверке после ее восстановления. До этого история чата
 //   все равно показывает такие сообщения обезличенными (автор удален по данным PostgreSQL).
-//   Прежняя таблица messages в PostgreSQL больше не пополняется, но ее строки обезличиваются так же;
+//   В PostgreSQL сообщений чата нет (таблицы messages больше не существует);
 // - registrations: комментарий очищается, ответы на вопросы формы удаляются; будущие активные регистрации отменяются (cancelled_by = system),
 //   места освобождаются; прошедшие остаются в истории (статистика мероприятий не искажается);
 // - reminders: ожидающие отменяются;
@@ -190,7 +190,6 @@ const anonymize = async (user, transaction) => {
              WHERE user_id = :id AND status = 'pending'`);
     await q('DELETE FROM notifications WHERE user_id = :id');
     await q('DELETE FROM favorites WHERE user_id = :id');
-    await q(`UPDATE messages SET author = :name, text = 'Сообщение удалено', deleted_at = now() WHERE user_id = :id`);
     // сообщения чата удаленных черновиков в MongoDB удаляются после фиксации (finishDeletion)
     const [removedDrafts] = await q(`DELETE FROM events e WHERE e.organizer_id = :id AND e.status = 'draft'
              AND NOT EXISTS (SELECT 1 FROM registrations r WHERE r.event_id = e.id) RETURNING e.id`);

@@ -18,7 +18,7 @@
 
 ## ER PostgreSQL (обзор)
 
-14 таблиц после 9 миграций (`migrations/`). Ниже – связи и ключевые поля; все поля, ограничения `CHECK` и индексы – в [docs/er.md](../er.md).
+13 таблиц после 10 миграций (`migrations/`). Ниже – связи и ключевые поля; все поля, ограничения `CHECK` и индексы – в [docs/er.md](../er.md).
 
 ```mermaid
 erDiagram
@@ -30,8 +30,6 @@ erDiagram
     users ||--o{ notifications : "user_id"
     events |o--o{ notifications : "event_id"
     reminders |o--o| notifications : "reminder_id"
-    events ||--o{ messages : "event_id"
-    users |o--o{ messages : "user_id"
     users ||--o{ favorites : "user_id"
     events ||--o{ favorites : "event_id"
     users ||--o{ password_reset_tokens : "user_id"
@@ -91,10 +89,6 @@ erDiagram
         text dedup_key "UK с user_id"
         timestamptz read_at
     }
-    messages {
-        bigint id PK
-        text text "не пополняется с 6cf94ff"
-    }
     favorites {
         bigint user_id PK
         bigint event_id PK
@@ -139,7 +133,7 @@ erDiagram
 
 | Появились | Таблицы |
 |---|---|
-| Этап А (перенос с MongoDB) | users, categories, events, registrations, reminders, messages, favorites |
+| Этап А (перенос с MongoDB) | users, categories, events, registrations, reminders, favorites |
 | Этап Б | notifications, password_reset_tokens (+ поля состояний аккаунта и мероприятия, посещение) |
 | К1 | registration_questions, registration_answers |
 | К2 | waitlist_entries, waitlist_answers |
@@ -185,8 +179,8 @@ erDiagram
 | Удаление черновика | сообщения мероприятия удаляются | сверка после восстановления |
 | Очистка или восстановление PostgreSQL | сообщения с несуществующей парой `eventId + eventCreatedAt` скрываются и удаляются | то же после восстановления |
 
-Таблица `messages` в PostgreSQL остается в схеме (не пишется и не читается, при удалении аккаунта обезличивается) до решения о переносе старых данных.
+Таблицы `messages` в PostgreSQL нет: миграция `20261201000001-drop-messages-table.js` удалила ее (`down` создает пустую таблицу прежней схемы). Чат хранится только в MongoDB.
 
 ## Количество сущностей и лимит «4–6»
 
-В методичке указано ER на 4–6 сущностей. Сейчас 14 таблиц PostgreSQL и 1 коллекция MongoDB. Решение 11.11: показывать ER полностью, а вопрос о лимите уточнить у преподавателя (см. [08-open-items.md](08-open-items.md)). Если потребуется сокращенная диаграмма, ядро предметной области – users, events, registrations, reminders, notifications, categories.
+В методичке указано ER на 4–6 сущностей. Сейчас 13 таблиц PostgreSQL и 1 коллекция MongoDB. Решение 01.12: ER-диаграмма для записки готовится на этапе записки, вопрос преподавателю о ее размере не задается. Если потребуется сокращенная диаграмма, ядро предметной области – users, events, registrations, reminders, notifications, categories.

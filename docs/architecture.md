@@ -20,7 +20,7 @@ flowchart LR
         Health["/health<br/>db + mongo"]
     end
 
-    PG[("PostgreSQL<br/>14 таблиц: users, events, registrations,<br/>waitlist, вопросы и ответы, reminders,<br/>notifications, announcements…")]
+    PG[("PostgreSQL<br/>13 таблиц: users, events, registrations,<br/>waitlist, вопросы и ответы, reminders,<br/>notifications, announcements…")]
     MG[("MongoDB<br/>chat_messages")]
 
     UI -- HTTP --> REST
@@ -105,7 +105,7 @@ sequenceDiagram
 | Клиенты | событие `chat:status { available: false }`, после восстановления `{ available: true }` и повторный вход |
 | `/health` | 200, `status: "degraded"`, `mongo: "down"` (503 – только без PostgreSQL) |
 | Удаление аккаунта и черновика | выполняется в PostgreSQL; MongoDB – сверкой после восстановления |
-| Таблица `messages` PostgreSQL | не используется как запасное хранилище |
+| Запасное хранилище чата | нет: таблицы `messages` в PostgreSQL не существует |
 
 ## Две базы данных: правила работы
 

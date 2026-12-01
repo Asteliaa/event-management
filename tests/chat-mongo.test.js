@@ -58,6 +58,12 @@ const room = async () => {
     return { event, anna, ivan, a, i };
 };
 
+// чат хранится только в MongoDB: в PostgreSQL таблицы messages нет (миграция 20261201000001)
+const messagesTableExists = async () => {
+    const [{ exists }] = await sequelize.query("SELECT to_regclass('public.messages') IS NOT NULL AS exists", { type: 'SELECT' });
+    return exists;
+};
+
 describe('Хранение в MongoDB', () => {
     it('документ хранит id из PostgreSQL строками и ключ мероприятия; в PostgreSQL сообщения не пишутся', async () => {
         const { event, anna, a } = await room();
@@ -67,8 +73,7 @@ describe('Хранение в MongoDB', () => {
         const [doc] = await ChatMessage.find().lean();
         expect(doc).toMatchObject({ eventId: event.id, userId: anna.id, author: 'Анна', text: 'Привет', deletedAt: null });
         expect(doc.eventCreatedAt.getTime()).toBe(event.createdAt.getTime());
-        const [{ count }] = await sequelize.query('SELECT count(*)::int AS count FROM messages', { type: 'SELECT' });
-        expect(count).toBe(0);
+        expect(await messagesTableExists()).toBe(false);
     });
 
     it('устойчивый порядок истории: при одинаковом времени – порядок вставки; в истории последние 50', async () => {
@@ -175,9 +180,8 @@ describe('Недоступность MongoDB', () => {
         expect((await request(app).get('/api/v1/health')).body).toMatchObject({ status: 'ok', mongo: 'up' });
         expect((await join(i, event)).history.map((m) => m.text)).toEqual(['До сбоя']);
         expect(await say(a, event, 'После сбоя')).toMatchObject({ ok: true });
-        // прежняя таблица messages не служит запасным хранилищем
-        const [{ count }] = await sequelize.query('SELECT count(*)::int AS count FROM messages', { type: 'SELECT' });
-        expect(count).toBe(0);
+        // таблицы messages в PostgreSQL нет: запасного хранилища чата не существует
+        expect(await messagesTableExists()).toBe(false);
     });
 
     it('новое подключение при недоступной MongoDB сразу получает chat:status', async () => {
@@ -281,7 +285,7 @@ describe('Удаление мероприятия и сверка', () => {
     it('после очистки PostgreSQL (как seed --reset) id совпадают, но старые сообщения не появляются у нового мероприятия', async () => {
         const { event } = await room();
         await ChatMessage.create({ eventId: String(event.id), eventCreatedAt: event.createdAt, userId: '1', author: 'Старый автор', text: 'Старое сообщение' });
-        await sequelize.query('TRUNCATE announcements, waitlist_answers, waitlist_entries, registration_answers, registration_questions, password_reset_tokens, notifications, favorites, messages, reminders, registrations, events, categories, users RESTART IDENTITY CASCADE');
+        await sequelize.query('TRUNCATE announcements, waitlist_answers, waitlist_entries, registration_answers, registration_questions, password_reset_tokens, notifications, favorites, reminders, registrations, events, categories, users RESTART IDENTITY CASCADE');
         await pause(5);
         const organizer = await createOrganizer();
         const fresh = await createEvent({ organizerId: organizer.id });

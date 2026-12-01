@@ -4,7 +4,6 @@ const Category = require('./Category');
 const Event = require('./Event');
 const Registration = require('./Registration');
 const Reminder = require('./Reminder');
-const Message = require('./Message');
 const Favorite = require('./Favorite');
 const Notification = require('./Notification');
 const RegistrationQuestion = require('./RegistrationQuestion');
@@ -28,8 +27,6 @@ Reminder.belongsTo(User, { as: 'user', foreignKey: 'userId' });
 Reminder.belongsTo(Registration, { as: 'registration', foreignKey: 'registrationId' });
 Registration.hasMany(Reminder, { as: 'reminders', foreignKey: 'registrationId' });
 
-Message.belongsTo(Event, { as: 'event', foreignKey: 'eventId' });
-Message.belongsTo(User, { as: 'user', foreignKey: 'userId' });
 
 User.belongsToMany(Event, { through: Favorite, as: 'favorites', foreignKey: 'userId', otherKey: 'eventId' });
 Event.belongsToMany(User, { through: Favorite, as: 'favoritedBy', foreignKey: 'eventId', otherKey: 'userId' });
@@ -54,6 +51,6 @@ WaitlistAnswer.belongsTo(RegistrationQuestion, { as: 'question', foreignKey: 'qu
 Announcement.belongsTo(Event, { as: 'event', foreignKey: 'eventId' });
 
 module.exports = {
-    sequelize, User, Category, Event, Registration, Reminder, Message, Favorite, Notification,
+    sequelize, User, Category, Event, Registration, Reminder, Favorite, Notification,
     RegistrationQuestion, RegistrationAnswer, WaitlistEntry, WaitlistAnswer, Announcement
 };

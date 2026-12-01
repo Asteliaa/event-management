@@ -4,7 +4,7 @@
 
 ## PostgreSQL
 
-Схема после миграций этапов А и Б, точки «Завершение функциональных сценариев» и контрольных точек К1 «Вопросы регистрационной формы», К2 «Лист ожидания» и К3 «Объявления и ссылки на материалы» (`migrations/`). Всего 14 таблиц. Диаграмма в формате Mermaid отображается на GitHub и в редакторах с поддержкой Mermaid.
+Схема после миграций этапов А и Б, точки «Завершение функциональных сценариев» и контрольных точек К1 «Вопросы регистрационной формы», К2 «Лист ожидания» и К3 «Объявления и ссылки на материалы» (`migrations/`). Всего 13 таблиц. Диаграмма в формате Mermaid отображается на GitHub и в редакторах с поддержкой Mermaid.
 
 ```mermaid
 erDiagram
@@ -20,8 +20,6 @@ erDiagram
     events |o--o{ notifications : "event_id"
     registrations |o--o{ notifications : "registration_id"
     reminders |o--o| notifications : "reminder_id"
-    events ||--o{ messages : "event_id"
-    users |o--o{ messages : "user_id"
     users ||--o{ favorites : "user_id"
     users ||--o{ password_reset_tokens : "user_id"
     events ||--o{ favorites : "event_id"
@@ -122,14 +120,6 @@ erDiagram
         jsonb payload
         text dedup_key "уникален вместе с user_id"
         timestamptz read_at
-    }
-    messages {
-        bigint id PK "прежнее хранилище чата, не пополняется"
-        bigint event_id FK
-        bigint user_id FK
-        varchar author
-        varchar text
-        timestamptz deleted_at
     }
     password_reset_tokens {
         bigint id PK
@@ -233,7 +223,7 @@ erDiagram
 
 ## MongoDB: коллекция chat_messages
 
-Сообщения чата мероприятий (с перехода на две базы). Связь с PostgreSQL – по id строками, без внешних ключей; права доступа и существование автора и мероприятия проверяются по PostgreSQL. Таблица `messages` в PostgreSQL – прежнее хранилище: новые сообщения в нее не пишутся и не читаются из нее, она сохранена до решения о переносе данных.
+Сообщения чата мероприятий (с перехода на две базы). Связь с PostgreSQL – по id строками, без внешних ключей; права доступа и существование автора и мероприятия проверяются по PostgreSQL. Таблицы `messages` в PostgreSQL нет (удалена миграцией `20261201000001`): чат хранится только в MongoDB.
 
 | Поле | Тип | Обязательное | Описание |
 |---|---|---|---|
@@ -287,7 +277,6 @@ erDiagram
 - **registrations** – event_id → events, user_id → users, status (registered/cancelled), attended + attendance_marked_at + attendance_marked_by → users (посещение отдельно от статуса), cancelled_at, cancelled_by (user/organizer/admin/system), cancel_reason, comment, legacy_tickets (число билетов до перехода на «одна регистрация – одно место»); у пользователя не больше одной активной регистрации на мероприятие (частичный уникальный индекс), отмененные хранятся в истории
 - **reminders** – registration_id → registrations, user_id, event_id, offset_minutes, remind_at, kind (auto/custom), status (pending/sent/cancelled/skipped), cancel_reason, schedule_version, sent_at
 - **notifications** – user_id → users, type (reminder, event_rescheduled, event_location_changed, event_cancelled, registration_cancelled, waitlist_promoted, waitlist_closed, announcement), event_id, registration_id, reminder_id, payload (jsonb, без личных данных и ссылки подключения), dedup_key (уникален вместе с user_id), read_at
-- **messages** – прежнее хранилище чата (event_id → events, user_id → users, author, text, deleted_at). Новые сообщения сюда не пишутся и не читаются, в том числе при недоступной MongoDB; таблица сохранена до решения о переносе ее данных, при удалении аккаунта ее строки обезличиваются
 - **favorites** – user_id → users, event_id → events (составной первичный ключ)
 - **registration_questions** – event_id → events, position, kind (text/choice/checkbox), label, help, required, options (jsonb `[{id, label}]`), locked_at, hidden_at
 - **registration_answers** – registration_id, event_id, question_id (составные внешние ключи: вопрос и регистрация одного мероприятия), ровно одно из text_value / option_id / checked; уникальна пара (registration_id, question_id)

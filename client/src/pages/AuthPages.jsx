@@ -6,6 +6,7 @@ import { useNotifications } from '../context/NotificationContext.jsx';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 import { getErrorMessage, getFieldErrors } from '../api/client.js';
 import { Field } from '../components/ui/index.jsx';
+import { demoAccountsHint } from '../utils/demoAccounts.js';
 
 function PasswordInput(props) {
   const [visible, setVisible] = useState(false);
@@ -32,6 +33,7 @@ function validate({ name, email, password }, isRegister) {
 }
 
 function AuthForm({ mode }) {
+  const demoHint = demoAccountsHint();
   const isRegister = mode === 'register';
   useDocumentTitle(isRegister ? 'Регистрация' : 'Вход');
   const { login, register } = useAuth();
@@ -98,7 +100,7 @@ function AuthForm({ mode }) {
             ? <>Уже есть аккаунт? <Link to="/login" state={location.state}>Войти</Link></>
             : <>Нет аккаунта? <Link to="/register" state={location.state}>Зарегистрироваться</Link></>}
         </p>
-        {!isRegister && <p className="demo-hint">Для проверки (после npm run seed): admin@demo.eventhub.local, пароль admin12345 (администратор) или anna@demo.eventhub.local, пароль user12345.</p>}
+        {!isRegister && demoHint && <p className="demo-hint">{demoHint}</p>}
       </form>
     </div>
   );

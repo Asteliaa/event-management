@@ -10,6 +10,9 @@ COPY . .
 # В браузере API доступен через тот же nginx по относительному адресу /api
 ARG VITE_API_URL=/api/v1
 ENV VITE_API_URL=$VITE_API_URL
+# демо-учетные записи на странице входа: по умолчанию выключены (публичная сборка), docker-compose.yml включает их
+ARG VITE_SHOW_DEMO_ACCOUNTS=false
+ENV VITE_SHOW_DEMO_ACCOUNTS=$VITE_SHOW_DEMO_ACCOUNTS
 RUN npm run build
 
 # Этап 2: только собранная статика и nginx, без Node.js и node_modules

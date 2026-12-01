@@ -84,7 +84,10 @@ services:
       - web
 
   frontend:
-    build: ./client
+    build:
+      context: ./client
+      args:
+        VITE_SHOW_DEMO_ACCOUNTS: "true"   # демо-учетные записи на странице входа (в публичной сборке выключены)
     image: event-management-frontend
     restart: unless-stopped
     ports:

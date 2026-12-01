@@ -4,7 +4,7 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 
 const FEATURES = [
   { icon: Compass, title: 'Каталог', text: 'Поиск, фильтры по формату, категории, городу и дате, сортировка и пагинация.' },
-  { icon: BellRing, title: 'Напоминания', text: 'Автоматически за сутки до начала и свои напоминания; доставка в реальном времени.' },
+  { icon: BellRing, title: 'Напоминания', text: 'Автоматически за сутки до начала и свои напоминания: в приложении в реальном времени и письмом на email (настраивается в профиле).' },
   { icon: MessageCircle, title: 'Чат участников', text: 'Общение зарегистрированных участников на Socket.IO с историей сообщений.' },
   { icon: Lock, title: 'Безопасность', text: 'JWT, bcrypt, роли, helmet, CORS, ограничение попыток входа и валидация данных.' },
   { icon: Server, title: 'REST API', text: 'Express, версия /api/v1, единый формат ошибок, документация OpenAPI (Swagger).' },

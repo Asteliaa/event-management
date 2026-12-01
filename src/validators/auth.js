@@ -11,9 +11,11 @@ const login = z.object({
     password: z.string().min(1, 'Введите пароль')
 });
 
+// Маршрут меняет только профиль вошедшего пользователя; неизвестные поля (email, id другого пользователя) отбрасываются
 const updateProfile = z.object({
     name: z.string().trim().min(2).max(80).optional(),
-    city: z.string().trim().max(80).optional()
+    city: z.string().trim().max(80).optional(),
+    emailReminders: z.boolean({ invalid_type_error: 'Ожидается true или false' }).optional()
 }).refine((v) => Object.keys(v).length, 'Передайте хотя бы одно поле');
 
 const changePassword = z.object({

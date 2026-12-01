@@ -43,7 +43,7 @@
 | Выход из очереди, правка ответов в очереди | `/profile/waitlist` | `DELETE /waitlist/:id`, `PUT …/answers` | waitlist | Т | ✔ |
 | Автоматическое напоминание за сутки и свои напоминания | карточка, `/profile/reminders` | `/reminders` | reminders | И (добавление, список), Т | ✔ |
 | Доставка напоминания в приложении | колокольчик, `/notifications` | планировщик, Socket.IO | reminders, socket | А (пришло в течение 30 с), Т | ✔ |
-| Напоминание по email | – | – | – | – | — не реализовано |
+| Напоминание по email, переключатель в профиле | `/profile/settings` (флажок «Присылать напоминания на email») | `PATCH /auth/me` (`emailReminders`), проход `emailReminders` | email-reminders, migrations | Т (ручная проверка – этап заморозки) | ✔ реализовано 01.12, ручная проверка в Mailpit ожидается |
 | Уведомления: список, счетчик, прочтение | `/notifications` | `/notifications` | reminders, scenarios | И (список), А, Т | ✔ |
 | Пересчет напоминаний при переносе | – | `PATCH /events/:id` | reminders, lifecycle | А, Т | ✔ |
 | Избранное | карточка, `/profile/favorites` | `/auth/me/favorites` | events | И (добавление), А, Т | ✔ |

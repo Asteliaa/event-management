@@ -1,11 +1,12 @@
 // Точка входа: подключение к PostgreSQL (основные данные) и MongoDB (сообщения чата),
-// HTTP-сервер Express + Socket.IO, планировщик напоминаний и сверка чата
+// HTTP-сервер Express + Socket.IO, планировщики напоминаний (в приложении и по email) и сверка чата
 const http = require('http');
 const config = require('./src/config');
 const { connect: connectDB, sequelize } = require('./src/db');
 const app = require('./src/app');
 const createSocketServer = require('./src/socket');
 const reminderScheduler = require('./src/jobs/reminderScheduler');
+const emailReminders = require('./src/jobs/emailReminders');
 const migrator = require('./src/db/migrator');
 const mongo = require('./src/db/mongo');
 const chatReconcile = require('./src/jobs/chatReconcile');
@@ -23,6 +24,7 @@ const start = async () => {
     const server = http.createServer(app);
     createSocketServer(server);
     reminderScheduler.start();
+    emailReminders.start();
     chatReconcile.start();
     server.listen(config.port, () => {
         console.log(`Сервер: http://localhost:${config.port}/api/v1, документация: http://localhost:${config.port}/api/docs`);

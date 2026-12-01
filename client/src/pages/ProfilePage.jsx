@@ -316,6 +316,20 @@ export function ProfileSettings() {
   const [passwords, setPasswords] = useState({ currentPassword: '', newPassword: '' });
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState('');
+  // письма-напоминания: сохраняется сразу при переключении
+  const [emailReminders, setEmailReminders] = useState(user.emailReminders !== false);
+
+  async function toggleEmailReminders(e) {
+    const next = e.target.checked;
+    setEmailReminders(next);
+    try {
+      updateUser(await authApi.updateProfile({ emailReminders: next }));
+      notify(next ? 'Напоминания будут приходить на email' : 'Письма-напоминания отключены', 'success');
+    } catch (err) {
+      setEmailReminders(!next);
+      notify(getErrorMessage(err), 'error');
+    }
+  }
 
   async function saveProfile(e) {
     e.preventDefault();
@@ -364,6 +378,13 @@ export function ProfileSettings() {
           <button type="submit" className="btn btn--primary" disabled={busy === 'profile'}>Сохранить</button>
         </div>
       </form>
+      <section className="card panel form">
+        <h3 className="panel__title">Напоминания</h3>
+        <label className="checkbox">
+          <input type="checkbox" checked={emailReminders} onChange={toggleEmailReminders} /> Присылать напоминания на email
+        </label>
+        <p className="muted small">Напоминания в приложении приходят всегда. Письмо содержит название, время и ссылку на мероприятие.</p>
+      </section>
       <form className="card panel form" onSubmit={savePassword}>
         <h3 className="panel__title">Смена пароля</h3>
         <Field label="Текущий пароль" error={errors.currentPassword}>

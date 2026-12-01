@@ -33,7 +33,12 @@ Notification.init({
     reminderId: { type: DataTypes.BIGINT },
     payload: { type: DataTypes.JSONB, allowNull: false, defaultValue: {} },
     dedupKey: { type: DataTypes.TEXT, allowNull: false },
-    readAt: { type: DataTypes.DATE }
+    readAt: { type: DataTypes.DATE },
+    // outbox писем-напоминаний; наружу (toJSON) не выдаются
+    emailSentAt: { type: DataTypes.DATE },
+    emailAttempts: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
+    emailLastError: { type: DataTypes.TEXT },
+    emailLastAttemptAt: { type: DataTypes.DATE }
 }, { sequelize, modelName: 'Notification', tableName: 'notifications', updatedAt: false });
 
 Notification.TYPES = TYPES;

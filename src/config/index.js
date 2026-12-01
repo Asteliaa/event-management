@@ -41,6 +41,15 @@ const config = {
         expiresIn: process.env.JWT_EXPIRES_IN || '7d'
     },
     bcryptRounds: 10,
+    // Письма-напоминания (docs/email-reminders.md): отдельный проход планировщика с простым интервалом между попытками
+    emailReminders: {
+        intervalMs: Number(process.env.EMAIL_REMINDERS_INTERVAL_MS) || 30_000,
+        retryMs: Number(process.env.EMAIL_REMINDERS_RETRY_MS) || 120_000,
+        maxAttempts: Number(process.env.EMAIL_REMINDERS_MAX_ATTEMPTS) || 5,
+        batch: Number(process.env.EMAIL_REMINDERS_BATCH) || 50,
+        // старше этого возраста уведомление письмом уже не рассылается
+        maxAgeMs: Number(process.env.EMAIL_REMINDERS_MAX_AGE_MS) || 24 * 3600e3
+    },
     reminders: {
         // как часто планировщик проверяет наступившие напоминания
         intervalMs: Number(process.env.REMINDER_INTERVAL_MS) || 30_000,

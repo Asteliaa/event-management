@@ -124,6 +124,31 @@ sequenceDiagram
     end
 ```
 
+### Письмо-напоминание (outbox)
+
+Письмо – вторичный канал: уведомление `reminder` уже записано и доставлено в приложение. Отдельный проход отправляет письмо вне транзакции, спецификация – [email-reminders.md](../email-reminders.md).
+
+```mermaid
+sequenceDiagram
+    participant J as emailReminders (раз в 30 с)
+    participant P as PostgreSQL
+    participant M as SMTP (Mailpit в разработке)
+    loop каждый проход
+        J->>P: BEGIN, подходящие notifications.reminder<br/>FOR UPDATE OF n SKIP LOCKED
+        Note over J,P: email_sent_at пусто, email_attempts < лимита, прошел интервал,<br/>email_reminders = true, пользователь active,<br/>мероприятие published и не началось, регистрация активна
+        J->>P: email_attempts + 1, email_last_attempt_at = now()
+        J->>P: COMMIT (строки заняты на интервал между попытками)
+        loop каждое письмо, вне транзакции
+            J->>M: название, время в поясе мероприятия, ссылка на карточку
+            alt отправлено
+                J->>P: email_sent_at = now(), email_last_error = NULL
+            else ошибка SMTP
+                J->>P: email_last_error = код ошибки<br/>(повтор после интервала, пока попыток меньше лимита)
+            end
+        end
+    end
+```
+
 Socket.IO только ускоряет доставку: источник – таблица `notifications` (история с пагинацией и отметками прочтения). Типы: `reminder`, `event_rescheduled`, `event_location_changed`, `event_cancelled`, `registration_cancelled`, `waitlist_promoted`, `waitlist_closed`, `announcement`.
 
 ## Объявления (К3)

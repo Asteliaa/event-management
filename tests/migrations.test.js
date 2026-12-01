@@ -212,3 +212,31 @@ describe('Миграция удаления таблицы messages', () => {
         expect(await exists()).toBe(false);
     });
 });
+
+describe('Миграция email-напоминаний', () => {
+    const E = '20261201000002-email-reminders.js';
+    const columns = async (table) => (await select(`SELECT column_name FROM information_schema.columns WHERE table_name = '${table}'`)).map((c) => c.column_name);
+
+    it('up добавляет поля outbox и настройку, существующие данные сохраняются; down удаляет только новое', async () => {
+        const notif = ['email_sent_at', 'email_attempts', 'email_last_error', 'email_last_attempt_at'];
+        expect(await columns('notifications')).toEqual(expect.arrayContaining(notif));
+        expect(await columns('users')).toContain('email_reminders');
+
+        await migrator.down({ to: E });
+        expect(await columns('notifications')).not.toEqual(expect.arrayContaining(['email_sent_at']));
+        expect(await columns('users')).not.toContain('email_reminders');
+        expect(await select(`SELECT to_regclass('public.notifications_email_pending_idx') AS i`)).toEqual([{ i: null }]);
+        await q(`INSERT INTO users (name, email, password_hash) VALUES ('Анна', 'anna@demo.eventhub.local', 'x')`);
+        await q(`INSERT INTO notifications (user_id, type, dedup_key) VALUES (1, 'reminder', 'r:1')`);
+
+        await migrator.up();
+        // существующие пользователи получают настройку «да», у уведомлений нет попыток и отметки отправки
+        expect(await select('SELECT email_reminders FROM users')).toEqual([{ email_reminders: true }]);
+        expect(await select('SELECT email_sent_at, email_attempts, email_last_error, email_last_attempt_at FROM notifications'))
+            .toEqual([{ email_sent_at: null, email_attempts: 0, email_last_error: null, email_last_attempt_at: null }]);
+        await expect(q(`UPDATE notifications SET email_attempts = -1`)).rejects.toThrow();
+        expect(await select(`SELECT indexname FROM pg_indexes WHERE indexname = 'notifications_email_pending_idx'`)).toHaveLength(1);
+
+        await q('TRUNCATE notifications, users RESTART IDENTITY CASCADE');
+    });
+});

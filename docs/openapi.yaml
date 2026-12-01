@@ -100,6 +100,7 @@ components:
         deactivatedAt: { type: string, format: date-time }
         deactivatedBy: { type: string, enum: [user, admin] }
         deletedAt: { type: string, format: date-time }
+        emailReminders: { type: boolean, description: 'присылать напоминания письмом' }
         createdAt: { type: string, format: date-time }
     UserPage:
       type: object
@@ -518,9 +519,10 @@ paths:
               properties:
                 name: { type: string }
                 city: { type: string }
+                emailReminders: { type: boolean, description: 'присылать напоминания о мероприятиях письмом (docs/email-reminders.md)' }
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }
-        '422': { $ref: '#/components/responses/Error' }
+        '422': { description: 'Ошибка валидации (например, emailReminders не boolean). Меняется только профиль вошедшего пользователя, неизвестные поля игнорируются' }
     delete:
       tags: [Auth]
       summary: Удалить свой аккаунт (необратимое обезличивание, см. README)

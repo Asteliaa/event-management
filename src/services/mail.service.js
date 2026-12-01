@@ -36,7 +36,10 @@ const sendInBackground = (message, purpose) => send(message).catch((err) => {
     if (!config.isTest) console.error(`Письмо не отправлено (${purpose}): ${err.code || err.name || 'ошибка SMTP'}`);
 });
 
+// Настроена ли отправка (SMTP_HOST или тестовый транспорт)
+const isConfigured = () => Boolean(testTransport || config.mail.host);
+
 // Для тестов: подмена транспорта (null – вернуть обычный)
 const setTestTransport = (t) => { testTransport = t; };
 
-module.exports = { send, sendInBackground, setTestTransport };
+module.exports = { send, sendInBackground, isConfigured, setTestTransport };

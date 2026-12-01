@@ -41,7 +41,9 @@ User.init({
     deactivatedBy: { type: DataTypes.TEXT },
     deletedAt: { type: DataTypes.DATE },
     // увеличивается при блокировке, деактивации, удалении, смене пароля и роли: старые JWT перестают действовать
-    tokenVersion: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 }
+    tokenVersion: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
+    // присылать напоминания о мероприятиях письмом (docs/email-reminders.md)
+    emailReminders: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true }
 }, {
     sequelize,
     modelName: 'User',

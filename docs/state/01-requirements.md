@@ -17,7 +17,7 @@
 | ER-диаграмма | Полная в [docs/er.md](../er.md), обзорная в [03-data.md](03-data.md) | ✅ (П, 30.11); лимит «4–6 сущностей» – вопрос преподавателю |
 | Таблица эндпоинтов и документация API | Таблица в `docs/api.md`, OpenAPI 3 `docs/openapi.yaml`, Swagger UI `/api/docs` | ✅ (П, 30.11) |
 | Тесты | Jest + Supertest на временной PostgreSQL (сервер), `node --test` (клиент) | ✅ сервер 289, клиент 16 (П, 30.11) |
-| Docker / Compose | `Dockerfile` backend, `client/Dockerfile` (nginx), `docker-compose.yml`: postgres, backend, frontend, mailpit (профиль) | ✅ файлы с сервисом `mongo` (П, 30.11); полный запуск с нуля (В, 20.11) |
+| Docker / Compose | `Dockerfile` backend, `client/Dockerfile` (nginx), `docker-compose.yml`: postgres, backend, frontend, mailpit (профиль) | ✅ файлы с сервисом `mongo` (П, 30.11); запуск стека на пустых томах (П, 01.12) |
 | Развертывание | Подготовлены `render.yaml` и `client/netlify.toml`; провайдер не выбран, деплой не выполнен | ❌ (В, 30.11) |
 | Публичный репозиторий | github.com/Asteliaa/event-management | ✅ (П, 30.11) |
 | Пояснительная записка 25–30 с. по СТП БГУИР 2024 | Не начата | ❌ (В, 30.11) |

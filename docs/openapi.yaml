@@ -118,7 +118,7 @@ components:
       type: object
       properties:
         user: { $ref: '#/components/schemas/User' }
-        token: { type: string, example: eyJhbGciOiJIUzI1NiIs... }
+        token: { type: string, example: "<JWT>" }
     PasswordConfirm:
       type: object
       required: [password]
@@ -1094,7 +1094,7 @@ paths:
                 properties:
                   registration: { type: string }
                   event: { type: object, properties: { id: { type: string }, title: { type: string }, startsAt: { type: string, format: date-time }, endsAt: { type: string, format: date-time } } }
-                  token: { type: string, example: EH1.eyJyIjoiNSIsImUiOiIzIiwieCI6MTc5NjU4MDAwMH0.Q2l... }
+                  token: { type: string, example: "EH1.<данные билета>.<подпись>" }
                   qr: { type: string, description: SVG-разметка QR-кода }
                   expiresAt: { type: string, format: date-time }
                   attended: { type: boolean }

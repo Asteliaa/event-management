@@ -67,6 +67,8 @@ export function AuthProvider({ children }) {
     // reactivated – вход вернул аккаунт, деактивированный самим пользователем (страница входа сообщает об этом)
     login: (credentials) => authApi.login(credentials).then((res) => ({ user: applyAuth(res), reactivated: Boolean(res.reactivated) })),
     register: (data) => authApi.register(data).then(applyAuth),
+    // вход по QR-коду: токен и пользователь пришли событием Socket.IO после подтверждения на телефоне
+    loginWithToken: ({ user, token }) => applyAuth({ user, token }),
     updateUser: (user) => dispatch({ type: 'USER_UPDATED', user }),
     // новый токен после смены пароля: сокет переподключается с ним
     updateToken: (token) => {

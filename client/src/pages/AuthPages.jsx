@@ -7,6 +7,7 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 import { getErrorMessage, getFieldErrors } from '../api/client.js';
 import { Field } from '../components/ui/index.jsx';
 import { demoAccountsHint } from '../utils/demoAccounts.js';
+import QrLogin from '../components/auth/QrLogin.jsx';
 
 function PasswordInput(props) {
   const [visible, setVisible] = useState(false);
@@ -101,6 +102,7 @@ function AuthForm({ mode }) {
             : <>Нет аккаунта? <Link to="/register" state={location.state}>Зарегистрироваться</Link></>}
         </p>
         {!isRegister && demoHint && <p className="demo-hint">{demoHint}</p>}
+        {!isRegister && <QrLogin onDone={(user) => navigate(location.state?.from?.pathname || (user.role === 'admin' ? '/admin' : '/profile'), { replace: true })} />}
       </form>
     </div>
   );

@@ -431,6 +431,52 @@ paths:
                   instance: { type: string }
                   uptime: { type: integer }
         '503': { description: Нет соединения с PostgreSQL (status – error) }
+  /auth/qr:
+    get:
+      tags: [Auth]
+      summary: Включен ли вход по QR-коду (только при заданном REDIS_URL)
+      responses:
+        '200': { description: '{ enabled: boolean }' }
+  /auth/qr/start:
+    post:
+      tags: [Auth]
+      summary: Компьютер создает одноразовую сессию входа (Redis, TTL 60 с)
+      description: >-
+        Ответ – { id, url, qr (SVG со ссылкой /qr-login/<id>), expiresIn }. Компьютер подключается к Socket.IO с auth: { qrSession: id }
+        и ждет событие qr:approved ({ token, user }) или qr:rejected.
+      responses:
+        '201': { description: Сессия создана }
+        '404': { description: Функция выключена (QR_LOGIN_DISABLED) }
+        '503': { description: Redis недоступен (QR_LOGIN_UNAVAILABLE) }
+  /auth/qr/{sessionId}:
+    get:
+      tags: [Auth]
+      summary: Данные браузера сессии для экрана подтверждения (вошедший пользователь)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: sessionId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: '{ id, userAgent, ip, createdAt, expiresIn }' }
+        '401': { description: Не выполнен вход }
+        '410': { description: Сессия истекла или использована (QR_SESSION_GONE) }
+  /auth/qr/approve:
+    post:
+      tags: [Auth]
+      summary: Подтвердить вход – сессия забирается атомарно (GETDEL), JWT уходит компьютеру событием
+      security: [{ bearerAuth: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [id], properties: { id: { type: string } } } } } }
+      responses:
+        '200': { description: '{ ok: true }' }
+        '401': { description: Не выполнен вход }
+        '410': { description: Повторное подтверждение или истекшая сессия (QR_SESSION_GONE) }
+  /auth/qr/reject:
+    post:
+      tags: [Auth]
+      summary: Отклонить вход – сессия удаляется, компьютер получает qr:rejected
+      security: [{ bearerAuth: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [id], properties: { id: { type: string } } } } } }
+      responses:
+        '200': { description: '{ ok: true }' }
+        '410': { description: Сессия истекла или использована }
   /auth/register:
     post:
       tags: [Auth]

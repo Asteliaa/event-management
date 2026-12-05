@@ -8,6 +8,7 @@ const config = require('../config');
 const socketAuth = require('./auth');
 const { isValidId } = require('../utils/id');
 const notify = require('./notify');
+const qrLogin = require('../services/qr-login.service');
 
 const { rooms } = notify;
 
@@ -25,7 +26,8 @@ const reply = (ack, data) => {
 function uniqueUsers(sockets, exceptSocketId) {
     const users = new Map();
     for (const s of sockets) {
-        if (s.id !== exceptSocketId) users.set(s.data.user.id, s.data.user);
+        // гости входа по QR-коду (без пользователя) в списки не попадают
+        if (s.id !== exceptSocketId && s.data.user) users.set(s.data.user.id, s.data.user);
     }
     return [...users.values()];
 }
@@ -223,6 +225,14 @@ function createSocketServer(httpServer, options = {}) {
 
     io.use(socketAuth);
     io.on('connection', (socket) => {
+        // гость входа по QR-коду ждет подтверждения в комнате сессии и отключается после ее истечения
+        if (socket.data.qrSession) {
+            socket.join(qrLogin.room(socket.data.qrSession));
+            const timer = setTimeout(() => socket.disconnect(true), (config.qrLogin.ttlSec + 5) * 1000);
+            timer.unref();
+            socket.on('disconnect', () => clearTimeout(timer));
+            return;
+        }
         onConnection(io, socket);
         // клиент, подключившийся при недоступной MongoDB, сразу узнает, почему чат не работает
         if (!mongo.isAvailable()) socket.emit('chat:status', { available: false });

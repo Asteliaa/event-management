@@ -56,6 +56,12 @@ const config = {
         expiresIn: process.env.JWT_EXPIRES_IN || '7d'
     },
     bcryptRounds: 10,
+    // Вход по QR-коду (только с Redis): время жизни одноразовой сессии, секунды
+    qrLogin: {
+        get ttlSec() {
+            return Number(process.env.QR_LOGIN_TTL_SEC) || 60;
+        }
+    },
     // QR-билеты: секрет подписи HMAC-SHA256 (отдельный от JWT_SECRET) и окно чек-ина
     ticket: {
         get secret() {

@@ -11,6 +11,7 @@ import ProfileLayout, { MyFavorites, MyRegistrations, MyReminders, MyWaitlist, P
 import { AboutPage, NotFoundPage } from './pages/MiscPages.jsx';
 import NotificationsPage from './pages/NotificationsPage.jsx';
 import TicketPage from './pages/tickets/TicketPage.jsx';
+import QrApprovePage from './pages/QrApprovePage.jsx';
 
 // Страницы администратора загружаются отдельными частями сборки (code splitting)
 const AdminLayout = lazy(() => import('./pages/admin/AdminLayout.jsx'));
@@ -45,6 +46,8 @@ export default function App() {
           <Route path="notifications" element={<NotificationsPage />} />
           {/* QR-билет на весь экран – вне вкладок кабинета */}
           <Route path="tickets/:id" element={<TicketPage />} />
+          {/* подтверждение входа по QR-коду на телефоне */}
+          <Route path="qr-login/:id" element={<QrApprovePage />} />
           <Route path="profile" element={<ProfileLayout />}>
             <Route index element={<MyRegistrations />} />
             <Route path="waitlist" element={<MyWaitlist />} />

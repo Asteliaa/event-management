@@ -11,6 +11,12 @@ export const authApi = {
   forgotPassword: (email) => api.post('/auth/password/forgot', { email }).then(data),
   resetPassword: (body) => api.post('/auth/password/reset', body).then(data),
   me: () => api.get('/auth/me').then(data),
+  // вход по QR-коду (только при Redis на сервере): старт на компьютере, просмотр и решение на телефоне
+  qrStatus: () => api.get('/auth/qr').then(data),
+  qrStart: () => api.post('/auth/qr/start').then(data),
+  qrPeek: (id) => api.get(`/auth/qr/${id}`).then(data),
+  qrApprove: (id) => api.post('/auth/qr/approve', { id }).then(data),
+  qrReject: (id) => api.post('/auth/qr/reject', { id }).then(data),
   updateProfile: (body) => api.patch('/auth/me', body).then(data),
   // ответ – новый токен: прежние токены и соединения других сеансов перестают действовать
   changePassword: (body) => api.put('/auth/me/password', body).then(data),

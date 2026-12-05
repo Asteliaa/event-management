@@ -1,26 +1,22 @@
 const config = require('../config');
 const emailReminders = require('../services/email-reminder.service');
+const { LOCK_KEYS, withAdvisoryLock } = require('./lock');
+const { createPeriodicJob } = require('./periodic');
 
-// Отдельный проход планировщика для писем-напоминаний (после фиксации уведомлений, со своим интервалом).
-// Интервал между попытками одного письма – config.emailReminders.retryMs; без SMTP_HOST проход ничего не делает
-const start = (intervalMs = config.emailReminders.intervalMs) => {
-    let running = false;
-    const tick = async () => {
-        if (running) return;          // предыдущий проход еще не завершен
-        running = true;
-        try {
-            const { sent, failed } = await emailReminders.runOnce();
-            if ((sent || failed) && !config.isTest) console.log(`Письма-напоминания: отправлено ${sent}, ошибок ${failed}`);
-        } catch (err) {
-            console.error('Ошибка прохода писем-напоминаний:', err.message);
-        } finally {
-            running = false;
-        }
-    };
-    const timer = setInterval(tick, intervalMs);
-    timer.unref();
-    tick();
-    return () => clearInterval(timer);
-};
+// Отдельный проход планировщика для писем-напоминаний (email-outbox: после фиксации уведомлений, со своим интервалом).
+// Интервал между попытками одного письма – config.emailReminders.retryMs; без SMTP_HOST проход ничего не делает.
+// Проход по таймеру выполняется под рекомендательной блокировкой LOCK_KEYS.emailOutbox
+const runLocked = (now) => withAdvisoryLock(LOCK_KEYS.emailOutbox, () => emailReminders.runOnce(now));
 
-module.exports = { start, runOnce: emailReminders.runOnce };
+const job = createPeriodicJob({
+    name: 'письма-напоминания',
+    lockKey: LOCK_KEYS.emailOutbox,
+    run: () => emailReminders.runOnce(),
+    onResult: ({ sent, failed }) => {
+        if ((sent || failed) && !config.isTest) console.log(`Письма-напоминания: отправлено ${sent}, ошибок ${failed}`);
+    }
+});
+
+const start = (intervalMs = config.emailReminders.intervalMs) => job.start(intervalMs);
+
+module.exports = { start, runOnce: emailReminders.runOnce, runLocked, tick: job.tick };

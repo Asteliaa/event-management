@@ -17,7 +17,12 @@ app.set('trust proxy', 1);
 
 // Безопасность: заголовки HTTP (helmet), CORS только для адресов клиента
 app.use(helmet());
-app.use(cors({ origin: config.clientUrl, exposedHeaders: ['Location', 'RateLimit'] }));
+// X-Instance – какой экземпляр backend ответил (видно в инструментах разработчика при балансировке nginx)
+app.use((req, res, next) => {
+    res.set('X-Instance', config.instanceId);
+    next();
+});
+app.use(cors({ origin: config.clientUrl, exposedHeaders: ['Location', 'RateLimit', 'X-Instance'] }));
 app.use(express.json({ limit: '100kb' }));
 if (!config.isTest) app.use(morgan(config.isProd ? 'combined' : 'dev'));
 

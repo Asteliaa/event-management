@@ -1,0 +1,18 @@
+===== Дата: 2026-12-05 20:12 +0100 | ветка: coursework/scale | пункт 5 (Compose: redis, 2 реплики backend, nginx) | проект Compose kursach-check-scale, новые тома kursach-check-scale_*
+Команды: docker compose -p kursach-check-scale --env-file <локальный env> up -d --build; docker compose ... run --rm migrate node scripts/seed.js; node manual-check.js http://localhost:8088
+
+Проверка http://localhost:8088: 2026-12-05T19:11:57.852Z
+ПРОЙДЕНО – REST: nginx чередует экземпляры, X-Instance: 978e629f87f6, 79b16f0eb83b
+ПРОЙДЕНО – /ready: {"status":"ok","db":"up","mongo":"up","redis":"up","instance":"978e629f87f6","uptime":57}
+ПРОЙДЕНО – окно 1 (Анна) – 978e629f87f6, окно 2 (Иван) – 79b16f0eb83b
+ПРОЙДЕНО – «онлайн» у Анны (978e629f87f6): Иван Сидоров, Ольга Ковалёва, Анна Петрова; Иван на 79b16f0eb83b, Ольга на 79b16f0eb83b
+ПРОЙДЕНО – общий чат найден: мероприятие 3
+ПРОЙДЕНО – чат: сообщение Анны (978e629f87f6) получено Иваном (79b16f0eb83b)
+ПРОЙДЕНО – уведомления: event:created (создано на 79b16f0eb83b) получили оба окна
+ПРОЙДЕНО – лимит входа: 429 на попытке 21 (лимит 20), попытки обслужили 79b16f0eb83b, 978e629f87f6
+
+Отказ Redis: docker compose stop redis
+  /ready (оба экземпляра): {"status":"degraded","db":"up","mongo":"up","redis":"down"}; GET /api/v1/events → 200
+  docker compose start redis → через ~5 с /ready: redis up на обоих экземплярах (переподключение без перезапуска)
+Корректное завершение: docker compose stop -t 15 backend
+  backend-1/2: «Получен SIGTERM: корректное завершение (не дольше 10000 мс)» → «Завершение выполнено»

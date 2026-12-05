@@ -77,6 +77,8 @@ function onConnection(io, socket) {
     const { user } = socket.data;
     const personal = rooms.user(user.id);
     log(`Socket подключен: ${socket.id} (${user.email})`);
+    // какой экземпляр backend обслуживает это соединение (для проверки балансировки)
+    socket.emit('server:instance', { instance: config.instanceId });
 
     // Уведомление о подключении получают все, кроме самого пользователя, и только если это его первая вкладка
     // (вкладки ищутся на всех экземплярах). Обработчики событий ниже регистрируются сразу, не дожидаясь проверки

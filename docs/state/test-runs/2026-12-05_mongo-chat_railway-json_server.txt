@@ -1,0 +1,8 @@
+===== Дата: 2026-12-05 23:54 +0100 | ветка: coursework/mongo-chat | база: 4d8235b + изменения пункта «railway.json» | Node v24.20.0
+Команда: npm test (TEST_DATABASE_URL, TEST_MONGO_URI, TEST_REDIS_URL – временные контейнеры Docker)
+
+All files                    |   94.42 |    83.68 |   94.45 |    96.9 |                                
+Test Suites: 29 passed, 29 total
+Tests:       389 passed, 389 total
+Snapshots:   0 total
+Time:        196.588 s

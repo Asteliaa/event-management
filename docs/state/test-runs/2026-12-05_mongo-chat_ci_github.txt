@@ -1,0 +1,9 @@
+===== Прогон GitHub Actions | ветка: coursework/mongo-chat | коммит: 09f59d6 (CI: Redis, gitleaks, npm audit, dependabot)
+Ссылка: https://github.com/Asteliaa/event-management/actions/runs/47577889770
+Результат: success, 2 мин 0 с, запуск 2026-12-05 22:36 UTC
+
+Job                        | Итог    | Выдержка из журнала
+Сервер (Jest)              | success | Test Suites: 25 passed, 25 total; Tests: 370 passed, 370 total (пропущенных нет: TEST_REDIS_URL задан, сервис redis:7)
+Клиент (lint + build)      | success | lint без ошибок, 27 тестов, сборка Vite
+Секреты (gitleaks)         | success | gitleaks v8.30.1: 101 commits scanned, no leaks found
+Зависимости (npm audit)    | success | сервер: found 0 vulnerabilities (уровня high и выше); клиент: found 0 vulnerabilities

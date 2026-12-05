@@ -1,0 +1,21 @@
+===== Дата: 2026-12-05 23:56 +0100 | ветка: coursework/mongo-chat | база: b10b9cf + изменения пункта «Plausible» | Node v24.20.0
+Команды: npm run lint; npm test; VITE_API_URL=/api/v1 npm run build
+
+--- lint
+код выхода lint: 0
+--- test
+ℹ tests 33
+ℹ suites 0
+ℹ pass 33
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 550.3927
+--- build
+✓ built in 369ms
+
+--- ручная проверка: vite build с VITE_PLAUSIBLE_DOMAIN=eventhub-app.up.railway.app, vite preview, встроенный браузер
+в странице один script src=https://plausible.io/js/script.js defer data-domain=eventhub-app.up.railway.app; typeof window.plausible = function;
+history.pushState('/events') – второй просмотр: в консоли дважды «Ignoring Event: localhost» (на localhost Plausible события не отправляет)
+сборка без VITE_PLAUSIBLE_DOMAIN: скрипт не подключается (тест «без VITE_PLAUSIBLE_DOMAIN…»)

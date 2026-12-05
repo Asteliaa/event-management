@@ -19,6 +19,7 @@ import WaitlistPanel from '../components/events/WaitlistPanel.jsx';
 import AnnouncementsPanel from '../components/events/AnnouncementsPanel.jsx';
 import { anchorFromHash } from '../utils/announcements.js';
 import { ConfirmDialog, ErrorState, Field, Modal, Spinner } from '../components/ui/index.jsx';
+import { track } from '../analytics/plausible.js';
 import {
   EVENT_STATUS_LABELS, PHASE_LABELS, TYPE_LABELS, formatEventMoment, formatInBrowserZone, placeOf, sameOffset, timeUntil,
 } from '../utils/format.js';
@@ -46,6 +47,7 @@ function RegistrationPanel({ event, onChange, onReload }) {
       seatsLeft: e.capacity ? e.seatsLeft - 1 : null,
       myReminders: autoReminder ? [...e.myReminders.filter((r) => r.id !== autoReminder.id), autoReminder] : e.myReminders,
     }));
+    track('Register', { eventId: event.id, waitlist: false });
     notify('Вы зарегистрированы! Мы напомним о начале.', 'success');
     // карточка запрашивается заново: участнику открывается ссылка подключения
     onReload();
@@ -293,6 +295,12 @@ export default function EventPage() {
     return () => Object.entries(handlers).forEach(([name, fn]) => socket.off(name, fn));
   }, [socket, id, reload]);
   useDocumentTitle(event?.title || 'Мероприятие');
+  // аналитика: открыта карточка мероприятия (один раз на мероприятие, без данных пользователя)
+  const viewedId = event?.id;
+  const viewedType = event?.type;
+  useEffect(() => {
+    if (viewedId) track('View Event', { eventId: viewedId, type: viewedType });
+  }, [viewedId, viewedType]);
 
   async function toggleFavorite() {
     const next = !event.isFavorite;

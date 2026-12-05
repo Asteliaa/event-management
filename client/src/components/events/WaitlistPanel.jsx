@@ -5,6 +5,7 @@ import { getErrorMessage } from '../../api/client.js';
 import { useNotifications } from '../../context/NotificationContext.jsx';
 import { ConfirmDialog } from '../ui/index.jsx';
 import AnswersModal from './AnswersModal.jsx';
+import { track } from '../../analytics/plausible.js';
 
 // Лист ожидания на странице мероприятия (К2): постановка с согласием на автоматическую запись,
 // место в очереди, правка ответов и выход. Правила (порядок, пауза, сроки) проверяет сервер.
@@ -20,6 +21,7 @@ export default function WaitlistPanel({ event, form, onFormChanged, onReload }) 
 
   async function submitJoin(body) {
     await waitlistApi.join(event.id, body);
+    track('Register', { eventId: event.id, waitlist: true });
     setAnswering(null);
     notify('Вы в листе ожидания. Когда освободится место, мы зарегистрируем вас и пришлем уведомление.', 'success');
     onReload();

@@ -5,6 +5,8 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle.js';
 import { registrationsApi } from '../../api/index.js';
 import { ErrorState, Spinner } from '../../components/ui/index.jsx';
 import { formatEventMoment } from '../../utils/format.js';
+import { track } from '../../analytics/plausible.js';
+import { useEffect } from 'react';
 
 // «Мой билет»: QR-код на весь экран для предъявления на входе.
 // Экран функциональный, без собственного оформления (дизайн внедряется отдельно)
@@ -12,6 +14,11 @@ export default function TicketPage() {
   const { id } = useParams();
   const { data, loading, error, reload } = useFetch(() => registrationsApi.ticket(id), [id]);
   useDocumentTitle('Мой билет');
+  // аналитика: открыт QR-билет (только id мероприятия)
+  const ticketEventId = data?.event?.id;
+  useEffect(() => {
+    if (ticketEventId) track('Open Ticket', { eventId: ticketEventId });
+  }, [ticketEventId]);
 
   if (loading && !data) return <Spinner />;
   if (error) return <div className="container page"><ErrorState message={error} onRetry={reload} /></div>;

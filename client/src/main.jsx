@@ -6,7 +6,11 @@ import { AuthProvider } from './context/AuthContext.jsx';
 import { SocketProvider } from './context/SocketContext.jsx';
 import { NotificationProvider } from './context/NotificationContext.jsx';
 import App from './App.jsx';
+import { loadPlausible } from './analytics/plausible.js';
 import './styles/index.css';
+
+// Веб-аналитика: только в production-сборке с VITE_PLAUSIBLE_DOMAIN (src/analytics/plausible.js)
+loadPlausible();
 
 // Порядок провайдеров важен: уведомлениям нужен сокет, сокету – данные входа
 createRoot(document.getElementById('root')).render(

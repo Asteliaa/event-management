@@ -8,6 +8,7 @@ import { useSocket } from '../../context/SocketContext.jsx';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle.js';
 import { ErrorState, Spinner } from '../../components/ui/index.jsx';
 import { formatDateTime } from '../../utils/format.js';
+import { track } from '../../analytics/plausible.js';
 
 // Пауза между распознаваниями кадров и защита от повторной отправки того же кода
 const SCAN_INTERVAL_MS = 250;
@@ -118,7 +119,11 @@ export default function ScannerPage() {
         ? { kind: 'already', name: r.participant.name, at: r.checkedInAt }
         : { kind: 'admitted', name: r.participant.name, arrived: r.arrived, registered: r.registered });
       setSummary((s) => s && ({ ...s, arrived: r.arrived, registered: r.registered }));
-      if (!r.alreadyCheckedIn) load();
+      if (!r.alreadyCheckedIn) {
+        // аналитика: успешный чек-ин (только id мероприятия, без данных участника)
+        track('Check In', { eventId: id });
+        load();
+      }
     } catch (err) {
       setResult({ kind: 'refused', reason: getErrorMessage(err) });
     } finally {

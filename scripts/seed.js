@@ -274,14 +274,43 @@ async function seed() {
         description: 'Демо. Черновик, который организатор еще заполняет.', categoryId: design.id, organizerId: organizer.id
     });
 
+    // Сценарий защиты «чек-ин по QR» (приложение Б): мероприятие идет сегодня в любой день прогона.
+    // Начало – полчаса назад, но не раньше полуночи по Минску (UTC+3), окончание – через 4 часа:
+    // окно отметки («за 2 часа до начала и до окончания») открыто сразу после seed.
+    // Билеты: участник – Профиль → «Мой билет», сканер – организатор → «Мои мероприятия» → значок сканера
+    const minskMidnight = new Date(Math.floor((Date.now() + 3 * 3600e3) / 864e5) * 864e5 - 3 * 3600e3);
+    const todayStart = new Date(Math.max(Date.now() - 30 * 60e3, minskMidnight.getTime()));
+    const today = await Event.create({
+        title: 'День открытых дверей EventHub (сегодня)', type: 'meeting', status: 'published', publishedAt: new Date(),
+        timezone: 'Europe/Minsk', startsAt: todayStart, endsAt: new Date(Date.now() + 4 * 3600e3), capacity: 50,
+        description: 'Демо. Мероприятие идет сегодня: на нем показывается вход по QR-билетам, живой счетчик пришедших и чат.',
+        categoryId: it.id, organizerId: organizer.id, ...Event.locationToColumns({ city: 'Минск', venue: 'Кальварийская ул., 1, холл' }),
+        tags: ['демо', 'чек-ин']
+    });
+    await Registration.bulkCreate([anna, ivan, olga].map((u) => ({ userId: u.id, eventId: today.id })));
+    await today.update({ seatsTaken: 3, formLockedAt: new Date() });
+
     await Favorite.bulkCreate([{ userId: anna.id, eventId: events[3].id }, { userId: anna.id, eventId: events[5].id }]);
 
     // сообщения чата – в MongoDB; ключ мероприятия – id и момент создания строки в PostgreSQL
     const chatEvent = { eventId: String(events[0].id), eventCreatedAt: events[0].createdAt };
     const chatStart = Date.now() - 2 * 60e3;
+    // чат с историей у сегодняшнего мероприятия: участники и организатор
+    const todayChat = { eventId: String(today.id), eventCreatedAt: today.createdAt };
+    const todayLines = [
+        [organizer, 'Добрый день! Регистрация на входе по QR-билетам, откройте «Мой билет» в профиле.'],
+        [anna, 'Спасибо! А парковка у здания есть?'],
+        [organizer, 'Да, во дворе, въезд с Кальварийской.'],
+        [ivan, 'Буду минут через десять, займите место у сцены 🙂'],
+        [olga, 'Слайды после встречи пришлете?'],
+        [organizer, 'Да, выложим объявлением с материалами.']
+    ];
     await ChatMessage.insertMany([
         { ...chatEvent, userId: String(anna.id), author: anna.name, text: 'Кто-нибудь идет на поток про облака?', createdAt: new Date(chatStart) },
-        { ...chatEvent, userId: String(ivan.id), author: ivan.name, text: 'Я! Встретимся у входа в 9:45', createdAt: new Date(chatStart + 60e3) }
+        { ...chatEvent, userId: String(ivan.id), author: ivan.name, text: 'Я! Встретимся у входа в 9:45', createdAt: new Date(chatStart + 60e3) },
+        ...todayLines.map(([u, text], i) => ({
+            ...todayChat, userId: String(u.id), author: u.name, text, createdAt: new Date(chatStart - (todayLines.length - i) * 5 * 60e3)
+        }))
     ]);
 
     console.log(`Готово (демо-данные): пользователей ${await User.count()}, категорий ${await Category.count()}, `
@@ -290,6 +319,8 @@ async function seed() {
         + `сообщений чата (MongoDB) ${await ChatMessage.countDocuments()}`);
     console.log(`Администратор: ${admin.email}; организатор: organizer@${DEMO_DOMAIN}; `
         + `пользователи: anna@, ivan@, olga@${DEMO_DOMAIN} (пароль ${USER_PASSWORD})`);
+    console.log(`Сценарии защиты: чек-ин – «${today.title}» (id ${today.id}), лист ожидания – «${full.title}» (id ${full.id}), `
+        + `чат с историей – «${today.title}» и «${events[0].title}»`);
 }
 
 seed()

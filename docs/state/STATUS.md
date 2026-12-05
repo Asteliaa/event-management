@@ -23,6 +23,28 @@
 | Система регистрации | Т | ✅ (П, 01.12) | регистрация, форма, лист ожидания; сценарии | – | 0 |
 | Система напоминаний | Т | ✅ (П, 01.12): в приложении и письмом (outbox, Mailpit), настройка в профиле | тесты `reminders`, `email-reminders`, [ручной прогон](test-runs/2026-12-01_coursework-mongo-chat_manual.txt): уведомление и письмо пришли, после выключения письма нет | – | 0 |
 
+## CRUD по сущностям (П, 05.12)
+
+Требование М: не менее трех функциональных модулей с операциями создания, чтения, изменения и удаления. Полный CRUD через API и интерфейс есть у семи сущностей; таблица ниже сверена с маршрутами `src/routes/` и тестами `tests/`. Пути – относительно `/api/v1`.
+
+| Сущность | C | R | U | D | Эндпоинты | Экран | Тесты |
+|---|---|---|---|---|---|---|---|
+| Мероприятия | ✅ | ✅ | ✅ | ✅ удаление черновика; опубликованное – отмена | `POST /events`, `GET /events`, `GET /events/:id`, `GET /events/managed`, `PATCH /events/:id`, `DELETE /events/:id`, `POST /events/:id/publish·unpublish·cancel` | каталог, карточка, «Мои мероприятия», форма мероприятия | `events`, `lifecycle`, `scenarios` |
+| Категории | ✅ | ✅ | ✅ | ✅ | `POST /categories`, `GET /categories`, `PATCH /categories/:id`, `DELETE /categories/:id` | админка → «Категории» | `admin` |
+| Регистрации | ✅ | ✅ | ✅ ответы формы, статус организатором | ✅ отмена | `POST /events/:id/registrations`, `GET /events/:id/registrations`, `GET /auth/me/registrations`, `PATCH /registrations/:id`, `PUT /registrations/:id/answers`, `DELETE /registrations/:id` | карточка, профиль, список участников | `registrations`, `seats` |
+| Вопросы формы | ✅ | ✅ | ✅ и порядок | ✅ | `POST /events/:id/questions`, `GET /events/:id/questions`, `PATCH /events/:id/questions/:questionId`, `PUT /events/:id/questions/order`, `DELETE /events/:id/questions/:questionId` | редактор формы в форме мероприятия | `questions` |
+| Лист ожидания | ✅ | ✅ | ✅ ответы формы | ✅ выход | `POST /events/:id/waitlist`, `GET /events/:id/waitlist`, `GET /waitlist/:id`, `GET /auth/me/waitlist`, `PUT /waitlist/:id/answers`, `DELETE /waitlist/:id` | карточка, профиль | `waitlist` |
+| Объявления | ✅ | ✅ | ✅ | ✅ | `POST /events/:id/announcements`, `GET /events/:id/announcements`, `GET /announcements/:id`, `PATCH /announcements/:id`, `DELETE /announcements/:id` | карточка (панель объявлений) | `announcements` |
+| Напоминания | ✅ | ✅ | ✅ | ✅ | `POST /reminders`, `GET /reminders`, `PATCH /reminders/:id`, `DELETE /reminders/:id` | карточка (панель напоминаний), профиль | `reminders`, `email-reminders` |
+| Пользователи | ⏳ только самостоятельная регистрация | ✅ | ✅ | ✅ | `POST /auth/register`, `GET /auth/me`, `GET /admin/users`, `PATCH /auth/me`, `PATCH /admin/users/:id`, `DELETE /auth/me`, `DELETE /admin/users/:id` | регистрация, профиль, админка → «Пользователи» | `auth`, `account`, `admin` |
+| Избранное | ✅ | ✅ | – (связь «пользователь – мероприятие», изменять нечего) | ✅ | `PUT /auth/me/favorites/:id`, `GET /auth/me/favorites`, `DELETE /auth/me/favorites/:id` | карточка, профиль | `account` |
+| Уведомления | – создает система | ✅ | ✅ отметка «прочитано» | ❌ | `GET /notifications`, `GET /notifications/unread-count`, `PATCH /notifications/:id`, `POST /notifications/read-all` | «Уведомления» | `reminders`, `announcements`, `account` |
+| Сообщения чата (MongoDB) | ✅ | ✅ | ❌ | ❌ | Socket.IO: `chat:message`, история при `event:join` | карточка (чат) | `chat-mongo`, `socket` |
+
+**Вывод:** требование «не менее 3 модулей CRUD» выполнено с запасом (семь сущностей с полным CRUD).
+
+**Отсутствующие операции (не добавлялись, по заданию только фиксируются):** создание пользователя администратором; удаление уведомлений; изменение и удаление сообщений чата. Отсутствие изменения у избранного – по смыслу сущности, а не пробел.
+
 ## Что нужно показать в записке: глава 2
 
 | Пункт | Что требуется (С) | Статус кода | Доказательство | Что сделать | Часы |

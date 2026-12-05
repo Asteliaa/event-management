@@ -1,0 +1,1235 @@
+{
+  "capturedAt": "2026-12-05T19:25:38.896Z",
+  "base": "http://localhost:8088 (Docker Compose, 2 экземпляра backend)",
+  "examples": [
+    {
+      "id": "A01",
+      "title": "Регистрация пользователя",
+      "group": "valid",
+      "request": {
+        "method": "POST",
+        "url": "/api/v1/auth/register",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "name": "Мария Новикова",
+          "email": "maria.1796498737713@demo.eventhub.local",
+          "password": "Maria12345"
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "x-instance": "65e951958cfb"
+        },
+        "body": {
+          "user": {
+            "role": "user",
+            "blocked": false,
+            "status": "active",
+            "emailReminders": true,
+            "id": "7",
+            "name": "Мария Новикова",
+            "email": "maria.1796498737713@demo.eventhub.local",
+            "updatedAt": "2026-12-05T19:25:37.863Z",
+            "createdAt": "2026-12-05T19:25:37.863Z"
+          },
+          "token": "<JWT – значение не приводится>"
+        }
+      }
+    },
+    {
+      "id": "A02",
+      "title": "Вход участника",
+      "group": "valid",
+      "request": {
+        "method": "POST",
+        "url": "/api/v1/auth/login",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "email": "anna@demo.eventhub.local",
+          "password": "user12345"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "x-instance": "d9dc22de4673"
+        },
+        "body": {
+          "user": {
+            "id": "3",
+            "name": "Анна Петрова",
+            "email": "anna@demo.eventhub.local",
+            "role": "user",
+            "city": "Минск",
+            "blocked": false,
+            "status": "active",
+            "emailReminders": true,
+            "createdAt": "2026-12-05T19:24:28.865Z",
+            "updatedAt": "2026-12-05T19:24:28.865Z"
+          },
+          "token": "<JWT – значение не приводится>"
+        }
+      }
+    },
+    {
+      "id": "A03",
+      "title": "Профиль текущего пользователя",
+      "group": "valid",
+      "request": {
+        "method": "GET",
+        "url": "/api/v1/auth/me",
+        "headers": {
+          "Authorization": "Bearer <JWT>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "x-instance": "d9dc22de4673"
+        },
+        "body": {
+          "id": "3",
+          "name": "Анна Петрова",
+          "email": "anna@demo.eventhub.local",
+          "role": "user",
+          "city": "Минск",
+          "blocked": false,
+          "status": "active",
+          "emailReminders": true,
+          "createdAt": "2026-12-05T19:24:28.865Z",
+          "updatedAt": "2026-12-05T19:24:28.865Z"
+        }
+      }
+    },
+    {
+      "id": "A04",
+      "title": "Каталог мероприятий (первые 2)",
+      "group": "valid",
+      "request": {
+        "method": "GET",
+        "url": "/api/v1/events?limit=2",
+        "headers": {}
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "x-instance": "65e951958cfb"
+        },
+        "body": {
+          "data": [
+            {
+              "id": "3",
+              "title": "PostgreSQL на практике: схема данных и индексы",
+              "description": "Как проектировать таблицы и связи, где нужны ограничения и транзакции и как ускорить запросы индексами.",
+              "type": "webinar",
+              "status": "published",
+              "timezone": "Europe/Minsk",
+              "registrationOpen": true,
+              "scheduleVersion": 1,
+              "formVersion": 1,
+              "publishedAt": "2026-12-05T19:24:28.881Z",
+              "category": {
+                "id": "1",
+                "name": "IT и разработка",
+                "slug": "it-i-razrabotka",
+                "color": "#6366f1"
+              },
+              "organizer": "2",
+              "startsAt": "2026-12-06T15:00:00.000Z",
+              "endsAt": "2026-12-06T17:00:00.000Z",
+              "coverUrl": "",
+              "capacity": 200,
+              "seatsTaken": 2,
+              "location": {
+                "online": true
+              },
+              "tags": [
+                "postgresql",
+                "sql",
+                "backend"
+              ],
+              "createdAt": "2026-12-05T19:24:28.881Z",
+              "updatedAt": "2026-12-05T19:24:28.897Z",
+              "seatsLeft": 198,
+              "isPast": false,
+              "phase": "upcoming",
+              "registrationAvailable": true,
+              "waitlistOpen": false
+            },
+            {
+              "id": "2",
+              "title": "Вебинар: React 19 и серверные компоненты",
+              "description": "Разбираем новые возможности React 19: Actions, useOptimistic, серверные компоненты. Живое программирование и ответы на вопросы.",
+              "type": "webinar",
+              "status": "published",
+              "timezone": "Europe/Minsk",
+              "registrationOpen": true,
+              "scheduleVersion": 1,
+              "formVersion": 1,
+              "publishedAt": "2026-12-05T19:24:28.881Z",
+              "category": {
+                "id": "1",
+                "name": "IT и разработка",
+                "slug": "it-i-razrabotka",
+                "color": "#6366f1"
+              },
+              "organizer": "1",
+              "startsAt": "2026-12-08T16:00:00.000Z",
+              "endsAt": "2026-12-08T18:00:00.000Z",
+              "coverUrl": "",
+              "capacity": 500,
+              "seatsTaken": 2,
+              "location": {
+                "online": true
+              },
+              "tags": [
+                "react",
+                "frontend",
+                "javascript"
+              ],
+              "createdAt": "2026-12-05T19:24:28.881Z",
+              "updatedAt": "2026-12-05T19:24:28.881Z",
+              "seatsLeft": 498,
+              "isPast": false,
+              "phase": "upcoming",
+              "registrationAvailable": true,
+              "waitlistOpen": false
+            }
+          ],
+          "meta": {
+            "page": 1,
+            "limit": 2,
+            "total": 13,
+            "pages": 7
+          }
+        }
+      }
+    },
+    {
+      "id": "A05",
+      "title": "Карточка мероприятия",
+      "group": "valid",
+      "request": {
+        "method": "GET",
+        "url": "/api/v1/events/16",
+        "headers": {}
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "x-instance": "d9dc22de4673"
+        },
+        "body": {
+          "id": "16",
+          "title": "День открытых дверей EventHub (сегодня)",
+          "description": "Демо. Мероприятие идет сегодня: на нем показывается вход по QR-билетам, живой счетчик пришедших и чат.",
+          "type": "meeting",
+          "status": "published",
+          "timezone": "Europe/Minsk",
+          "registrationOpen": true,
+          "scheduleVersion": 1,
+          "formVersion": 1,
+          "publishedAt": "2026-12-05T19:24:29.149Z",
+          "category": {
+            "id": "1",
+            "name": "IT и разработка",
+            "slug": "it-i-razrabotka",
+            "color": "#6366f1"
+          },
+          "organizer": {
+            "id": "2",
+            "name": "Мария Организатор"
+          },
+          "startsAt": "2026-12-05T18:54:29.149Z",
+          "endsAt": "2026-12-05T23:24:29.149Z",
+          "coverUrl": "",
+          "capacity": 50,
+          "seatsTaken": 3,
+          "location": {
+            "city": "Минск",
+            "venue": "Кальварийская ул., 1, холл",
+            "online": false
+          },
+          "tags": [
+            "демо",
+            "чек-ин"
+          ],
+          "createdAt": "2026-12-05T19:24:29.149Z",
+          "updatedAt": "2026-12-05T19:24:29.167Z",
+          "seatsLeft": 47,
+          "isPast": true,
+          "phase": "live",
+          "registrationAvailable": false,
+          "waitlistOpen": false,
+          "canManage": false
+        }
+      }
+    },
+    {
+      "id": "A06",
+      "title": "Создание мероприятия организатором (черновик)",
+      "group": "valid",
+      "request": {
+        "method": "POST",
+        "url": "/api/v1/events",
+        "headers": {
+          "Authorization": "Bearer <JWT>",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "title": "Митап по тестированию API",
+          "type": "meeting",
+          "timezone": "Europe/Minsk",
+          "description": "Практика контрактного тестирования.",
+          "startsAt": "2026-12-12T15:00:00.000Z",
+          "endsAt": "2026-12-12T17:00:00.000Z",
+          "capacity": 30,
+          "location": {
+            "city": "Минск",
+            "venue": "Коворкинг, зал 2"
+          },
+          "tags": [
+            "тестирование"
+          ]
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "x-instance": "65e951958cfb"
+        },
+        "body": {
+          "id": "17",
+          "title": "Митап по тестированию API",
+          "description": "Практика контрактного тестирования.",
+          "type": "meeting",
+          "status": "draft",
+          "timezone": "Europe/Minsk",
+          "registrationOpen": true,
+          "scheduleVersion": 1,
+          "formVersion": 1,
+          "organizer": {
+            "id": "2",
+            "name": "Мария Организатор"
+          },
+          "startsAt": "2026-12-12T15:00:00.000Z",
+          "endsAt": "2026-12-12T17:00:00.000Z",
+          "coverUrl": "",
+          "capacity": 30,
+          "seatsTaken": 0,
+          "location": {
+            "city": "Минск",
+            "venue": "Коворкинг, зал 2",
+            "online": false
+          },
+          "tags": [
+            "тестирование"
+          ],
+          "createdAt": "2026-12-05T19:25:38.193Z",
+          "updatedAt": "2026-12-05T19:25:38.193Z",
+          "seatsLeft": 30,
+          "isPast": false,
+          "phase": "upcoming",
+          "registrationAvailable": false,
+          "waitlistOpen": false
+        }
+      }
+    },
+    {
+      "id": "A07",
+      "title": "Изменение мероприятия",
+      "group": "valid",
+      "request": {
+        "method": "PATCH",
+        "url": "/api/v1/events/17",
+        "headers": {
+          "Authorization": "Bearer <JWT>",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "capacity": 40
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "x-instance": "d9dc22de4673"
+        },
+        "body": {
+          "id": "17",
+          "title": "Митап по тестированию API",
+          "description": "Практика контрактного тестирования.",
+          "type": "meeting",
+          "status": "draft",
+          "timezone": "Europe/Minsk",
+          "registrationOpen": true,
+          "scheduleVersion": 1,
+          "formVersion": 1,
+          "organizer": {
+            "id": "2",
+            "name": "Мария Организатор"
+          },
+          "startsAt": "2026-12-12T15:00:00.000Z",
+          "endsAt": "2026-12-12T17:00:00.000Z",
+          "coverUrl": "",
+          "capacity": 40,
+          "seatsTaken": 0,
+          "location": {
+            "city": "Минск",
+            "venue": "Коворкинг, зал 2",
+            "online": false
+          },
+          "tags": [
+            "тестирование"
+          ],
+          "createdAt": "2026-12-05T19:25:38.193Z",
+          "updatedAt": "2026-12-05T19:25:38.218Z",
+          "seatsLeft": 40,
+          "isPast": false,
+          "phase": "upcoming",
+          "registrationAvailable": false,
+          "waitlistOpen": false
+        }
+      }
+    },
+    {
+      "id": "A08",
+      "title": "Публикация мероприятия",
+      "group": "valid",
+      "request": {
+        "method": "POST",
+        "url": "/api/v1/events/17/publish",
+        "headers": {
+          "Authorization": "Bearer <JWT>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "x-instance": "65e951958cfb"
+        },
+        "body": {
+          "id": "17",
+          "title": "Митап по тестированию API",
+          "description": "Практика контрактного тестирования.",
+          "type": "meeting",
+          "status": "published",
+          "timezone": "Europe/Minsk",
+          "registrationOpen": true,
+          "scheduleVersion": 1,
+          "formVersion": 1,
+          "publishedAt": "2026-12-05T19:25:38.242Z",
+          "organizer": {
+            "id": "2",
+            "name": "Мария Организатор"
+          },
+          "startsAt": "2026-12-12T15:00:00.000Z",
+          "endsAt": "2026-12-12T17:00:00.000Z",
+          "coverUrl": "",
+          "capacity": 40,
+          "seatsTaken": 0,
+          "location": {
+            "city": "Минск",
+            "venue": "Коворкинг, зал 2",
+            "online": false
+          },
+          "tags": [
+            "тестирование"
+          ],
+          "createdAt": "2026-12-05T19:25:38.193Z",
+          "updatedAt": "2026-12-05T19:25:38.242Z",
+          "seatsLeft": 40,
+          "isPast": false,
+          "phase": "upcoming",
+          "registrationAvailable": true,
+          "waitlistOpen": false
+        }
+      }
+    },
+    {
+      "id": "A09",
+      "title": "Регистрация участника на мероприятие",
+      "group": "valid",
+      "request": {
+        "method": "POST",
+        "url": "/api/v1/events/17/registrations",
+        "headers": {
+          "Authorization": "Bearer <JWT>",
+          "Content-Type": "application/json"
+        },
+        "body": {}
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "x-instance": "d9dc22de4673"
+        },
+        "body": {
+          "id": "21",
+          "event": "17",
+          "user": "7",
+          "status": "registered",
+          "comment": "",
+          "attended": false,
+          "createdAt": "2026-12-05T19:25:38.278Z",
+          "updatedAt": "2026-12-05T19:25:38.278Z",
+          "answers": [],
+          "autoReminder": {
+            "id": "16",
+            "user": "7",
+            "registration": "21",
+            "event": "17",
+            "offsetMinutes": 1440,
+            "remindAt": "2026-12-11T15:00:00.000Z",
+            "kind": "auto",
+            "status": "pending",
+            "scheduleVersion": 1,
+            "createdAt": "2026-12-05T19:25:38.287Z",
+            "updatedAt": "2026-12-05T19:25:38.287Z"
+          }
+        }
+      }
+    },
+    {
+      "id": "A10",
+      "title": "Напоминание за 60 минут",
+      "group": "valid",
+      "request": {
+        "method": "POST",
+        "url": "/api/v1/reminders",
+        "headers": {
+          "Authorization": "Bearer <JWT>",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "event": "17",
+          "offsetMinutes": 60
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "x-instance": "65e951958cfb"
+        },
+        "body": {
+          "id": "17",
+          "user": "7",
+          "registration": "21",
+          "event": {
+            "id": "17",
+            "title": "Митап по тестированию API",
+            "type": "meeting",
+            "status": "published",
+            "timezone": "Europe/Minsk",
+            "startsAt": "2026-12-12T15:00:00.000Z",
+            "endsAt": "2026-12-12T17:00:00.000Z",
+            "coverUrl": "",
+            "location": {
+              "city": "Минск",
+              "venue": "Коворкинг, зал 2",
+              "online": false
+            },
+            "isPast": false,
+            "phase": "upcoming"
+          },
+          "offsetMinutes": 60,
+          "remindAt": "2026-12-12T14:00:00.000Z",
+          "kind": "custom",
+          "status": "pending",
+          "scheduleVersion": 1,
+          "createdAt": "2026-12-05T19:25:38.323Z",
+          "updatedAt": "2026-12-05T19:25:38.323Z"
+        }
+      }
+    },
+    {
+      "id": "A11",
+      "title": "Лист ожидания заполненного мероприятия",
+      "group": "valid",
+      "request": {
+        "method": "POST",
+        "url": "/api/v1/events/14/waitlist",
+        "headers": {
+          "Authorization": "Bearer <JWT>",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "autoPromote": true
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "x-instance": "d9dc22de4673"
+        },
+        "body": {
+          "id": "2",
+          "event": "14",
+          "user": "7",
+          "status": "waiting",
+          "consentAt": "2026-12-05T19:25:38.356Z",
+          "joinedAt": "2026-12-05T19:25:38.356Z",
+          "answers": [],
+          "ahead": 1
+        }
+      }
+    },
+    {
+      "id": "A12",
+      "title": "Билет участника (QR)",
+      "group": "valid",
+      "request": {
+        "method": "GET",
+        "url": "/api/v1/registrations/18/ticket",
+        "headers": {
+          "Authorization": "Bearer <JWT>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "x-instance": "d9dc22de4673"
+        },
+        "body": {
+          "registration": "18",
+          "event": {
+            "id": "16",
+            "title": "День открытых дверей EventHub (сегодня)",
+            "startsAt": "2026-12-05T18:54:29.149Z",
+            "endsAt": "2026-12-05T23:24:29.149Z",
+            "timezone": "Europe/Minsk"
+          },
+          "token": "<токен билета EH1.… – значение не приводится>",
+          "qr": "<svg xmlns=\"http://www.w3.org/2000/svg\" …(SVG сокращен, 2816 символов)",
+          "expiresAt": "2026-12-05T23:24:29.149Z",
+          "attended": false,
+          "checkedInAt": null
+        }
+      }
+    },
+    {
+      "id": "A13",
+      "title": "Чек-ин по билету (сканер организатора)",
+      "group": "valid",
+      "request": {
+        "method": "POST",
+        "url": "/api/v1/events/16/check-in",
+        "headers": {
+          "Authorization": "Bearer <JWT>",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "token": "<токен билета EH1.… – значение не приводится>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "x-instance": "65e951958cfb"
+        },
+        "body": {
+          "status": "checkedIn",
+          "alreadyCheckedIn": false,
+          "checkedInAt": "2026-12-05T19:25:38.449Z",
+          "registration": "18",
+          "participant": {
+            "id": "3",
+            "name": "Анна Петрова"
+          },
+          "arrived": 1,
+          "registered": 3
+        }
+      }
+    },
+    {
+      "id": "A14",
+      "title": "Повторный чек-ин того же билета (идемпотентность)",
+      "group": "valid",
+      "request": {
+        "method": "POST",
+        "url": "/api/v1/events/16/check-in",
+        "headers": {
+          "Authorization": "Bearer <JWT>",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "token": "<токен билета EH1.… – значение не приводится>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "x-instance": "d9dc22de4673"
+        },
+        "body": {
+          "status": "alreadyCheckedIn",
+          "alreadyCheckedIn": true,
+          "checkedInAt": "2026-12-05T19:25:38.449Z",
+          "registration": "18",
+          "participant": {
+            "id": "3",
+            "name": "Анна Петрова"
+          },
+          "arrived": 1,
+          "registered": 3
+        }
+      }
+    },
+    {
+      "id": "A15",
+      "title": "Сводка чек-ина",
+      "group": "valid",
+      "request": {
+        "method": "GET",
+        "url": "/api/v1/events/16/check-in",
+        "headers": {
+          "Authorization": "Bearer <JWT>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "x-instance": "65e951958cfb"
+        },
+        "body": {
+          "event": {
+            "id": "16",
+            "title": "День открытых дверей EventHub (сегодня)",
+            "startsAt": "2026-12-05T18:54:29.149Z",
+            "endsAt": "2026-12-05T23:24:29.149Z",
+            "status": "published"
+          },
+          "window": {
+            "opensAt": "2026-12-05T16:54:29.149Z",
+            "closesAt": "2026-12-05T23:24:29.149Z"
+          },
+          "arrived": 1,
+          "registered": 3,
+          "list": [
+            {
+              "registration": "18",
+              "participant": {
+                "id": "3",
+                "name": "Анна Петрова"
+              },
+              "checkedInAt": "2026-12-05T19:25:38.449Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "A16",
+      "title": "Файл календаря .ics",
+      "group": "valid",
+      "request": {
+        "method": "GET",
+        "url": "/api/v1/events/16/calendar.ics",
+        "headers": {}
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "text/calendar; charset=utf-8",
+          "x-instance": "d9dc22de4673",
+          "content-disposition": "attachment; filename=\"event-16.ics\""
+        },
+        "body": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//EventHub//Курсовая работа//RU\r\nCALSCALE:GREGORIAN\r\nMETHOD:PUBLISH\r\nBEGIN:VEVENT\r\nUID:event-16@eventhub\r\nDTSTAMP:20261205T192538Z\r\nDTSTART:20261205T185429Z\r\nDTEND:20261205T232429Z\r\nSUMMARY:День открытых дверей EventHub (сегодня)\r\nDESCRIPTION:Демо. Мероприятие идет сегодня: на \r\n нем показывается вход по QR-билетам\\, живо\r\n й счетчик пришедших и чат.\\n\\nКарточка мер\r\n оприятия: http://localhost:8088/events/16\r\nURL:http://localhost:8088/events/16\r\nLOCATION:Минск\\, Кальварийская ул.\\, 1\\, холл\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nTRIGGER:-P1D\r\nDESCRIPTION:Завтра: День открытых дверей EventHub (\r\n сегодня)\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+      }
+    },
+    {
+      "id": "A17",
+      "title": "Отмена регистрации",
+      "group": "valid",
+      "request": {
+        "method": "DELETE",
+        "url": "/api/v1/registrations/21",
+        "headers": {
+          "Authorization": "Bearer <JWT>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "x-instance": "65e951958cfb"
+        },
+        "body": {
+          "id": "21",
+          "event": {
+            "id": "17",
+            "title": "Митап по тестированию API",
+            "type": "meeting",
+            "status": "published",
+            "timezone": "Europe/Minsk",
+            "organizer": "2",
+            "startsAt": "2026-12-12T15:00:00.000Z",
+            "endsAt": "2026-12-12T17:00:00.000Z",
+            "coverUrl": "",
+            "capacity": 40,
+            "seatsTaken": 0,
+            "location": {
+              "city": "Минск",
+              "venue": "Коворкинг, зал 2",
+              "online": false
+            },
+            "seatsLeft": 40,
+            "isPast": false,
+            "phase": "upcoming"
+          },
+          "user": "7",
+          "status": "cancelled",
+          "comment": "",
+          "cancelledAt": "2026-12-05T19:25:38.551Z",
+          "cancelledBy": "user",
+          "attended": false,
+          "createdAt": "2026-12-05T19:25:38.278Z",
+          "updatedAt": "2026-12-05T19:25:38.551Z"
+        }
+      }
+    },
+    {
+      "id": "A18",
+      "title": "Готовность экземпляра",
+      "group": "valid",
+      "request": {
+        "method": "GET",
+        "url": "/api/v1/ready",
+        "headers": {}
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "x-instance": "d9dc22de4673"
+        },
+        "body": {
+          "status": "ok",
+          "db": "up",
+          "mongo": "up",
+          "redis": "up",
+          "instance": "d9dc22de4673",
+          "uptime": 79
+        }
+      }
+    },
+    {
+      "id": "B01",
+      "title": "Пустые поля при регистрации",
+      "group": "invalid",
+      "request": {
+        "method": "POST",
+        "url": "/api/v1/auth/register",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "name": "",
+          "email": "",
+          "password": ""
+        }
+      },
+      "response": {
+        "status": 422,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "x-instance": "65e951958cfb"
+        },
+        "body": {
+          "error": {
+            "status": 422,
+            "code": "VALIDATION_ERROR",
+            "message": "Ошибка валидации данных",
+            "details": [
+              {
+                "field": "body.name",
+                "message": "Имя не короче 2 символов"
+              },
+              {
+                "field": "body.email",
+                "message": "Некорректный email"
+              },
+              {
+                "field": "body.password",
+                "message": "Пароль не короче 8 символов"
+              },
+              "…ещё 2"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "B02",
+      "title": "Слишком длинная строка (название 151 символ)",
+      "group": "invalid",
+      "request": {
+        "method": "POST",
+        "url": "/api/v1/events",
+        "headers": {
+          "Authorization": "Bearer <JWT>",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "title": "ТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТТ",
+          "type": "meeting",
+          "timezone": "Europe/Minsk"
+        }
+      },
+      "response": {
+        "status": 422,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "x-instance": "d9dc22de4673"
+        },
+        "body": {
+          "error": {
+            "status": 422,
+            "code": "VALIDATION_ERROR",
+            "message": "Ошибка валидации данных",
+            "details": [
+              {
+                "field": "body.title",
+                "message": "String must contain at most 150 character(s)"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "B03",
+      "title": "Слишком длинное имя пользователя",
+      "group": "invalid",
+      "request": {
+        "method": "POST",
+        "url": "/api/v1/auth/register",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "name": "ИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИ",
+          "email": "long.1796498737713@demo.eventhub.local",
+          "password": "Maria12345"
+        }
+      },
+      "response": {
+        "status": 422,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "x-instance": "65e951958cfb"
+        },
+        "body": {
+          "error": {
+            "status": 422,
+            "code": "VALIDATION_ERROR",
+            "message": "Ошибка валидации данных",
+            "details": [
+              {
+                "field": "body.name",
+                "message": "String must contain at most 80 character(s)"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "B04",
+      "title": "Некорректный email",
+      "group": "invalid",
+      "request": {
+        "method": "POST",
+        "url": "/api/v1/auth/register",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "name": "Мария",
+          "email": "maria-at-example",
+          "password": "Maria12345"
+        }
+      },
+      "response": {
+        "status": 422,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "x-instance": "d9dc22de4673"
+        },
+        "body": {
+          "error": {
+            "status": 422,
+            "code": "VALIDATION_ERROR",
+            "message": "Ошибка валидации данных",
+            "details": [
+              {
+                "field": "body.email",
+                "message": "Некорректный email"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "B05",
+      "title": "Просроченный JWT",
+      "group": "invalid",
+      "note": "Токен подписан верным секретом, срок истек час назад",
+      "request": {
+        "method": "GET",
+        "url": "/api/v1/auth/me",
+        "headers": {
+          "Authorization": "Bearer <JWT>"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "x-instance": "65e951958cfb"
+        },
+        "body": {
+          "error": {
+            "status": 401,
+            "code": "UNAUTHORIZED",
+            "message": "Недействительный или просроченный токен"
+          }
+        }
+      }
+    },
+    {
+      "id": "B06",
+      "title": "Запрос без токена",
+      "group": "invalid",
+      "request": {
+        "method": "POST",
+        "url": "/api/v1/events",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "title": "Без входа",
+          "type": "meeting",
+          "timezone": "Europe/Minsk"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "x-instance": "d9dc22de4673"
+        },
+        "body": {
+          "error": {
+            "status": 401,
+            "code": "UNAUTHORIZED",
+            "message": "Требуется авторизация: заголовок Authorization: Bearer <token>"
+          }
+        }
+      }
+    },
+    {
+      "id": "B07",
+      "title": "Неверный пароль",
+      "group": "invalid",
+      "request": {
+        "method": "POST",
+        "url": "/api/v1/auth/login",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "email": "anna@demo.eventhub.local",
+          "password": "wrong-pass"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "x-instance": "65e951958cfb"
+        },
+        "body": {
+          "error": {
+            "status": 401,
+            "code": "UNAUTHORIZED",
+            "message": "Неверный email или пароль"
+          }
+        }
+      }
+    },
+    {
+      "id": "B08",
+      "title": "Окончание раньше начала",
+      "group": "invalid",
+      "request": {
+        "method": "POST",
+        "url": "/api/v1/events",
+        "headers": {
+          "Authorization": "Bearer <JWT>",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "title": "Неверные даты",
+          "type": "meeting",
+          "timezone": "Europe/Minsk",
+          "startsAt": "2026-12-12T15:00:00.000Z",
+          "endsAt": "2026-12-12T14:00:00.000Z"
+        }
+      },
+      "response": {
+        "status": 422,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "x-instance": "d9dc22de4673"
+        },
+        "body": {
+          "error": {
+            "status": 422,
+            "code": "VALIDATION_ERROR",
+            "message": "Ошибка валидации данных",
+            "details": [
+              {
+                "field": "body.endsAt",
+                "message": "Окончание должно быть позже начала"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "B09",
+      "title": "Поддельный билет",
+      "group": "invalid",
+      "request": {
+        "method": "POST",
+        "url": "/api/v1/events/16/check-in",
+        "headers": {
+          "Authorization": "Bearer <JWT>",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "token": "EH1.abc.def…(токен билета сокращен)"
+        }
+      },
+      "response": {
+        "status": 422,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "x-instance": "65e951958cfb"
+        },
+        "body": {
+          "error": {
+            "status": 422,
+            "code": "TICKET_INVALID",
+            "message": "Билет недействителен: подпись не совпадает"
+          }
+        }
+      }
+    },
+    {
+      "id": "B10",
+      "title": "Чек-ин от участника (нет прав)",
+      "group": "invalid",
+      "request": {
+        "method": "POST",
+        "url": "/api/v1/events/16/check-in",
+        "headers": {
+          "Authorization": "Bearer <JWT>",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "token": "<токен билета EH1.… – значение не приводится>"
+        }
+      },
+      "response": {
+        "status": 403,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "x-instance": "d9dc22de4673"
+        },
+        "body": {
+          "error": {
+            "status": 403,
+            "code": "FORBIDDEN",
+            "message": "Отмечать приход может только организатор мероприятия или администратор"
+          }
+        }
+      }
+    },
+    {
+      "id": "B11",
+      "title": "Регистрация на заполненное мероприятие",
+      "group": "invalid",
+      "request": {
+        "method": "POST",
+        "url": "/api/v1/events/14/registrations",
+        "headers": {
+          "Authorization": "Bearer <JWT>",
+          "Content-Type": "application/json"
+        },
+        "body": {}
+      },
+      "response": {
+        "status": 409,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "x-instance": "65e951958cfb"
+        },
+        "body": {
+          "error": {
+            "status": 409,
+            "code": "ALREADY_WAITING",
+            "message": "Вы в листе ожидания: место будет занято автоматически, когда освободится"
+          }
+        }
+      }
+    },
+    {
+      "id": "B12",
+      "title": "Несуществующее мероприятие",
+      "group": "invalid",
+      "request": {
+        "method": "GET",
+        "url": "/api/v1/events/999999",
+        "headers": {}
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "x-instance": "d9dc22de4673"
+        },
+        "body": {
+          "error": {
+            "status": 404,
+            "code": "NOT_FOUND",
+            "message": "Мероприятие не найдено"
+          }
+        }
+      }
+    }
+  ]
+}

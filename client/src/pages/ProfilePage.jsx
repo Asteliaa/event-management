@@ -133,6 +133,9 @@ export function MyRegistrations() {
               <small className="muted">{r.status === 'cancelled' && r.cancelledAt ? `отменена ${formatShort(r.cancelledAt)}${r.cancelReason ? `: ${r.cancelReason}` : ''}` : timeUntil(r.event.startsAt)}</small>
             </div>
           </Link>
+          {r.status !== 'cancelled' && r.event.status === 'published' && r.event.phase !== 'finished' && (
+            <p><Link to={`/tickets/${r.id}`} className="btn btn--soft btn--sm">Мой билет</Link></p>
+          )}
           <MyAnswers registration={r} onSaved={reload} />
           </div>
         ))}

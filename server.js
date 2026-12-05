@@ -15,6 +15,8 @@ const { createShutdown } = require('./src/shutdown');
 
 const start = async () => {
     if (!config.jwt.secret) throw new Error('Не задана переменная окружения JWT_SECRET');
+    // секрет подписи QR-билетов отдельный: его смена отзывает все выданные билеты, но не сеансы входа
+    if (!config.ticket.secret) throw new Error('Не задана переменная окружения TICKET_SECRET');
     await connectDB();
     // Сервер не стартует на схеме, которая отстает от кода: миграции применяются явно (npm run db:migrate)
     const pending = await migrator.pending();

@@ -56,6 +56,14 @@ const config = {
         expiresIn: process.env.JWT_EXPIRES_IN || '7d'
     },
     bcryptRounds: 10,
+    // QR-билеты: секрет подписи HMAC-SHA256 (отдельный от JWT_SECRET) и окно чек-ина
+    ticket: {
+        get secret() {
+            return process.env.TICKET_SECRET;
+        },
+        // отметка прихода открывается за checkInBeforeMinutes до начала и закрывается с окончанием мероприятия
+        checkInBeforeMinutes: 120
+    },
     // Письма-напоминания (docs/email-reminders.md): отдельный проход планировщика с простым интервалом между попытками
     emailReminders: {
         intervalMs: Number(process.env.EMAIL_REMINDERS_INTERVAL_MS) || 30_000,

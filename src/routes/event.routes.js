@@ -3,7 +3,8 @@ const h = require('../utils/asyncHandler');
 const validate = require('../middleware/validate');
 const { authenticate, optionalAuth, requireRole } = require('../middleware/auth');
 const schemas = require('../validators/event');
-const { registrationList, managedList } = require('../validators/misc');
+const { registrationList, managedList, checkIn } = require('../validators/misc');
+const tickets = require('../controllers/ticket.controller');
 const { idParam } = require('../validators/common');
 const ctrl = require('../controllers/event.controller');
 const questions = require('../controllers/question.controller');
@@ -46,6 +47,10 @@ router.delete('/:id/questions/:questionId', authenticate, validate({ params: que
 router.post('/:id/registrations', authenticate, validate({ params: idParam, body: schemas.register }), h(ctrl.register));
 router.get('/:id/registrations', authenticate,
     validate({ params: idParam, query: registrationList }), h(ctrl.registrations));
+
+// Чек-ин по QR-билетам: отметка прихода и сводка для экрана сканера – организатор мероприятия или администратор
+router.post('/:id/check-in', noStore, authenticate, validate({ params: idParam, body: checkIn }), h(tickets.checkIn));
+router.get('/:id/check-in', noStore, authenticate, validate({ params: idParam }), h(tickets.summary));
 
 // Лист ожидания (К2): постановка – вошедшему пользователю на заполненное мероприятие,
 // очередь целиком – владельцу и администратору

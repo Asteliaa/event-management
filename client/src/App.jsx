@@ -10,6 +10,7 @@ import { ForgotPasswordPage, ResetPasswordPage } from './pages/PasswordRecoveryP
 import ProfileLayout, { MyFavorites, MyRegistrations, MyReminders, MyWaitlist, ProfileSettings } from './pages/ProfilePage.jsx';
 import { AboutPage, NotFoundPage } from './pages/MiscPages.jsx';
 import NotificationsPage from './pages/NotificationsPage.jsx';
+import TicketPage from './pages/tickets/TicketPage.jsx';
 
 // Страницы администратора загружаются отдельными частями сборки (code splitting)
 const AdminLayout = lazy(() => import('./pages/admin/AdminLayout.jsx'));
@@ -19,6 +20,8 @@ const EventFormPage = lazy(() => import('./pages/admin/EventFormPage.jsx'));
 const AdminCategories = lazy(() => import('./pages/admin/AdminCategories.jsx'));
 const AdminUsers = lazy(() => import('./pages/admin/AdminUsers.jsx'));
 const OrganizerEvents = lazy(() => import('./pages/organizer/OrganizerEvents.jsx'));
+// сканер билетов загружается отдельно: в него входит библиотека распознавания QR (jsQR)
+const ScannerPage = lazy(() => import('./pages/organizer/ScannerPage.jsx'));
 
 // Карта маршрутов приложения: публичные, только для гостей, для вошедших и для администраторов
 export default function App() {
@@ -40,6 +43,8 @@ export default function App() {
 
         <Route element={<ProtectedRoute />}>
           <Route path="notifications" element={<NotificationsPage />} />
+          {/* QR-билет на весь экран – вне вкладок кабинета */}
+          <Route path="tickets/:id" element={<TicketPage />} />
           <Route path="profile" element={<ProfileLayout />}>
             <Route index element={<MyRegistrations />} />
             <Route path="waitlist" element={<MyWaitlist />} />
@@ -54,6 +59,7 @@ export default function App() {
           <Route path="organizer" element={<OrganizerEvents />} />
           <Route path="organizer/events/new" element={<EventFormPage />} />
           <Route path="organizer/events/:id/edit" element={<EventFormPage />} />
+          <Route path="organizer/events/:id/scanner" element={<ScannerPage />} />
         </Route>
 
         <Route element={<ProtectedRoute adminOnly />}>

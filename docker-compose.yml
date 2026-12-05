@@ -94,6 +94,8 @@ services:
       # сообщения чата; без MongoDB сервер работает, а чат показывает «временно недоступен»
       MONGO_URI: mongodb://${MONGO_USER:-eventhub}:${MONGO_PASSWORD:?задайте MONGO_PASSWORD в .env}@mongo:27017/${MONGO_DB:-eventhub_chat}?authSource=admin
       JWT_SECRET: ${JWT_SECRET:?задайте JWT_SECRET в .env}
+      # секрет подписи QR-билетов (HMAC-SHA256), отдельный от JWT_SECRET
+      TICKET_SECRET: ${TICKET_SECRET:?задайте TICKET_SECRET в .env}
       # общий Redis: Socket.IO между экземплярами и общие лимиты запросов
       REDIS_URL: redis://redis:6379
       SHUTDOWN_TIMEOUT_MS: 10000

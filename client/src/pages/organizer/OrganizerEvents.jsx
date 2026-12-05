@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { BarChart3, Eye, Pencil, Plus, Users } from 'lucide-react';
+import { BarChart3, Eye, Pencil, Plus, ScanLine, Users } from 'lucide-react';
 import { useFetch } from '../../hooks/useFetch.js';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle.js';
 import { eventsApi } from '../../api/index.js';
@@ -68,6 +68,9 @@ export default function OrganizerEvents() {
                     <button type="button" className="icon-btn icon-btn--sm" title="Участники" onClick={() => setParticipants(e)}><Users size={16} /></button>
                     <button type="button" className="icon-btn icon-btn--sm" title="Статистика" onClick={() => setStats(e)}><BarChart3 size={16} /></button>
                     <Link to={`/organizer/events/${e.id}/edit`} className="icon-btn icon-btn--sm" title="Редактировать"><Pencil size={16} /></Link>
+                    {e.status === 'published' && (
+                      <Link to={`/organizer/events/${e.id}/scanner`} className="icon-btn icon-btn--sm" title="Сканер билетов"><ScanLine size={16} /></Link>
+                    )}
                   </td>
                 </tr>
               ))}

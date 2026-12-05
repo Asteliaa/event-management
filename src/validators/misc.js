@@ -72,7 +72,12 @@ const myRegistrations = z.object({
     status: z.enum(['active', 'cancelled', 'all']).default('active')
 });
 
-module.exports = {
+// Чек-ин: токен билета из QR-кода или введенный вручную
+const checkIn = z.object({
+    token: z.string({ required_error: 'Укажите код билета' }).trim().min(1, 'Укажите код билета').max(512, 'Код билета слишком длинный')
+});
+
+module.exports = { checkIn,
     registrationCancel,
     category, registrationUpdate, reminderCreate, reminderUpdate, reminderList,
     userList, userUpdate, registrationList, managedList, myRegistrations, notificationList, notificationUpdate

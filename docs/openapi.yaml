@@ -1018,6 +1018,73 @@ paths:
         '403': { $ref: '#/components/responses/Error' }
         '409': { description: 'REGISTRATION_CANCELLED, EVENT_CANCELLED, EVENT_STARTED, FORM_CHANGED' }
         '422': { description: Ошибки по вопросам }
+  /registrations/{id}/ticket:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    get:
+      tags: [Registrations]
+      summary: Свой QR-билет (владелец активной регистрации)
+      description: >-
+        Токен – EH1.<данные>.<подпись HMAC-SHA256 (TICKET_SECRET)>; данные – id регистрации, id мероприятия и срок действия
+        (окончание мероприятия), без персональных данных. qr – тот же токен в виде QR-кода (SVG).
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Билет
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  registration: { type: string }
+                  event: { type: object, properties: { id: { type: string }, title: { type: string }, startsAt: { type: string, format: date-time }, endsAt: { type: string, format: date-time } } }
+                  token: { type: string, example: EH1.eyJyIjoiNSIsImUiOiIzIiwieCI6MTc5NjU4MDAwMH0.Q2l... }
+                  qr: { type: string, description: SVG-разметка QR-кода }
+                  expiresAt: { type: string, format: date-time }
+                  attended: { type: boolean }
+        '401': { description: Не выполнен вход }
+        '404': { description: Регистрация не найдена или чужая }
+        '409': { description: 'Регистрация отменена (REGISTRATION_CANCELLED), мероприятие отменено (EVENT_CANCELLED) или завершено (EVENT_FINISHED)' }
+  /events/{id}/check-in:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post:
+      tags: [Events]
+      summary: Чек-ин по QR-билету (организатор мероприятия или администратор)
+      description: >-
+        Проверки: подпись и срок токена, мероприятие из токена совпадает с {id}, регистрация активна, мероприятие не отменено,
+        окно «за 2 часа до начала и до окончания». Отметка идемпотентна: повтор возвращает alreadyCheckedIn и время первой отметки.
+        После фиксации организаторам мероприятия рассылается событие Socket.IO checkin:new с теми же полями и eventId.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [token], properties: { token: { type: string, maxLength: 512 } } }
+      responses:
+        '200':
+          description: Отметка выполнена (checkedIn) или уже была (alreadyCheckedIn)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, enum: [checkedIn, alreadyCheckedIn] }
+                  alreadyCheckedIn: { type: boolean }
+                  checkedInAt: { type: string, format: date-time }
+                  registration: { type: string }
+                  participant: { type: object, properties: { id: { type: string }, name: { type: string } } }
+                  arrived: { type: integer, description: Пришло }
+                  registered: { type: integer, description: Зарегистрировано (активные регистрации) }
+        '403': { description: Не организатор этого мероприятия и не администратор }
+        '404': { description: Мероприятие не найдено }
+        '409': { description: 'REGISTRATION_CANCELLED, EVENT_CANCELLED, CHECKIN_NOT_OPEN (раньше чем за 2 часа), CHECKIN_CLOSED' }
+        '422': { description: 'TICKET_INVALID (подпись), TICKET_EXPIRED, TICKET_WRONG_EVENT, нет token' }
+    get:
+      tags: [Events]
+      summary: Сводка для экрана сканера – счетчики и список пришедших
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: '{ event, window: { opensAt, closesAt }, arrived, registered, list: [{ registration, participant, checkedInAt }] }' }
+        '403': { description: Нет прав }
   /registrations/{id}:
     parameters: [{ $ref: '#/components/parameters/id' }]
     patch:

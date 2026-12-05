@@ -2,6 +2,7 @@ const bcrypt = require('bcrypt');
 
 process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = 'test-secret';
+process.env.TICKET_SECRET = 'test-ticket-secret';
 // globalSetup выполняется в отдельном контексте, поэтому адрес тестовой базы задается и здесь
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
 process.env.MONGO_URI = process.env.TEST_MONGO_URI;

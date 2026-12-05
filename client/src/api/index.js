@@ -50,9 +50,14 @@ export const eventsApi = {
   waitlist: (id, params) => api.get(`/events/${id}/waitlist`, { params }).then(data),
   participantsCsv: (id) => api.get(`/events/${id}/registrations`, { params: { format: 'csv' }, responseType: 'blob' }).then(data),
   calendarUrl: (id) => `${API_URL}/events/${id}/calendar.ics`,
+  // чек-ин по QR-билету (организатор, администратор) и сводка для экрана сканера
+  checkIn: (id, token) => api.post(`/events/${id}/check-in`, { token }).then(data),
+  checkInSummary: (id) => api.get(`/events/${id}/check-in`).then(data),
 };
 
 export const registrationsApi = {
+  // свой QR-билет: { token, qr (SVG), event, expiresAt, attended }
+  ticket: (id) => api.get(`/registrations/${id}/ticket`).then(data),
   update: (id, body) => api.patch(`/registrations/${id}`, body).then(data),
   // свои ответы на вопросы формы до начала мероприятия: { formVersion, answers }
   updateAnswers: (id, body) => api.put(`/registrations/${id}/answers`, body).then(data),

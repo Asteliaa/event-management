@@ -5,7 +5,10 @@
 //
 // Безопасность: скрипт заполняет только пустые базы. Чтобы пересоздать демо-данные там,
 // где уже есть записи, нужен явный флаг: npm run seed -- --reset (все таблицы PostgreSQL и коллекция
-// chat_messages в MongoDB будут очищены).
+// chat_messages в MongoDB будут очищены). При деплое (scripts/deploy-prepare.js) seed вызывается в режиме ifEmpty:
+// если данные уже есть, он ничего не меняет и завершается без ошибки.
+// Пароль администратора – SEED_ADMIN_PASSWORD. В production (NODE_ENV=production) он обязателен и не может совпадать
+// с демо-паролем из репозитория: на публичном сайте вход администратора с этим паролем не должен работать.
 // Нужны обе базы: DATABASE_URL (PostgreSQL) и MONGO_URI (MongoDB, сообщения чата). Если MongoDB недоступна,
 // скрипт останавливается до изменения PostgreSQL: иначе после --reset (id мероприятий начинаются заново)
 // в MongoDB остались бы сообщения прежних мероприятий.
@@ -25,8 +28,19 @@ const announcementService = require('../src/services/announcement.service');
 
 const DEMO_DOMAIN = 'demo.eventhub.local';
 const ADMIN_EMAIL = process.env.SEED_ADMIN_EMAIL || `admin@${DEMO_DOMAIN}`;
-const ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD || 'admin12345';
+const DEMO_ADMIN_PASSWORD = 'admin12345';
 const USER_PASSWORD = 'user12345';
+
+// Пароль администратора: из SEED_ADMIN_PASSWORD, демо-пароль – только вне production
+const adminPassword = (env = process.env) => {
+    const password = env.SEED_ADMIN_PASSWORD;
+    if (env.NODE_ENV === 'production') {
+        if (!password) throw new Error('В production задайте SEED_ADMIN_PASSWORD: демо-пароль администратора не используется');
+        if (password === DEMO_ADMIN_PASSWORD) throw new Error('SEED_ADMIN_PASSWORD совпадает с демо-паролем из репозитория: задайте другой');
+        if (password.length < 12) throw new Error('SEED_ADMIN_PASSWORD короче 12 символов');
+    }
+    return password || DEMO_ADMIN_PASSWORD;
+};
 const TABLES = ['announcements', 'waitlist_answers', 'waitlist_entries', 'registration_answers', 'registration_questions', 'notifications', 'favorites', 'reminders', 'registrations', 'events', 'categories', 'users'];
 
 // Дата относительно текущей: через days дней в hour:00 по UTC+3.
@@ -39,14 +53,16 @@ const at = (days, hour = 10) => {
 };
 const plusHours = (date, h) => new Date(date.getTime() + h * 3600e3);
 
-async function ensureEmptyOrReset() {
-    const reset = process.argv.includes('--reset');
+// true – базы пусты (или очищены флагом --reset); false – данные есть, а режим ifEmpty: seed пропускается
+async function ensureEmptyOrReset({ ifEmpty = false } = {}) {
+    const reset = !ifEmpty && process.argv.includes('--reset');
     const [{ total }] = await sequelize.query(
         `SELECT (SELECT count(*) FROM users) + (SELECT count(*) FROM events) + (SELECT count(*) FROM categories) AS total`,
         { type: QueryTypes.SELECT }
     );
     const messages = await ChatMessage.estimatedDocumentCount();
     if ((Number(total) > 0 || messages > 0) && !reset) {
+        if (ifEmpty) return false;
         throw new Error('В базах уже есть данные. Демо-данные загружаются только в пустые базы; '
             + 'для полной очистки и перезаполнения запустите: npm run seed -- --reset');
     }
@@ -61,18 +77,25 @@ async function ensureEmptyOrReset() {
             await sequelize.query(`TRUNCATE ${TABLES.join(', ')} RESTART IDENTITY CASCADE`);
         }
     }
+    return true;
 }
 
-async function seed() {
+// ifEmpty: true – режим деплоя (данные есть – ничего не менять). Возвращает { skipped }
+async function seed({ ifEmpty = false } = {}) {
+    // пароль проверяется до подключения к базам: в production без надежного пароля seed не начинается
+    const password = adminPassword();
     console.log(`PostgreSQL: ${describeTarget()}; MongoDB: ${mongo.describeTarget()}`);
     await connect();
     await mongo.connect();
     const pending = await migrator.pending();
     if (pending.length) throw new Error('Сначала примените миграции: npm run db:migrate');
-    await ensureEmptyOrReset();
+    if (!(await ensureEmptyOrReset({ ifEmpty }))) {
+        console.log('Демо-данные не загружаются: в базах уже есть данные');
+        return { skipped: true };
+    }
 
     const hash = (p) => bcrypt.hash(p, config.bcryptRounds);
-    const admin = await User.create({ name: 'Администратор', email: ADMIN_EMAIL, passwordHash: await hash(ADMIN_PASSWORD), role: 'admin', city: 'Минск' });
+    const admin = await User.create({ name: 'Администратор', email: ADMIN_EMAIL, passwordHash: await hash(password), role: 'admin', city: 'Минск' });
     const [organizer, anna, ivan, olga] = await User.bulkCreate([
         { name: 'Мария Организатор', email: `organizer@${DEMO_DOMAIN}`, passwordHash: await hash(USER_PASSWORD), role: 'organizer', city: 'Минск' },
         { name: 'Анна Петрова', email: `anna@${DEMO_DOMAIN}`, passwordHash: await hash(USER_PASSWORD), city: 'Минск' },
@@ -321,11 +344,16 @@ async function seed() {
         + `пользователи: anna@, ivan@, olga@${DEMO_DOMAIN} (пароль ${USER_PASSWORD})`);
     console.log(`Сценарии защиты: чек-ин – «${today.title}» (id ${today.id}), лист ожидания – «${full.title}» (id ${full.id}), `
         + `чат с историей – «${today.title}» и «${events[0].title}»`);
+    return { skipped: false };
 }
 
-seed()
-    .catch((err) => {
-        console.error('Ошибка заполнения:', err.message);
-        process.exitCode = 1;
-    })
-    .finally(() => Promise.allSettled([sequelize.close(), mongo.close()]));
+module.exports = { seed, adminPassword, DEMO_ADMIN_PASSWORD };
+
+if (require.main === module) {
+    seed()
+        .catch((err) => {
+            console.error('Ошибка заполнения:', err.message);
+            process.exitCode = 1;
+        })
+        .finally(() => Promise.allSettled([sequelize.close(), mongo.close()]));
+}

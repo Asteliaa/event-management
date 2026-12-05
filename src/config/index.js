@@ -33,6 +33,17 @@ const config = {
         // сколько ждать ответа сервера MongoDB, прежде чем считать его недоступным
         timeoutMs: Number(process.env.MONGO_TIMEOUT_MS) || 3000
     },
+    // Redis – только для нескольких экземпляров backend: адаптер Socket.IO и общие лимиты запросов.
+    // Без REDIS_URL приложение работает как один экземпляр (события и лимиты – в памяти процесса)
+    redis: {
+        // redis://[:password@]host:6379[/db]
+        get url() {
+            return process.env.REDIS_URL || '';
+        },
+        connectTimeoutMs: Number(process.env.REDIS_CONNECT_TIMEOUT_MS) || 3000,
+        // наибольшая пауза между попытками переподключения
+        retryMaxMs: Number(process.env.REDIS_RETRY_MAX_MS) || 3000
+    },
     chat: {
         // как часто сверять сообщения чата в MongoDB с PostgreSQL (удаленные аккаунты и мероприятия)
         reconcileIntervalMs: Number(process.env.CHAT_RECONCILE_INTERVAL_MS) || 10 * 60_000

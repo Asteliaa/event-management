@@ -1,4 +1,6 @@
 const { Server } = require('socket.io');
+const { createAdapter } = require('@socket.io/redis-adapter');
+const redis = require('../db/redis');
 const chat = require('../services/chat.service');
 const ChatMessage = require('../models/ChatMessage');
 const mongo = require('../db/mongo');
@@ -28,13 +30,26 @@ function uniqueUsers(sockets, exceptSocketId) {
     return [...users.values()];
 }
 
-async function roomMembers(io, room, exceptSocketId) {
-    return uniqueUsers(await io.in(room).fetchSockets(), exceptSocketId);
+// Сокеты комнаты (или все сокеты) со всех экземпляров backend.
+// С адаптером Redis запрос идет ко всем экземплярам; если Redis недоступен или не ответил вовремя,
+// используются только сокеты этого экземпляра: чат и «онлайн» продолжают работать локально
+async function fetchSockets(io, room) {
+    const local = () => (room ? io.local.in(room) : io.local).fetchSockets();
+    if (io.cluster && !io.cluster.isReady()) return local();
+    try {
+        return await (room ? io.in(room) : io).fetchSockets();
+    } catch {
+        return local();
+    }
 }
 
-// Список пользователей онлайн рассылается всем клиентам
+async function roomMembers(io, room, exceptSocketId) {
+    return uniqueUsers(await fetchSockets(io, room), exceptSocketId);
+}
+
+// Список пользователей онлайн рассылается всем клиентам (всех экземпляров)
 async function broadcastOnline(io) {
-    io.emit('users:online', uniqueUsers(await io.fetchSockets()));
+    io.emit('users:online', uniqueUsers(await fetchSockets(io)));
 }
 
 function isRateLimited(socket) {
@@ -63,13 +78,15 @@ function onConnection(io, socket) {
     const personal = rooms.user(user.id);
     log(`Socket подключен: ${socket.id} (${user.email})`);
 
-    // Уведомление о подключении получают все, кроме самого пользователя,
-    // и только если это его первая вкладка
-    const firstTab = !io.sockets.adapter.rooms.has(personal);
-    socket.join(personal);
-    if (user.role === 'admin') socket.join(rooms.admins);
-    if (firstTab) socket.broadcast.emit('user:connected', user);
-    broadcastOnline(io);
+    // Уведомление о подключении получают все, кроме самого пользователя, и только если это его первая вкладка
+    // (вкладки ищутся на всех экземплярах). Обработчики событий ниже регистрируются сразу, не дожидаясь проверки
+    (async () => {
+        const firstTab = (await fetchSockets(io, personal)).length === 0;
+        socket.join(personal);
+        if (user.role === 'admin') socket.join(rooms.admins);
+        if (firstTab) socket.broadcast.emit('user:connected', user);
+        await broadcastOnline(io);
+    })().catch(() => {});
 
     // Вход в комнату мероприятия: права проверяются по PostgreSQL (участник, организатор, администратор);
     // ответ содержит историю чата из MongoDB, список участников и признак «только чтение».
@@ -176,22 +193,31 @@ function onConnection(io, socket) {
         }
     });
 
-    socket.on('disconnect', (reason) => {
+    socket.on('disconnect', async (reason) => {
         log(`Socket отключен: ${socket.id} (${user.email}), причина: ${reason}`);
-        // Пользователь ушел, если у него не осталось открытых вкладок
-        if (!io.sockets.adapter.rooms.has(personal)) {
-            io.emit('user:disconnected', user);
+        try {
+            // Пользователь ушел, если у него не осталось открытых вкладок ни на одном экземпляре
+            if ((await fetchSockets(io, personal)).length === 0) io.emit('user:disconnected', user);
+            await broadcastOnline(io);
+        } catch {
+            // сервер закрывается: рассылать некому
         }
-        broadcastOnline(io);
     });
 }
 
-// Создает сервер Socket.IO поверх HTTP-сервера Express
-function createSocketServer(httpServer) {
+// Создает сервер Socket.IO поверх HTTP-сервера Express.
+// Если задан REDIS_URL (или переданы клиенты options.redis – так тесты запускают два экземпляра в одном процессе),
+// подключается адаптер Redis: события, комнаты и fetchSockets общие для всех экземпляров backend
+function createSocketServer(httpServer, options = {}) {
     const io = new Server(httpServer, {
         cors: { origin: config.clientUrl },
         maxHttpBufferSize: 1e5 // пакет больше 100 КБ разрывает соединение
     });
+    const clients = options.redis || (redis.start() ? redis.clients() : null);
+    if (clients) {
+        io.adapter(createAdapter(redis.safePublisher(clients.pub), clients.sub, { requestsTimeout: 2000 }));
+        io.cluster = { isReady: () => clients.pub.isReady && clients.sub.isReady };
+    }
 
     io.use(socketAuth);
     io.on('connection', (socket) => {
@@ -202,7 +228,8 @@ function createSocketServer(httpServer) {
     notify.setIO(io);
     // смена доступности MongoDB: клиенты показывают или скрывают «чат временно недоступен»
     // и после восстановления заново входят в комнаты, чтобы получить историю
-    const unsubscribe = mongo.onStatus((available) => io.emit('chat:status', { available }));
+    // Состояние MongoDB у каждого экземпляра свое, поэтому событие получают только его клиенты
+    const unsubscribe = mongo.onStatus((available) => io.local.emit('chat:status', { available }));
     const close = io.close.bind(io);
     io.close = (fn) => {
         unsubscribe();

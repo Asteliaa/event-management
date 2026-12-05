@@ -1,9 +1,17 @@
 const rateLimit = require('express-rate-limit');
 const { ipKeyGenerator } = rateLimit;
 const config = require('../config');
+const redis = require('../db/redis');
+const { FallbackStore } = require('./rateLimitStore');
+
+// При заданном REDIS_URL счетчики лимитов общие для всех экземпляров (rate-limit-redis), иначе – в памяти.
+// Соединение с Redis создается здесь же: модуль лимитов загружается раньше, чем стартует сервер
+redis.start();
+const store = (name) => new FallbackStore(`rl:${name}:`);
 
 // Ограничение регистраций с одного IP
 const authLimiter = rateLimit({
+    store: store('auth'),
     windowMs: config.rateLimit.windowMs,
     limit: config.rateLimit.authMax,
     standardHeaders: 'draft-8',
@@ -20,6 +28,7 @@ const authLimiter = rateLimit({
 // Ответ при превышении прежний: 429 TOO_MANY_REQUESTS
 const normalizeEmail = (req) => String(req.body?.email ?? '').trim().toLowerCase();
 const loginLimiter = rateLimit({
+    store: store('login'),
     windowMs: config.rateLimit.authWindowMs,
     limit: config.rateLimit.authMax,
     standardHeaders: 'draft-8',
@@ -39,6 +48,7 @@ const skip = () => config.isTest && !process.env.TEST_RATE_LIMIT;
 
 // Восстановление пароля: запросы и попытки сброса с одного IP за 15 минут
 const resetIpLimiter = rateLimit({
+    store: store('reset-ip'),
     windowMs: config.rateLimit.windowMs,
     limit: config.rateLimit.resetIpMax,
     standardHeaders: 'draft-8',
@@ -50,6 +60,7 @@ const resetIpLimiter = rateLimit({
 // Письма на один адрес за час (ставится после проверки тела: email уже нормализован).
 // Ответ одинаков для существующих и несуществующих адресов
 const resetEmailLimiter = rateLimit({
+    store: store('reset-email'),
     windowMs: 60 * 60 * 1000,
     limit: config.rateLimit.resetEmailMax,
     standardHeaders: 'draft-8',

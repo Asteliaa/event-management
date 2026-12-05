@@ -1,8 +1,9 @@
 const router = require('express').Router();
-const health = require('../controllers/health.controller');
+const { health, ready } = require('../controllers/health.controller');
 
 // Версия 1 REST API: /api/v1/...
 router.get('/health', health);
+router.get('/ready', ready);
 
 router.use('/auth', require('./auth.routes'));
 router.use('/events', require('./event.routes'));

@@ -168,16 +168,16 @@ describe('Недоступность MongoDB', () => {
         // посторонний по-прежнему не входит: проверка прав не зависит от MongoDB
         expect(await join(await connectAs(await createUser()), event)).toMatchObject({ ok: false });
 
-        // REST API и health работают
+        // REST API и проверка готовности работают
         expect((await request(app).get('/api/v1/events')).status).toBe(200);
-        const health = await request(app).get('/api/v1/health');
+        const health = await request(app).get('/api/v1/ready');
         expect(health.status).toBe(200);
-        expect(health.body).toMatchObject({ status: 'degraded', db: 'up', mongo: 'down' });
+        expect(health.body).toMatchObject({ status: 'degraded', db: 'up', mongo: 'down', redis: 'disabled' });
 
         const up = waitFor(i, 'chat:status');
         await mongo.connect();
         expect(await up).toEqual({ available: true });
-        expect((await request(app).get('/api/v1/health')).body).toMatchObject({ status: 'ok', mongo: 'up' });
+        expect((await request(app).get('/api/v1/ready')).body).toMatchObject({ status: 'ok', mongo: 'up' });
         expect((await join(i, event)).history.map((m) => m.text)).toEqual(['До сбоя']);
         expect(await say(a, event, 'После сбоя')).toMatchObject({ ok: true });
         // таблицы messages в PostgreSQL нет: запасного хранилища чата не существует

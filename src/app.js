@@ -27,8 +27,10 @@ app.get('/api/openapi.json', (req, res) => res.json(openapi));
 app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openapi, { customSiteTitle: 'EventHub API' }));
 
 app.use('/api/v1', apiRouter);
-// healthcheck контейнера Docker
-app.get('/health', require('./controllers/health.controller'));
+// проверки состояния: /health – процесс жив (healthcheck Docker), /ready – состояние PostgreSQL, MongoDB и Redis
+const { health, ready } = require('./controllers/health.controller');
+app.get('/health', health);
+app.get('/ready', ready);
 
 app.use(notFound);
 app.use(errorHandler);

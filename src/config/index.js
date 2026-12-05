@@ -8,6 +8,10 @@ const config = {
     isTest: env === 'test',
     isProd: env === 'production',
     port: Number(process.env.PORT) || 3000,
+    // имя экземпляра backend для заголовка X-Instance и /ready (по умолчанию – имя хоста, в Docker это id контейнера)
+    instanceId: process.env.INSTANCE_ID || require('os').hostname(),
+    // сколько ждать корректного завершения по SIGTERM/SIGINT, прежде чем завершить процесс принудительно (мс)
+    shutdownTimeoutMs: Number(process.env.SHUTDOWN_TIMEOUT_MS) || 10_000,
     db: {
         // postgres://user:password@host:5432/database
         get url() {

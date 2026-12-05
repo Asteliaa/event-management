@@ -393,14 +393,32 @@ components:
 paths:
   /health:
     get:
-      summary: Состояние сервера и баз данных
+      summary: Процесс жив (liveness)
       description: >-
-        200 – PostgreSQL отвечает. Состояние MongoDB (сообщения чата) – в поле mongo; на код ответа не влияет,
-        потому что без MongoDB недоступен только чат.
+        Отвечает 200, пока процесс обрабатывает запросы; базы данных не опрашивает.
+        Используется healthcheck контейнера Docker и Render. Доступен также без префикса: GET /health.
       tags: [Admin]
       responses:
         '200':
-          description: Сервер и PostgreSQL работают (status – ok, если доступна и MongoDB, иначе degraded)
+          description: Процесс работает
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, enum: [ok] }
+                  instance: { type: string, description: Имя экземпляра backend (как в заголовке X-Instance) }
+                  uptime: { type: integer, description: Секунды с запуска }
+  /ready:
+    get:
+      summary: Готовность и состояние хранилищ (readiness)
+      description: >-
+        200 – PostgreSQL отвечает. Состояние MongoDB (сообщения чата) и Redis (несколько экземпляров) – в полях mongo и redis,
+        на код ответа не влияет. redis – disabled, если REDIS_URL не задан. Доступен также без префикса: GET /ready.
+      tags: [Admin]
+      responses:
+        '200':
+          description: Основная часть приложения работает (status – ok или degraded)
           content:
             application/json:
               schema:
@@ -409,7 +427,9 @@ paths:
                   status: { type: string, enum: [ok, degraded], example: ok }
                   db: { type: string, enum: [up], description: PostgreSQL }
                   mongo: { type: string, enum: [up, down], description: MongoDB (чат) }
-                  uptime: { type: integer, description: Секунды с запуска }
+                  redis: { type: string, enum: [up, down, disabled], description: Redis }
+                  instance: { type: string }
+                  uptime: { type: integer }
         '503': { description: Нет соединения с PostgreSQL (status – error) }
   /auth/register:
     post:

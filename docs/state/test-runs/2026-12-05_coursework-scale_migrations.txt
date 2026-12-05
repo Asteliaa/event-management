@@ -1,0 +1,12 @@
+Цикл миграций | 2026-12-05 20:41 +0100 | ветка coursework/scale, код 452ffe6 (до перезаписи истории – 6c4c8b1, код тот же) | PostgreSQL 16.16 во временном контейнере
+Новых миграций в coursework/scale нет (git diff 2354369..HEAD -- migrations пуст): проверяется, что схема по-прежнему полностью откатывается и восстанавливается. Таблицы считаются без служебной sequelize_meta
+База: 127.0.0.1:15499/eventhub_mig_test (создана пустой перед прогоном)
+PostgreSQL connected: 127.0.0.1:15499/eventhub_mig_test
+исходно: таблиц 0, столбцов 0, применено 0, ожидают 11
+up: применено 11: 20261111000001-initial-schema.js, 20261112000001-organizer-and-single-seat-registrations.js, 20261112000002-event-states-and-notifications.js, 20261112000003-account-states.js, 20261113000001-attendance-and-cancel-reason.js, 20261113000002-password-reset-tokens.js, 20261114000001-registration-questions.js, 20261115000001-waitlist.js, 20261115000002-announcements.js, 20261201000001-drop-messages-table.js, 20261201000002-email-reminders.js
+после up: таблиц 13, столбцов 156, применено 11, ожидают 0
+down (все): откачено 11
+после down: таблиц 0, столбцов 0, применено 0, ожидают 11
+up (повторно): применено 11
+после повторного up: таблиц 13, столбцов 156, применено 11, ожидают 0
+exit=0

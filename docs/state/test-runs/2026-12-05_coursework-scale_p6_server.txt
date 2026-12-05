@@ -1,0 +1,31 @@
+===== Дата: 2026-12-05 20:28 +0100 | ветка: coursework/scale | коммит: 3e7c9b0 (Пункт 6. QR-билеты и чек-ин: подписанный токен (HMAC-SHA256, TICKET_SECRET) без пе) | Node v24.20.0
+Команда: npm test (TEST_DATABASE_URL, TEST_MONGO_URI, TEST_REDIS_URL – временные контейнеры Docker)
+
+> eventhub@1.0.0 test
+> jest --coverage --runInBand
+
+◇ injected env (0) from .env
+-----------------------------|---------|----------|---------|---------|---------------------------------
+File                         | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s               
+-----------------------------|---------|----------|---------|---------|---------------------------------
+All files                    |    94.2 |    83.02 |   94.52 |   96.51 |                                 
+ src                         |   98.46 |    43.75 |     100 |     100 |                                 
+ src/config                  |   76.47 |     87.5 |   69.23 |   76.47 |                                 
+ src/controllers             |   99.19 |    89.28 |    98.8 |     100 |                                 
+ src/db                      |      80 |     58.1 |   82.97 |   82.66 |                                 
+ src/jobs                    |   83.83 |    51.61 |      75 |   90.24 |                                 
+ src/middleware              |   91.55 |    79.54 |   81.57 |   92.42 |                                 
+ src/models                  |   99.21 |    89.31 |   97.82 |   99.56 |                                 
+ src/routes                  |     100 |      100 |     100 |     100 |                                 
+ src/services                |    94.5 |    85.06 |   97.75 |   97.48 |                                 
+ src/socket                  |   94.08 |    87.25 |   91.66 |   93.75 |                                 
+ src/utils                   |   91.32 |    78.76 |     100 |   96.18 |                                 
+ src/validators              |   99.09 |      100 |   95.23 |   99.05 |                                 
+-----------------------------|---------|----------|---------|---------|---------------------------------
+
+Test Suites: 23 passed, 23 total
+Tests:       358 passed, 358 total
+Snapshots:   0 total
+Time:        245.082 s
+Ran all test suites.
+exit=0

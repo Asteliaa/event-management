@@ -1,0 +1,31 @@
+===== Дата: 2026-12-05 20:16 +0100 | ветка: coursework/scale | коммит: be4c5e4 (Пункт 3. Redis-адаптер Socket.IO включается только при заданном REDIS_URL: соб) | Node v24.20.0
+Команда: npm test (TEST_DATABASE_URL, TEST_MONGO_URI, TEST_REDIS_URL – временные контейнеры Docker)
+
+> eventhub@1.0.0 test
+> jest --coverage --runInBand
+
+◇ injected env (0) from .env
+-----------------------------|---------|----------|---------|---------|---------------------------------
+File                         | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s               
+-----------------------------|---------|----------|---------|---------|---------------------------------
+All files                    |    94.1 |    82.72 |   93.97 |   96.37 |                                 
+ src                         |   98.38 |    43.75 |     100 |     100 |                                 
+ src/config                  |      75 |     87.5 |   66.66 |      75 |                                 
+ src/controllers             |   99.16 |    89.28 |   98.76 |     100 |                                 
+ src/db                      |   74.73 |    48.64 |   70.21 |      78 |                                 
+ src/jobs                    |   85.85 |    54.83 |      75 |   92.68 |                                 
+ src/middleware              |   92.17 |    77.77 |      88 |   92.85 |                                 
+ src/models                  |   99.21 |    89.31 |   97.82 |   99.56 |                                 
+ src/routes                  |     100 |      100 |     100 |     100 |                                 
+ src/services                |   94.65 |    85.35 |    97.7 |   97.44 |                                 
+ src/socket                  |   94.05 |    87.25 |   91.66 |   93.71 |                                 
+ src/utils                   |   92.02 |    77.52 |     100 |   97.11 |                                 
+ src/validators              |   99.08 |      100 |   95.23 |   99.04 |                                 
+-----------------------------|---------|----------|---------|---------|---------------------------------
+
+Test Suites: 21 passed, 21 total
+Tests:       340 passed, 340 total
+Snapshots:   0 total
+Time:        180.95 s, estimated 209 s
+Ran all test suites.
+exit=0

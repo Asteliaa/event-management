@@ -26,6 +26,6 @@ node docs/diagrams/build.js
 - **Варианты использования** – нотация UML 2.5: актеры Гость, Участник, Организатор, Администратор связаны обобщением (каждая следующая роль может то же, что предыдущая); расширения `«extend»` – вход по QR-коду, регистрационная форма, лист ожидания. Соответствие ролям – `src/middleware/auth.js` и маршруты `src/routes/`.
 - **Физическая архитектура** – состав `docker-compose.yml`: nginx (`client/nginx.conf`), два экземпляра backend, разовый сервис миграций, PostgreSQL 16, MongoDB 7, Redis 7. Роли хранилищ и поведение при отказах – [architecture.md](../architecture.md).
 - **ER, ядро** – шесть сущностей предметной области на русском языке для главы 1; нотация Crow's Foot.
-- **ER, полная схема** – все 12 таблиц PostgreSQL после миграций (`migrations/`), со всеми полями, кроме служебных `created_at` / `updated_at`; совпадает с [er.md](../er.md). Коллекция MongoDB `chat_messages` описана в er.md отдельно: внешних ключей на нее нет.
+- **ER, полная схема** – все 13 таблиц PostgreSQL после миграций (`migrations/`), со всеми полями, кроме служебных `created_at` / `updated_at`; совпадает с [er.md](../er.md). Коллекция MongoDB `chat_messages` описана в er.md отдельно: внешних ключей на нее нет.
 - **JWT** – `src/services/auth.service.js` (`signToken`) и `src/middleware/auth.js` (`loadUser`, `requireRole`).
 - **Чек-ин** – `src/services/ticket.service.js`, `src/utils/ticket.js`, рассылка события через адаптер Redis (`src/socket/index.js`).

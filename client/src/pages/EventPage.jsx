@@ -365,7 +365,10 @@ export default function EventPage() {
                 <Heart size={16} fill={event.isFavorite ? 'currentColor' : 'none'} /> {event.isFavorite ? 'В избранном' : 'В избранное'}
               </button>
             )}
-            <a className="btn btn--secondary btn--sm" href={eventsApi.calendarUrl(event.id)}><CalendarPlus size={16} /> В календарь (.ics)</a>
+            {/* файл календаря отдается только для опубликованного мероприятия с датой */}
+            {event.status === 'published' && event.startsAt && (
+              <a className="btn btn--secondary btn--sm" href={eventsApi.calendarUrl(event.id)} download><CalendarPlus size={16} /> Добавить в календарь</a>
+            )}
             <button type="button" className="btn btn--secondary btn--sm" onClick={copyLink}><Link2 size={16} /> Скопировать ссылку</button>
             {canManage && <Link className="btn btn--secondary btn--sm" to={isAdmin ? `/admin/events/${event.id}/edit` : `/organizer/events/${event.id}/edit`}><Pencil size={16} /> Редактировать</Link>}
           </div>

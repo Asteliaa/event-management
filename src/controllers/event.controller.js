@@ -62,10 +62,12 @@ const remove = async (req, res) => {
     res.status(204).send();
 };
 
-// GET /events/:id/calendar.ics – файл для добавления в календарь
+// GET /events/:id/calendar.ics – файл для добавления в календарь, только для опубликованного мероприятия
+// (черновик – 404 всем, включая владельца: в календарь добавляют то, что уже объявлено)
 const calendar = async (req, res) => {
     // ссылка подключения в файл календаря не включается: файл скачивается без авторизации и пересылается
     const event = await eventService.findOrFail(req.params.id, req.user);
+    if (event.status !== 'published') throw ApiError.notFound('Мероприятие не найдено');
     if (!event.startsAt) throw ApiError.conflict('Дата мероприятия еще не назначена', 'EVENT_NO_DATE');
     res.type('text/calendar; charset=utf-8')
         .attachment(`event-${event.id}.ics`)

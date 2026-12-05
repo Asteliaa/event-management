@@ -15,8 +15,17 @@ const app = express();
 // За обратным прокси (nginx, Render) IP клиента берется из X-Forwarded-For – нужно для rate limit
 app.set('trust proxy', 1);
 
-// Безопасность: заголовки HTTP (helmet), CORS только для адресов клиента
-app.use(helmet());
+// Безопасность: заголовки HTTP (helmet), CORS только для адресов клиента.
+// CSP helmet действует на ответы backend (API, документация Swagger). Страницу клиента отдает nginx без CSP;
+// источник аналитики Plausible (docs/analytics.md) разрешен и здесь, чтобы правила не расходились
+app.use(helmet({
+    contentSecurityPolicy: {
+        directives: {
+            scriptSrc: ["'self'", 'https://plausible.io'],
+            connectSrc: ["'self'", 'https://plausible.io']
+        }
+    }
+}));
 // X-Instance – какой экземпляр backend ответил (видно в инструментах разработчика при балансировке nginx)
 app.use((req, res, next) => {
     res.set('X-Instance', config.instanceId);

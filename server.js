@@ -12,6 +12,7 @@ const mongo = require('./src/db/mongo');
 const redis = require('./src/db/redis');
 const chatReconcile = require('./src/jobs/chatReconcile');
 const { createShutdown } = require('./src/shutdown');
+const { listen } = require('./src/listen');
 
 const start = async () => {
     if (!config.jwt.secret) throw new Error('Не задана переменная окружения JWT_SECRET');
@@ -29,9 +30,8 @@ const start = async () => {
     const io = createSocketServer(server);
     // фоновые задачи выполняются под рекомендательными блокировками PostgreSQL (src/jobs/lock.js)
     const stopJobs = [reminderScheduler.start(), emailReminders.start(), chatReconcile.start()];
-    server.listen(config.port, () => {
-        console.log(`Сервер ${config.instanceId}: http://localhost:${config.port}/api/v1, документация: http://localhost:${config.port}/api/docs`);
-    });
+    await listen(server, config.port, config.host);
+    console.log(`Сервер ${config.instanceId}: http://localhost:${config.port}/api/v1, документация: http://localhost:${config.port}/api/docs`);
 
     // Корректное завершение по сигналу (docker stop, Ctrl+C) – src/shutdown.js
     const shutdown = createShutdown({

@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: EventHub API
-  version: 2.5.0
+  version: 2.6.0
   description: |
     REST API веб-приложения для организации конференций, вебинаров и встреч
     с регистрацией участников и напоминаниями (курсовая работа, тема №11).
@@ -18,6 +18,13 @@ info:
     410 ANNOUNCEMENT_DELETED тем, у кого был доступ, и 404 остальным; уведомление `announcement` содержит только id и тип.
     JWT содержит версию токенов (`tv`): после блокировки, деактивации, удаления, смены роли или пароля
     ранее выданные токены отклоняются с кодом 401.
+
+    Несколько экземпляров: каждый ответ содержит заголовок `X-Instance` – имя экземпляра backend.
+    Превышение лимита запросов (вход, регистрация, восстановление пароля) – 429 с заголовками
+    `RateLimit` и `RateLimit-Policy` (IETF draft-8); при заданном `REDIS_URL` счетчики общие для всех экземпляров.
+    QR-билеты: `GET /registrations/{id}/ticket` выдает подписанный токен (HMAC-SHA256, без персональных данных),
+    `POST /events/{id}/check-in` отмечает посещение. Вход по QR-коду (`/auth/qr/*`) работает только с Redis.
+    Примеры фактических запросов и ответов – docs/appendix-b.
 servers:
   - url: /api/v1
 tags:
@@ -799,9 +806,13 @@ paths:
     parameters: [{ $ref: '#/components/parameters/id' }]
     get:
       tags: [Events]
-      summary: Файл iCalendar (без ссылки подключения)
+      summary: Файл iCalendar по RFC 5545 – только опубликованное мероприятие, без ссылки подключения
+      description: >-
+        UID event-<id>@eventhub (повторный импорт обновляет событие), время в UTC, DESCRIPTION со ссылкой на карточку,
+        LOCATION только у офлайн-мероприятий, напоминание VALARM за сутки; строки до 75 байт, окончания CRLF.
       responses:
         '200': { description: Файл .ics, content: { text/calendar: { schema: { type: string } } } }
+        '404': { description: Мероприятие не найдено, черновик или отменено }
         '409': { description: Дата не назначена (EVENT_NO_DATE) }
   /events/{id}/registrations:
     parameters: [{ $ref: '#/components/parameters/id' }]

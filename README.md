@@ -4,15 +4,16 @@
 
 ## Что это
 
-Веб-приложение для проведения мероприятий. Гость смотрит каталог. Участник регистрируется (при нехватке мест встает в лист ожидания), получает напоминания и уведомления, читает объявления и пишет в чат мероприятия. Организатор создает, публикует, переносит и отменяет мероприятия, настраивает форму регистрации, отмечает посещение и выгружает участников в CSV. Администратор управляет пользователями, категориями и всеми мероприятиями.
+Веб-приложение для проведения мероприятий. Гость смотрит каталог. Участник регистрируется (при нехватке мест встает в лист ожидания), получает напоминания и уведомления, читает объявления и пишет в чат мероприятия, получает QR-билет и добавляет мероприятие в свой календарь (файл .ics). Войти на компьютере можно, отсканировав QR-код телефоном, где вход уже выполнен. Организатор создает, публикует, переносит и отменяет мероприятия, настраивает форму регистрации, отмечает посещение сканером QR-билетов с живым счетчиком пришедших и выгружает участников в CSV. Администратор управляет пользователями, категориями и всеми мероприятиями.
 
-Вне объема: QR-билеты, отзывы, оплата. Письма отправляются при восстановлении пароля и как напоминания о мероприятии (отключаются в профиле, см. [docs/email-reminders.md](docs/email-reminders.md)).
+Вне объема: отзывы, оплата. Письма отправляются при восстановлении пароля и как напоминания о мероприятии (отключаются в профиле, см. [docs/email-reminders.md](docs/email-reminders.md)).
 
 ## Стек и схема
 
 - **Клиент:** React 19, React Router 7, Context API + useReducer, axios, Socket.IO client, Vite.
 - **Сервер:** Node.js 22, Express 4, Socket.IO, Zod, JWT, bcrypt, Swagger UI.
-- **Базы:** PostgreSQL 16 (Sequelize 6, миграции Umzug) и MongoDB 7 (Mongoose 9) одновременно.
+- **Базы:** PostgreSQL 16 (Sequelize 6, миграции Umzug) и MongoDB 7 (Mongoose 9) одновременно; Redis 7 (node-redis, `@socket.io/redis-adapter`, `rate-limit-redis`) – для нескольких экземпляров сервера.
+- **QR:** `qrcode` (SVG на сервере), `jsqr` и BarcodeDetector (распознавание в браузере).
 - **Инфраструктура:** Docker Compose, nginx, Jest + Supertest, GitHub Actions.
 
 ```mermaid
@@ -20,6 +21,7 @@ flowchart LR
     C["Клиент<br/>React SPA"] -- "REST /api/v1<br/>Socket.IO" --> S["Сервер<br/>Express + Socket.IO"]
     S -- Sequelize --> P[("PostgreSQL<br/>все данные и права")]
     S -- Mongoose --> M[("MongoDB<br/>сообщения чата")]
+    S -- node-redis --> R[("Redis<br/>события между экземплярами,<br/>лимиты, QR-сессии")]
 ```
 
 | Данные | База |
@@ -28,7 +30,7 @@ flowchart LR
 | Права доступа к чату | вычисляются по PostgreSQL |
 | Сообщения чата мероприятий | MongoDB, коллекция `chat_messages` |
 
-Без MongoDB приложение работает, а чат показывает «временно недоступен».
+Без MongoDB приложение работает, а чат показывает «временно недоступен». Без Redis работает один экземпляр сервера (вход по QR выключен). Роли хранилищ, поведение при отказах и выбор блокировки фоновых задач – [docs/architecture.md](docs/architecture.md); диаграммы – [docs/diagrams/](docs/diagrams/).
 
 ## Запуск через Docker
 
@@ -38,24 +40,26 @@ flowchart LR
 git clone https://github.com/Asteliaa/event-management.git
 cd event-management
 git checkout coursework/mongo-chat
-cp .env.example .env              # задать POSTGRES_PASSWORD, MONGO_PASSWORD, JWT_SECRET, SEED_ADMIN_PASSWORD
-docker compose up --build -d      # миграции применяются перед стартом сервера
+cp .env.example .env              # задать POSTGRES_PASSWORD, MONGO_PASSWORD, JWT_SECRET, TICKET_SECRET, SEED_ADMIN_PASSWORD
+docker compose up --build -d      # сначала сервис migrate применяет миграции, затем стартуют два экземпляра backend
 docker compose exec backend npm run seed    # демо-данные (только в пустые базы)
 ```
 
-Приложение: http://localhost, API: http://localhost:5000/api/v1, документация API: http://localhost:5000/api/docs. Остановка: `docker compose down` (данные остаются в томах).
+Приложение: http://localhost, API: http://localhost/api/v1, документация API: http://localhost/api/docs. Наружу опубликован только порт nginx (другой – переменная `FRONTEND_PORT`); заголовок ответа `X-Instance` показывает, какой экземпляр backend ответил. Остановка: `docker compose down` (данные остаются в томах).
+
+Состав: `frontend` (nginx: статика и балансировка по кругу), `backend` × 2, `migrate` (разовый), `postgres`, `mongo`, `redis`; почему клиент Socket.IO подключается только по WebSocket – [docs/architecture.md](docs/architecture.md#несколько-экземпляров-backend-docker-compose). Проверка готовности экземпляра: `GET /api/v1/ready`.
 
 Базы доступны только внутри сети Compose. Консоль PostgreSQL: `docker compose exec postgres psql -U eventhub eventhub`.
 
 ## Запуск без Docker
 
-Нужны Node.js 22 (минимум 20.19), PostgreSQL 16 и MongoDB 7.
+Нужны Node.js 22 (минимум 20.19), PostgreSQL 16 и MongoDB 7. Redis 7 необязателен: без `REDIS_URL` сервер работает одним экземпляром, а вход по QR-коду выключен.
 
 > Используйте отдельные новые базы: миграции и `npm run seed -- --reset` изменяют данные (`--reset` очищает таблицы PostgreSQL и коллекцию `chat_messages`).
 
 ```bash
 npm install
-cp .env.example .env              # DATABASE_URL, MONGO_URI, JWT_SECRET
+cp .env.example .env              # DATABASE_URL, MONGO_URI, JWT_SECRET, TICKET_SECRET; REDIS_URL – по желанию
 npm run db:migrate                # status – состояние, down – откат последней миграции
 npm run seed                      # демо-данные
 npm run dev                       # сервер http://localhost:3000
@@ -99,16 +103,17 @@ npm run dev                       # клиент http://localhost:5173
 docker run --rm -d --name eventhub-test-db -e POSTGRES_USER=eventhub -e POSTGRES_PASSWORD=test_only \
   -e POSTGRES_DB=eventhub_test -p 127.0.0.1:5434:5432 postgres:16-alpine
 docker run --rm -d --name eventhub-test-mongo -p 127.0.0.1:27018:27017 mongo:7
+docker run --rm -d --name eventhub-test-redis -p 127.0.0.1:6380:6379 redis:7-alpine
 
 TEST_DATABASE_URL=postgres://eventhub:test_only@127.0.0.1:5434/eventhub_test \
-TEST_MONGO_URI=mongodb://127.0.0.1:27018/eventhub_chat_test npm test
+TEST_MONGO_URI=mongodb://127.0.0.1:27018/eventhub_chat_test \nTEST_REDIS_URL=redis://127.0.0.1:6380 npm test
 
-docker stop eventhub-test-db eventhub-test-mongo
+docker stop eventhub-test-db eventhub-test-mongo eventhub-test-redis
 
 cd client && npm test && npm run lint && npm run build
 ```
 
-В PowerShell переменные задаются отдельно (`$env:TEST_DATABASE_URL = '...'`), затем `npm test`; можно также записать их в `.env`. Журналы прогонов – в [docs/state/test-runs/](docs/state/test-runs/).
+Без `TEST_REDIS_URL` тесты Redis (адаптер, общие лимиты, вход по QR) пропускаются, остальные идут. В PowerShell переменные задаются отдельно (`$env:TEST_DATABASE_URL = '...'`), затем `npm test`; можно также записать их в `.env`. Журналы прогонов – в [docs/state/test-runs/](docs/state/test-runs/).
 
 ## Структура папок
 
@@ -143,6 +148,7 @@ docs/                документация
 | Ветка | Что в ней |
 |---|---|
 | `coursework/mongo-chat` | **текущая курсовая** |
+| `coursework/scale` | финальный состав до слияния в `coursework/mongo-chat`: Redis, два экземпляра, QR-билеты, календарь, вход по QR, материалы записки |
 | `coursework/postgres` | снимок на контрольной точке К3: только PostgreSQL |
 | `docs/coursework-state` | устаревшая документация на 20.11; актуальная – `docs/state/` в текущей ветке |
 | `lab21` … `lab28` | лабораторные ЛР1–ЛР8, из которых выросла курсовая |

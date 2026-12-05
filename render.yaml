@@ -1,27 +1,51 @@
-# Render Blueprint: backend (Node.js) – https://render.com/docs/blueprint-spec
-# Базы данных: управляемая PostgreSQL (DATABASE_URL) – основные данные; MongoDB (MONGO_URI, например Atlas) –
-# сообщения чата. Без MONGO_URI сервис работает, но чат недоступен; /health отвечает 200 и показывает mongo: down.
-# Провайдер развертывания курсовой еще не выбран окончательно: файл описывает только backend
+# Render Blueprint (https://render.com/docs/blueprint-spec): backend EventHub и Redis (Key Value).
+# Хранилища:
+# - PostgreSQL – внешняя управляемая база (Neon): строка DATABASE_URL задается вручную при создании Blueprint;
+# - MongoDB – MongoDB Atlas (бесплатный кластер M0): строка MONGO_URI, только сообщения чата;
+# - Redis – Render Key Value в этом же Blueprint, строка подключения подставляется автоматически.
+# Экземпляр backend один: бесплатный план не масштабируется. Redis при этом все равно нужен –
+# в нем хранятся сессии входа по QR-коду и счетчики лимитов (переживают перезапуск сервиса).
+# Клиент (React) публикуется отдельно на Netlify: client/netlify.toml. Пошаговая инструкция – docs/deploy.md
 services:
+  - type: keyvalue
+    name: eventhub-redis
+    plan: free
+    region: frankfurt
+    # только внутренние подключения сервисов Render этого аккаунта
+    ipAllowList: []
+    # при нехватке памяти удаляются ключи с истекающим сроком (QR-сессии, окна лимитов)
+    maxmemoryPolicy: volatile-lru
+
   - type: web
     name: eventhub-api
     runtime: node
     plan: free
     region: frankfurt
+    numInstances: 1
     buildCommand: npm ci --omit=dev
-    # новые миграции применяются перед запуском сервера
+    # новые миграции применяются перед запуском сервера (экземпляр один, гонки миграций нет)
     startCommand: node scripts/migrate.js up && node server.js
-    healthCheckPath: /health
+    # /ready отвечает 503, только если недоступна PostgreSQL
+    healthCheckPath: /ready
     envVars:
       - key: NODE_ENV
         value: production
       - key: DATABASE_URL
-        sync: false
+        sync: false        # Neon: postgresql://user:password@ep-xxx.eu-central-1.aws.neon.tech/eventhub?sslmode=require
       - key: DB_SSL
         value: "true"
       - key: MONGO_URI
-        sync: false        # mongodb+srv://user:password@cluster.example.mongodb.net/eventhub_chat
+        sync: false        # Atlas: mongodb+srv://user:password@cluster.example.mongodb.net/eventhub_chat
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: eventhub-redis
+          property: connectionString
       - key: JWT_SECRET
         generateValue: true
+      - key: TICKET_SECRET
+        generateValue: true
       - key: CLIENT_URL
-        sync: false        # адрес фронтенда на Netlify, например https://eventhub.netlify.app
+        sync: false        # адрес клиента на Netlify, например https://eventhub.netlify.app
+      - key: APP_URL
+        sync: false        # тот же адрес клиента: ссылки в письмах и в файлах календаря

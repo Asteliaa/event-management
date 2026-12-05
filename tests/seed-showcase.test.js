@@ -31,7 +31,15 @@ describe('seed для скриншотов', () => {
         expect(events.some((e) => e.registrationDeadline && e.registrationDeadline < now)).toBe(true); // срок истек
         expect(events.some((e) => e.locationOnline)).toBe(true);
         expect(events.some((e) => !e.locationOnline && e.locationCity)).toBe(true);
-        expect(await WaitlistEntry.count({ where: { status: 'waiting' } })).toBe(1);
+        // третий участник (olga@ в демо-данных) не записан на открытую конференцию и полное мероприятие:
+        // на защите он регистрируется и встает в лист ожидания вживую (docs/defense.md)
+        const third = (await require('../src/models').User.findAll({ where: { role: 'user' }, order: [['id', 'ASC']] }))[2];
+        const fullEvent = events.find((e) => e.title.startsWith('Портфолио-ревью'));
+        const openEvent = events.find((e) => e.title.startsWith('Frontend Conf'));
+        for (const e of [fullEvent, openEvent]) {
+            expect(await Registration.count({ where: { eventId: e.id, userId: third.id } })).toBe(0);
+        }
+        expect(fullEvent.seatsTaken).toBe(fullEvent.capacity);
         expect(await Announcement.count({ where: { kind: 'materials' } })).toBe(1);
 
         // счетчик мест совпадает с числом активных регистраций

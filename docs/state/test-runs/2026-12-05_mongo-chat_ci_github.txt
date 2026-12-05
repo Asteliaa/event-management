@@ -7,3 +7,8 @@ Job                        | Итог    | Выдержка из журнала
 Клиент (lint + build)      | success | lint без ошибок, 27 тестов, сборка Vite
 Секреты (gitleaks)         | success | gitleaks v8.30.1: 101 commits scanned, no leaks found
 Зависимости (npm audit)    | success | сервер: found 0 vulnerabilities (уровня high и выше); клиент: found 0 vulnerabilities
+
+===== Итоговый прогон после всех пунктов | коммит: c682d6d (docs/defense.md)
+Ссылка: https://github.com/Asteliaa/event-management/actions/runs/47580206582
+Результат: success, запуск 2026-12-05 23:02 UTC
+Сервер (Jest): Tests: 389 passed, 389 total | Клиент: lint, тесты, сборка – success | gitleaks: no leaks found | npm audit: found 0 vulnerabilities (сервер и клиент)

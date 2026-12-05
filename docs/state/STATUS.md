@@ -114,6 +114,7 @@
 | Прогоны после пунктов 1–8 (сервер 328 → 370, клиент 27) | `2026-12-05_coursework-scale_p1…p8_*.txt` в [test-runs](test-runs/) |
 | Цикл миграций `up` → `down` (все) → `up` на чистой базе: 11 миграций, 13 таблиц | [migrations](test-runs/2026-12-05_coursework-scale_migrations.txt) |
 | Ручной прогон в Docker Compose (два экземпляра backend, nginx, Redis) на новых томах | [manual](test-runs/2026-12-05_coursework-scale_manual.txt) |
+| Повторный полный прогон после перезаписи истории коммитов 9–11 (`eae2308`): сервер 370 (25 наборов, с Redis), клиент 27, lint и сборка | [server](test-runs/2026-12-05_coursework-scale_rewrite_server.txt), [client](test-runs/2026-12-05_coursework-scale_rewrite_client.txt) |
 
 ## Журналы заморозки (01.12.2026)
 

@@ -1,0 +1,38 @@
+===== Дата: 2026-12-05 21:01 +0100 | ветка: coursework/scale | коммит: eae2308 | Node v24.20.0
+Команда: cd client && npm test
+✔ обычное время: туда и обратно без изменений (29.357ms)
+✔ несуществующее время весной: момент не выбирается, форма показывает ошибку (0.9187ms)
+✔ неоднозначное время осенью: выбирается первое наступление, второе – в alternative (0.8157ms)
+✔ пояс без перевода часов и пустое значение (0.2896ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 837.4733
+exit=0
+===== 2026-12-05 21:02 +0100 | коммит eae2308 | cd client && npm run lint && npm run build
+> oxlint
+
+src/components/events/ReminderPanel.jsx:15:81: warning react(purity): Cannot call impure function during render help: `Date.now` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component re-renders
+src/components/layout/Layout.jsx:22:21: warning react(purity): Cannot call impure function during render help: `Date` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component re-renders
+src/context/SocketContext.jsx:24:5: warning react(set-state-in-effect): Calling setState synchronously within an effect can trigger cascading renders help: Effects should synchronize React with external systems. Calling setState synchronously inside an effect starts another render and is usually unnecessary. Derive the value during render, initialize state directly, or update it from the event that caused the change. Use an effect only when synchronizing with an external system.
+src/components/layout/Header.jsx:22:19: warning react(set-state-in-effect): Calling setState synchronously within an effect can trigger cascading renders help: Effects should synchronize React with external systems. Calling setState synchronously inside an effect starts another render and is usually unnecessary. Derive the value during render, initialize state directly, or update it from the event that caused the change. Use an effect only when synchronizing with an external system.
+src/pages/admin/Dashboard.jsx:40:24: warning react(purity): Cannot call impure function during render help: `Date.now` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component re-renders
+src/pages/admin/EventFormPage.jsx:135:72: warning react(purity): Cannot call impure function during render help: `Date` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component re-renders
+src/pages/admin/EventFormPage.jsx:63:24: warning react(set-state-in-effect): Calling setState synchronously within an effect can trigger cascading renders help: Effects should synchronize React with external systems. Calling setState synchronously inside an effect starts another render and is usually unnecessary. Derive the value during render, initialize state directly, or update it from the event that caused the change. Use an effect only when synchronizing with an external system.
+src/pages/EventPage.jsx:102:96: warning react(purity): Cannot call impure function during render help: `Date` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component re-renders
+src/pages/organizer/ScannerPage.jsx:162:7: warning react(immutability): Cannot reassign variable after render completes help: Reassigning `stopped` after render has completed can cause inconsistent behavior on subsequent renders. Consider using state instead
+src/pages/organizer/ScannerPage.jsx:85:21: warning react(set-state-in-effect): Calling setState synchronously within an effect can trigger cascading renders help: Effects should synchronize React with external systems. Calling setState synchronously inside an effect starts another render and is usually unnecessary. Derive the value during render, initialize state directly, or update it from the event that caused the change. Use an effect only when synchronizing with an external system.
+lint exit=0
+dist/assets/AdminUsers-B1Oa9AFB.js                               6.58 kB │ gzip:   2.47 kB
+dist/assets/createLucideIcon-D1Rbj1GU.js                        11.93 kB │ gzip:   4.68 kB
+dist/assets/EventFormPage-Bj55g2zG.js                           19.76 kB │ gzip:   6.16 kB
+dist/assets/useDocumentTitle-DG0GX68b.js                        71.53 kB │ gzip:  26.40 kB
+dist/assets/ScannerPage-CrLPbcb7.js                            136.59 kB │ gzip:  50.51 kB
+dist/assets/index-CuiLIZoQ.js                                  413.27 kB │ gzip: 126.24 kB
+
+[32m✓ built in 523ms[39m
+build exit=0

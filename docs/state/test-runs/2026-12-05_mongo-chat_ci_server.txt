@@ -1,0 +1,8 @@
+===== Дата: 2026-12-05 23:34 +0100 | ветка: coursework/mongo-chat | база: c5b8512 + изменения пункта «CI: Redis, gitleaks, npm audit, dependabot» (рабочая копия перед коммитом) | Node v24.20.0
+Команда: npm test (TEST_DATABASE_URL, TEST_MONGO_URI, TEST_REDIS_URL – временные контейнеры Docker)
+
+All files                    |   94.21 |    83.17 |   94.14 |   96.66 |                                 
+Test Suites: 25 passed, 25 total
+Tests:       370 passed, 370 total
+Snapshots:   0 total
+Time:        110.507 s, estimated 117 s

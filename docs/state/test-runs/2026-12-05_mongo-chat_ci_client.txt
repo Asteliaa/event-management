@@ -1,0 +1,21 @@
+===== Дата: 2026-12-05 23:34 +0100 | ветка: coursework/mongo-chat | база: c5b8512 + изменения пункта «CI: Redis, gitleaks, npm audit, dependabot» | Node v24.20.0
+Команды: npm run lint; npm test; VITE_API_URL=/api/v1 npm run build
+
+--- lint
+src/pages/admin/EventFormPage.jsx:135:72: warning react(purity): Cannot call impure function during render help: `Date` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component re-renders
+src/pages/admin/EventFormPage.jsx:63:24: warning react(set-state-in-effect): Calling setState synchronously within an effect can trigger cascading renders help: Effects should synchronize React with external systems. Calling setState synchronously inside an effect starts another render and is usually unnecessary. Derive the value during render, initialize state directly, or update it from the event that caused the change. Use an effect only when synchronizing with an external system.
+src/pages/EventPage.jsx:102:96: warning react(purity): Cannot call impure function during render help: `Date` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component re-renders
+src/pages/organizer/ScannerPage.jsx:162:7: warning react(immutability): Cannot reassign variable after render completes help: Reassigning `stopped` after render has completed can cause inconsistent behavior on subsequent renders. Consider using state instead
+src/pages/organizer/ScannerPage.jsx:85:21: warning react(set-state-in-effect): Calling setState synchronously within an effect can trigger cascading renders help: Effects should synchronize React with external systems. Calling setState synchronously inside an effect starts another render and is usually unnecessary. Derive the value during render, initialize state directly, or update it from the event that caused the change. Use an effect only when synchronizing with an external system.
+код выхода lint: 0
+--- test
+ℹ tests 27
+ℹ suites 0
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 546.1946
+--- build
+✓ built in 368ms

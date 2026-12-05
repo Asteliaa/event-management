@@ -1,4 +1,6 @@
-# Непрерывная интеграция: тесты сервера и сборка клиента при каждом push и pull request
+# Непрерывная интеграция (docs/ci-cd.md): тесты сервера с PostgreSQL, MongoDB и Redis, клиент (lint, тесты, сборка),
+# поиск секретов во всей истории (gitleaks) и проверка зависимостей (npm audit). Railway с флагом Wait for CI
+# начинает деплой только после зеленого прогона этого workflow – это и есть непрерывная поставка (CD)
 name: CI
 
 on:
@@ -33,9 +35,21 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      # Redis для тестов нескольких экземпляров (адаптер Socket.IO, общие лимиты, вход по QR):
+      # без TEST_REDIS_URL эти наборы пропускаются
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
     env:
       TEST_DATABASE_URL: postgres://eventhub:ci_test_password@localhost:5432/eventhub_test
       TEST_MONGO_URI: mongodb://localhost:27017/eventhub_chat_test
+      TEST_REDIS_URL: redis://localhost:6379
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -64,3 +78,32 @@ jobs:
       - run: npm run build
         env:
           VITE_API_URL: /api/v1
+
+  # Поиск секретов (ключи, токены, пароли) во всей истории ветки, а не только в последнем коммите
+  gitleaks:
+    name: Секреты (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # образ с закрепленной версией; --redact – найденное значение не попадает в журнал прогона
+      - name: gitleaks по всей истории
+        run: >-
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1
+          git /repo --redact --no-banner --verbose --exit-code 1
+
+  # Уязвимости зависимостей: прогон падает при уязвимостях уровня high и critical
+  audit:
+    name: Зависимости (npm audit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Сервер
+        run: npm audit --audit-level=high
+      - name: Клиент
+        working-directory: client
+        run: npm audit --audit-level=high

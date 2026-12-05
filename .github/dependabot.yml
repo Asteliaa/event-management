@@ -1,0 +1,41 @@
+# Dependabot: еженедельные запросы на обновление зависимостей (docs/ci-cd.md).
+# Каждый запрос проходит CI (тесты, gitleaks, npm audit), прежде чем его можно слить
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    target-branch: coursework/mongo-chat
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      server-minor:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /client
+    target-branch: coursework/mongo-chat
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      client-minor:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directory: /
+    target-branch: coursework/mongo-chat
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: docker
+    directory: /client
+    target-branch: coursework/mongo-chat
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: coursework/mongo-chat
+    schedule:
+      interval: weekly

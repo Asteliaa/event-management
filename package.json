@@ -8,6 +8,7 @@
     "dev": "nodemon server.js",
     "db:migrate": "node scripts/migrate.js",
     "seed": "node scripts/seed.js",
+    "seed:showcase": "node scripts/seed-showcase.js",
     "chat:reconcile": "node scripts/chat-reconcile.js",
     "test": "jest --coverage --runInBand"
   },

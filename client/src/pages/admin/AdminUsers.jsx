@@ -67,26 +67,25 @@ export default function AdminUsers () {
       {error && <ErrorState message={error} onRetry={reload} />}
       {loading && !data && <Spinner />}
       {data && (
-        <div className='card table-wrap'>
-          <table className='table'>
-            <thead><tr><th>Пользователь</th><th>Роль</th><th className='hide-mobile'>С нами с</th><th className='hide-mobile'>Статус</th><th aria-label='Действия' /></tr></thead>
+        <div className='card table-wrap table-wrap--cards'>
+          <table className='table table--cards'>
+            <thead><tr><th>Пользователь</th><th>Роль</th><th>С нами с</th><th>Статус</th><th aria-label='Действия' /></tr></thead>
             <tbody>
               {data.data.map((u) => (
                 <tr key={u.id} className={u.blocked || u.status !== 'active' ? 'is-muted' : ''}>
-                  <td>
+                  <td className='table__title'>
                     <b>{u.name}</b>
                     <small className='muted'>{u.email}</small>
-                    {u.blocked && <small className='only-mobile'><span className='chip chip--danger'>Заблокирован</span></small>}
                   </td>
-                  <td>
+                  <td data-label='Роль'>
                     <select value={u.role} disabled={u.id === me.id || u.status === 'deleted'} onChange={(e) => patch(u, { role: e.target.value })} aria-label='Роль'>
                       <option value='user'>Участник</option>
                       <option value='organizer'>Организатор</option>
                       <option value='admin'>Администратор</option>
                     </select>
                   </td>
-                  <td className='hide-mobile nowrap'>{formatDate(u.createdAt)}</td>
-                  <td className='hide-mobile'><AccountState user={u} /></td>
+                  <td className='nowrap' data-label='С нами с'>{formatDate(u.createdAt)}</td>
+                  <td data-label='Статус'><AccountState user={u} /></td>
                   <td className='table__actions'>
                     {u.id === me.id
                       ? <ShieldCheck size={18} className='muted' title='Это вы' />

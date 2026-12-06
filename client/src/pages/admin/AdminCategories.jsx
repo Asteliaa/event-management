@@ -47,17 +47,17 @@ export default function AdminCategories () {
     <div className='stack'>
       <div className='page__head page__head--row'><h1>Категории</h1></div>
       <div className='form-layout'>
-        <div className='card table-wrap'>
+        <div className='card table-wrap table-wrap--cards'>
           {loading && !data && <Spinner />}
           {error && <ErrorState message={error} onRetry={reload} />}
           {data && (
-            <table className='table'>
+            <table className='table table--cards'>
               <thead><tr><th>Категория</th><th>Предстоящих</th><th aria-label='Действия' /></tr></thead>
               <tbody>
                 {data.map((c) => (
                   <tr key={c.id}>
-                    <td><span className='color-dot' style={{ background: c.color }} /> <b>{c.name}</b><small className='muted'>{c.description}</small></td>
-                    <td>{c.eventsCount}</td>
+                    <td className='table__title'><span className='color-dot' style={{ background: c.color }} /> <b>{c.name}</b><small className='muted'>{c.description}</small></td>
+                    <td data-label='Предстоящих'>{c.eventsCount}</td>
                     <td className='table__actions'>
                       <button type='button' className='icon-btn icon-btn--sm' onClick={() => { setEditing(c.id); setForm({ name: c.name, color: c.color, description: c.description }) }} aria-label='Изменить'><Pencil size={16} /></button>
                       <button type='button' className='icon-btn icon-btn--sm icon-btn--danger' onClick={() => setToDelete(c)} aria-label='Удалить'><Trash2 size={16} /></button>

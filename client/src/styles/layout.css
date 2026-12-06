@@ -3,7 +3,7 @@
 /* ---------- Шапка: белая плашка 56 px ---------- */
 .app { padding: 20px var(--sp-6) 0; max-width: calc(var(--container) + 48px); margin: 0 auto; width: 100%; }
 .app .container { padding: 0; max-width: none; }
-.main { min-height: 100vh; }
+.main { min-height: 100dvh; }
 .header { position: sticky; top: 8px; z-index: 50; height: var(--header-h); margin-bottom: var(--sp-4); background: var(--surface); border-radius: var(--radius-block); }
 .header__inner { height: 100%; display: flex; align-items: center; gap: var(--sp-6); padding: 0 var(--sp-2) 0 var(--sp-5); }
 .logo { display: inline-flex; align-items: center; gap: var(--sp-2); color: var(--ink); text-decoration: none; flex-shrink: 0; }
@@ -215,7 +215,7 @@ a.tile:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover); tex
 .chat__notice { margin: 0; padding: var(--sp-3) var(--sp-4) var(--sp-4); }
 
 /* ---------- Вход и регистрация ---------- */
-.auth { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-4); min-height: calc(100vh - 200px); }
+.auth { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-4); min-height: calc(100dvh - 200px); }
 .auth__card { display: flex; flex-direction: column; justify-content: center; gap: var(--sp-4); padding: var(--sp-8) clamp(24px, 4vw, 56px); background: var(--surface); border-radius: var(--radius-block); }
 .auth__card h1 { margin: 0; }
 .auth__card p { margin: 0; }
@@ -247,8 +247,8 @@ a.tile:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover); tex
 .timeline__answers .btn { margin-top: var(--sp-2); }
 
 /* ---------- Кабинет организатора и админ-панель ---------- */
-.console { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); min-height: 100vh; background: var(--bg); }
-.console__nav { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: var(--sp-6); padding: var(--sp-5) var(--sp-3) var(--sp-4); background: #14151A; color: #FFFFFF; overflow-y: auto; }
+.console { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); min-height: 100dvh; background: var(--bg); }
+.console__nav { position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; gap: var(--sp-6); padding: var(--sp-5) var(--sp-3) var(--sp-4); background: #14151A; color: #FFFFFF; overflow-y: auto; }
 [data-theme='dark'] .console__nav { background: var(--surface); }
 .console__nav .logo { color: #FFFFFF; padding: 0 var(--sp-2); }
 .console__nav :focus-visible { outline-color: #FFFFFF; }

@@ -22,7 +22,7 @@ export default function NotificationBell () {
     <div className='dropdown' ref={ref}>
       <button type='button' className='icon-btn' onClick={() => setOpen((o) => !o)} aria-label={`Уведомления: ${unreadCount} новых`}>
         <Bell size={20} />
-        {unreadCount > 0 && <span className='badge-dot'>{unreadCount > 9 ? '9+' : unreadCount}</span>}
+        {unreadCount > 0 && <span className='badge-dot' aria-hidden='true'>{unreadCount > 9 ? '9+' : unreadCount}</span>}
       </button>
       {open && (
         <div className='dropdown__panel notif'>

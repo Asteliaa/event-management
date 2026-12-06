@@ -61,20 +61,19 @@ export default function AdminEvents () {
       {error && <ErrorState message={error} onRetry={reload} />}
       {loading && !data && <Spinner />}
       {data && (
-        <div className='card table-wrap'>
-          <table className='table table--hover'>
-            <thead><tr><th>Название</th><th className='hide-mobile'>Формат</th><th className='hide-mobile'>Дата</th><th className='hide-mobile'>Места</th><th aria-label='Действия' /></tr></thead>
+        <div className='card table-wrap table-wrap--cards'>
+          <table className='table table--hover table--cards'>
+            <thead><tr><th>Название</th><th>Формат</th><th>Дата</th><th>Места</th><th aria-label='Действия' /></tr></thead>
             <tbody>
               {data.data.map((e) => (
                 <tr key={e.id} className={e.status === 'cancelled' ? 'is-muted' : ''}>
-                  <td>
+                  <td className='table__title'>
                     <b>{e.title}</b>
                     <small className='muted'>{EVENT_STATUS_LABELS[e.status]}{e.organizer?.name ? `, ${e.organizer.name}` : ''}</small>
-                    <small className='muted only-mobile'>{TYPE_LABELS[e.type]}, {e.startsAt ? formatEventMoment(e.startsAt, e.timezone, { date: 'short' }) : 'без даты'}, мест {e.seatsTaken}{e.capacity ? ` / ${e.capacity}` : ''}</small>
                   </td>
-                  <td className='hide-mobile'>{TYPE_LABELS[e.type]}</td>
-                  <td className='hide-mobile nowrap'>{e.startsAt ? formatEventMoment(e.startsAt, e.timezone, { date: 'short' }) : '—'}</td>
-                  <td className='hide-mobile nowrap'>{e.seatsTaken}{e.capacity ? ` / ${e.capacity}` : ''}</td>
+                  <td data-label='Формат'>{TYPE_LABELS[e.type]}</td>
+                  <td className='nowrap' data-label='Дата'>{e.startsAt ? formatEventMoment(e.startsAt, e.timezone, { date: 'short' }) : '—'}</td>
+                  <td className='nowrap' data-label='Места'>{e.seatsTaken}{e.capacity ? ` / ${e.capacity}` : ''}</td>
                   <td className='table__actions'>
                     <Link to={`/events/${e.id}`} className='icon-btn icon-btn--sm' title='Открыть' aria-label='Открыть'><Eye size={16} /></Link>
                     <button type='button' className='icon-btn icon-btn--sm' title='Участники' aria-label='Участники' onClick={() => setParticipants(e)}><Users size={16} /></button>

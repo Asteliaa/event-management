@@ -76,11 +76,11 @@ export default function AdminEvents() {
                   <td className="hide-mobile nowrap">{e.startsAt ? formatEventMoment(e.startsAt, e.timezone, { date: 'short' }) : '—'}</td>
                   <td className="hide-mobile nowrap">{e.seatsTaken}{e.capacity ? ` / ${e.capacity}` : ''}</td>
                   <td className="table__actions">
-                    <Link to={`/events/${e.id}`} className="icon-btn icon-btn--sm" title="Открыть"><Eye size={16} /></Link>
-                    <button type="button" className="icon-btn icon-btn--sm" title="Участники" onClick={() => setParticipants(e)}><Users size={16} /></button>
-                    <Link to={`/admin/events/${e.id}/edit`} className="icon-btn icon-btn--sm" title="Редактировать"><Pencil size={16} /></Link>
-                    {e.status !== 'cancelled' && <button type="button" className="icon-btn icon-btn--sm" title="Передать" onClick={() => setTransfer(e)}><ArrowRightLeft size={16} /></button>}
-                    {e.status === 'draft' && <button type="button" className="icon-btn icon-btn--sm icon-btn--danger" title="Удалить черновик" onClick={() => setToDelete(e)}><Trash2 size={16} /></button>}
+                    <Link to={`/events/${e.id}`} className="icon-btn icon-btn--sm" title="Открыть" aria-label="Открыть"><Eye size={16} /></Link>
+                    <button type="button" className="icon-btn icon-btn--sm" title="Участники" aria-label="Участники" onClick={() => setParticipants(e)}><Users size={16} /></button>
+                    <Link to={`/admin/events/${e.id}/edit`} className="icon-btn icon-btn--sm" title="Редактировать" aria-label="Редактировать"><Pencil size={16} /></Link>
+                    {e.status !== 'cancelled' && <button type="button" className="icon-btn icon-btn--sm" title="Передать" aria-label="Передать" onClick={() => setTransfer(e)}><ArrowRightLeft size={16} /></button>}
+                    {e.status === 'draft' && <button type="button" className="icon-btn icon-btn--sm icon-btn--danger" title="Удалить черновик" aria-label="Удалить черновик" onClick={() => setToDelete(e)}><Trash2 size={16} /></button>}
                   </td>
                 </tr>
               ))}

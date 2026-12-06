@@ -3,26 +3,39 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 const ThemeContext = createContext(null);
 const KEY = 'eventhub:theme';
 
-// Светлая/темная тема: выбор сохраняется в localStorage, по умолчанию – как в системе
-function initialTheme() {
-  const saved = localStorage.getItem(KEY);
-  if (saved === 'light' || saved === 'dark') return saved;
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+// Тема: «system» (по умолчанию – системная настройка), «light» или «dark» (выбор в профиле, хранится в localStorage)
+function savedMode() {
+  try {
+    const saved = localStorage.getItem(KEY);
+    return saved === 'light' || saved === 'dark' ? saved : 'system';
+  } catch {
+    return 'system';
+  }
 }
 
+const systemTheme = () => (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+
 export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState(initialTheme);
+  const [mode, setMode] = useState(savedMode);
+  const [system, setSystem] = useState(systemTheme);
+  const theme = mode === 'system' ? system : mode;
+
+  useEffect(() => {
+    const query = window.matchMedia?.('(prefers-color-scheme: dark)');
+    if (!query) return undefined;
+    const onChange = () => setSystem(query.matches ? 'dark' : 'light');
+    query.addEventListener('change', onChange);
+    return () => query.removeEventListener('change', onChange);
+  }, []);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    localStorage.setItem(KEY, theme);
-  }, [theme]);
+    try {
+      if (mode === 'system') localStorage.removeItem(KEY); else localStorage.setItem(KEY, mode);
+    } catch { /* хранилище недоступно: тема действует до перезагрузки */ }
+  }, [theme, mode]);
 
-  const value = useMemo(() => ({
-    theme,
-    toggleTheme: () => setTheme((t) => (t === 'dark' ? 'light' : 'dark')),
-  }), [theme]);
-
+  const value = useMemo(() => ({ theme, mode, setMode }), [theme, mode]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 

@@ -1,55 +1,65 @@
-/* Дизайн-токены EventHub.
-   Все цвета, отступы, размеры шрифта, радиусы и высоты элементов управления задаются здесь,
-   компоненты используют только эти переменные. Нейтральная палитра Slate + синий основной цвет,
-   статусы: зеленый (успех), янтарный (предупреждение, напоминания), красный (ошибка). */
-@import '@fontsource/golos-text/400.css';
-@import '@fontsource/golos-text/500.css';
-@import '@fontsource/golos-text/600.css';
-@import '@fontsource/golos-text/700.css';
+/* Запасные гарнитуры с подогнанными размерами: пока загружаются Golos Text и Dela Gothic One, текст занимает
+   почти то же место, и страница не «прыгает» при подмене шрифта */
+@font-face { font-family: 'Golos Fallback'; src: local('Arial'), local('Liberation Sans'); size-adjust: 106%; ascent-override: 93%; descent-override: 24%; line-gap-override: 0%; }
+@font-face { font-family: 'Dela Fallback'; src: local('Arial'), local('Liberation Sans'); size-adjust: 131%; ascent-override: 76%; descent-override: 20%; line-gap-override: 0%; }
+
+/* Дизайн-токены MeetGrid.
+   Все цвета, отступы, радиусы и размеры задаются здесь; компоненты используют только эти переменные.
+   Прежние имена (--text, --border, --primary-soft и т. д.) оставлены алиасами, чтобы старые правила
+   подхватили новую палитру. Прежний вариант EventHub лежит в styles/_archive/. */
 
 :root {
-  /* Цвета: поверхности */
-  --bg: #f5f7fa;
-  --surface: #ffffff;
-  --surface-2: #f1f4f8;        /* заливка неактивных зон: шапка таблицы, сегменты */
-  --border: #e3e8ef;
-  --border-strong: #cdd5df;
+  /* Поверхности */
+  --bg: #F3F4F8;
+  --surface: #FFFFFF;
+  --surface-2: #F3F4F8;
 
-  /* Цвета: текст */
-  --text: #111827;
-  --text-2: #374151;
-  --muted: #6b7280;
+  /* Текст и линии */
+  --ink: #14151A;
+  --muted: #5E6070;
+  --line: rgba(20, 21, 26, .10);
 
-  /* Цвета: основной и статусы */
-  --primary: #2563eb;
-  --primary-hover: #1d4ed8;
-  --primary-soft: #eff4ff;
-  --primary-ring: rgb(37 99 235 / .22);
-  --on-primary: #ffffff;
-  --success: #15803d;
-  --success-soft: #ecfdf3;
-  --warning: #b45309;
-  --warning-soft: #fff7e6;
-  --warning-fill: #f59e0b;
-  --danger: #dc2626;
-  --danger-soft: #fef2f2;
+  /* Главная кнопка, шапка страницы, звезда, логотип */
+  --primary: #14151A;
+  --on-primary: #FFFFFF;
+  --hero: #DCE5FF;
+  --star: #C4B5FD;
+  --logo: #8B5CF6;
 
-  /* Форматы мероприятий */
-  --conference: #4f46e5;
-  --webinar: #0e7490;
-  --meeting: #15803d;
+  /* Форматы: цвет плашки и полосы, светлая заливка */
+  --conf: #2E4EE6;
+  --conf-tint: #DDE6FF;
+  --web: #C2410C;
+  --web-tint: #FFE2D6;
+  --meet: #17784A;
+  --meet-tint: #D6F2E2;
+  --on-format: #FFFFFF;
 
-  /* Типографика: один шрифт, шкала 12/14/16/18/22/28/36 */
-  --font: 'Golos Text', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
-  --fs-xs: .75rem;
-  --fs-sm: .875rem;
+  /* Статусы */
+  --ok: #17784A;
+  --ok-tint: #D6F2E2;
+  --warn: #B45309;
+  --warn-tint: #FFEBC7;
+  --danger: #B42318;
+  --danger-tint: #FDE4E1;
+
+  /* Фокус и затемнение окон */
+  --focus: #14151A;
+  --overlay: rgb(20 21 26 / .5);
+  --qr-bg: #FFFFFF;
+
+  /* Типографика */
+  --font: 'Golos Text', 'Golos Fallback', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-display: 'Dela Gothic One', 'Dela Fallback', 'Golos Text', system-ui, sans-serif;
+  --fs-xs: .8125rem;
+  --fs-sm: .9375rem;
   --fs-md: 1rem;
-  --fs-lg: 1.125rem;
-  --fs-xl: 1.375rem;
-  --fs-2xl: 1.75rem;
-  --fs-3xl: clamp(1.75rem, 1.2rem + 2vw, 2.375rem);
+  --fs-lg: 1.1875rem;
+  --fs-xl: 1.625rem;
+  --fs-2xl: 2rem;
+  --fs-3xl: clamp(2.25rem, 1.2rem + 3.4vw, 3.25rem);
 
-  /* Отступы: шаг 4px */
+  /* Отступы: шаг 4px; поля страницы 24, секции 24, промежутки 16, карточки 20 */
   --sp-1: 4px;
   --sp-2: 8px;
   --sp-3: 12px;
@@ -60,50 +70,87 @@
   --sp-10: 40px;
   --sp-12: 48px;
 
-  /* Размеры элементов управления: кнопки, поля и списки одной высоты */
-  --control-sm: 32px;
-  --control: 40px;
+  /* Размеры элементов управления */
+  --control-sm: 36px;
+  --control: 44px;
   --control-lg: 48px;
 
-  --radius-sm: 6px;
-  --radius: 8px;
-  --radius-lg: 12px;
-  --shadow-sm: 0 1px 2px rgb(16 24 40 / .05);
-  --shadow-md: 0 4px 12px -2px rgb(16 24 40 / .08), 0 2px 4px -2px rgb(16 24 40 / .04);
-  --shadow-lg: 0 16px 32px -8px rgb(16 24 40 / .18), 0 4px 8px -4px rgb(16 24 40 / .06);
+  /* Скругления: блоки 28, карточки 20, поля 12, кнопки и вкладки – таблетки */
+  --radius-block: 28px;
+  --radius-card: 20px;
+  --radius-field: 12px;
+  --radius-pill: 999px;
 
-  --header-h: 64px;
-  --container: 1200px;
+  --shadow-hover: 0 8px 20px rgb(20 21 26 / .08);
+  --shadow-lg: 0 16px 40px -8px rgb(20 21 26 / .22);
+
+  --header-h: 56px;
+  --container: 1232px;
+  --sidebar-w: 240px;
+
+  /* ----- алиасы прежних имён ----- */
+  --text: var(--ink);
+  --text-2: var(--ink);
+  --border: var(--line);
+  --border-strong: rgba(20, 21, 26, .28);
+  --primary-hover: #2A2C35;
+  --primary-soft: var(--surface-2);
+  --primary-ring: rgb(20 21 26 / .25);
+  --success: var(--ok);
+  --success-soft: var(--ok-tint);
+  --warning: var(--warn);
+  --warning-soft: var(--warn-tint);
+  --warning-fill: #D97706;
+  --danger-soft: var(--danger-tint);
+  --conference: var(--conf);
+  --webinar: var(--web);
+  --meeting: var(--meet);
+  --radius-sm: 12px;
+  --radius: 12px;
+  --radius-lg: 20px;
+  --shadow-sm: none;
+  --shadow-md: var(--shadow-hover);
 
   color-scheme: light;
 }
 
+/* Тёмная тема: системная настройка (index.html) и переключатель в профиле */
 [data-theme='dark'] {
-  --bg: #0f172a;
-  --surface: #1e293b;
-  --surface-2: #172033;
-  --border: #334155;
-  --border-strong: #475569;
-  --text: #f1f5f9;
-  --text-2: #cbd5e1;
-  --muted: #94a3b8;
-  --primary: #60a5fa;
-  --primary-hover: #93c5fd;
-  --primary-soft: rgb(96 165 250 / .14);
-  --primary-ring: rgb(96 165 250 / .3);
-  --on-primary: #0b1220;
-  --success: #4ade80;
-  --success-soft: rgb(74 222 128 / .12);
-  --warning: #fbbf24;
-  --warning-soft: rgb(251 191 36 / .12);
-  --warning-fill: #f59e0b;
-  --danger: #f87171;
-  --danger-soft: rgb(248 113 113 / .12);
-  --conference: #a5b4fc;
-  --webinar: #67e8f9;
-  --meeting: #86efac;
-  --shadow-sm: none;
-  --shadow-md: 0 4px 12px rgb(0 0 0 / .35);
-  --shadow-lg: 0 16px 32px rgb(0 0 0 / .5);
+  --bg: #0E0F13;
+  --surface: #181A21;
+  --surface-2: #23262F;
+  --ink: #F2F3F7;
+  --muted: #A2A5B3;
+  --line: rgba(242, 243, 247, .12);
+
+  --primary: #F2F3F7;
+  --on-primary: #14151A;
+  --hero: #1D2443;
+  --star: #5B4BB5;
+  --logo: #A78BFA;
+
+  --conf: #AFC0FF;
+  --conf-tint: #232C5C;
+  --web: #FFB59A;
+  --web-tint: #4A2A1C;
+  --meet: #8FDDB5;
+  --meet-tint: #17402E;
+  --on-format: #14151A;
+
+  --ok: #8FDDB5;
+  --ok-tint: #17402E;
+  --warn: #F5C26B;
+  --warn-tint: #463213;
+  --danger: #FF9C92;
+  --danger-tint: #4A1F1B;
+
+  --focus: #F2F3F7;
+  --overlay: rgb(0 0 0 / .65);
+  --qr-bg: #FFFFFF;
+  --primary-hover: #FFFFFF;
+  --border-strong: rgba(242, 243, 247, .32);
+  --primary-ring: rgb(242 243 247 / .3);
+  --shadow-hover: 0 8px 20px rgb(0 0 0 / .45);
+  --shadow-lg: 0 16px 40px rgb(0 0 0 / .6);
   color-scheme: dark;
 }

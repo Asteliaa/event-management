@@ -64,6 +64,12 @@ export const eventDateParts = (d, tz) => {
   };
 };
 
+// «10.12» и «четверг, 15:00» для крупной даты карточки и билета (в поясе мероприятия)
+export const eventDayMonth = (d, tz) => fmt({ day: '2-digit', month: '2-digit' }, tz).format(new Date(d));
+export const eventWeekdayTime = (d, tz) => `${fmt({ weekday: 'long' }, tz).format(new Date(d))}, ${formatEventMoment(d, tz)}`;
+// «Осталось 20 мест», «Осталось 1 место», «Мест нет»
+export const seatsLeftText = (n) => (n === 0 ? 'Мест нет' : `Осталось ${n} ${plural(n, ['место', 'места', 'мест'])}`);
+
 export const EVENT_STATUS_LABELS = { draft: 'Черновик', published: 'Опубликовано', cancelled: 'Отменено' };
 export const PHASE_LABELS = { upcoming: 'Скоро', live: 'Идет сейчас', finished: 'Завершено' };
 

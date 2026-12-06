@@ -52,7 +52,7 @@ export default function AdminUsers() {
 
   return (
     <div className="stack">
-      <h1>Пользователи</h1>
+      <div className="page__head page__head--row"><h1>Пользователи</h1></div>
       <div className="toolbar">
         <div className="filters__search"><Search size={18} />
           <input type="search" placeholder="Имя или email" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} aria-label="Поиск" />
@@ -91,18 +91,18 @@ export default function AdminUsers() {
                     {u.id === me.id ? <ShieldCheck size={18} className="muted" title="Это вы" /> : u.status !== 'deleted' && (
                       <>
                         {u.status === 'deactivated' ? (
-                          <button type="button" className="icon-btn icon-btn--sm" onClick={() => apply(u, () => adminApi.reactivateUser(u.id))} title="Вернуть аккаунт">
+                          <button type="button" className="icon-btn icon-btn--sm" onClick={() => apply(u, () => adminApi.reactivateUser(u.id))} title="Вернуть аккаунт" aria-label="Вернуть аккаунт">
                             <PlayCircle size={16} />
                           </button>
                         ) : (
-                          <button type="button" className="icon-btn icon-btn--sm" onClick={() => apply(u, () => adminApi.deactivateUser(u.id))} title="Деактивировать">
+                          <button type="button" className="icon-btn icon-btn--sm" onClick={() => apply(u, () => adminApi.deactivateUser(u.id))} title="Деактивировать" aria-label="Деактивировать">
                             <PauseCircle size={16} />
                           </button>
                         )}
-                        <button type="button" className="icon-btn icon-btn--sm" onClick={() => patch(u, { blocked: !u.blocked })} title={u.blocked ? 'Разблокировать' : 'Заблокировать'}>
+                        <button type="button" className="icon-btn icon-btn--sm" onClick={() => patch(u, { blocked: !u.blocked })} title={u.blocked ? 'Разблокировать' : 'Заблокировать'} aria-label={u.blocked ? 'Разблокировать' : 'Заблокировать'}>
                           {u.blocked ? <UserCheck size={16} /> : <Ban size={16} />}
                         </button>
-                        <button type="button" className="icon-btn icon-btn--sm icon-btn--danger" onClick={() => setToDelete(u)} title="Удалить"><Trash2 size={16} /></button>
+                        <button type="button" className="icon-btn icon-btn--sm icon-btn--danger" onClick={() => setToDelete(u)} title="Удалить" aria-label="Удалить"><Trash2 size={16} /></button>
                       </>
                     )}
                   </td>

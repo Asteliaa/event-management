@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router';
 import { ThemeProvider } from './context/ThemeContext.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { SocketProvider } from './context/SocketContext.jsx';
+import { FavoritesProvider } from './context/FavoritesContext.jsx';
 import { NotificationProvider } from './context/NotificationContext.jsx';
 import App from './App.jsx';
 import { loadPlausible } from './analytics/plausible.js';
@@ -20,7 +21,9 @@ createRoot(document.getElementById('root')).render(
         <AuthProvider>
           <SocketProvider>
             <NotificationProvider>
-              <App />
+              <FavoritesProvider>
+                <App />
+              </FavoritesProvider>
             </NotificationProvider>
           </SocketProvider>
         </AuthProvider>

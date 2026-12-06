@@ -1,18 +1,18 @@
 import { Link } from 'react-router';
-import { BellRing, CalendarRange, Plus, Ticket, Users, CalendarClock } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useFetch } from '../../hooks/useFetch.js';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle.js';
 import { adminApi } from '../../api/index.js';
 import { ErrorState, Spinner } from '../../components/ui/index.jsx';
 import { TYPE_LABELS, formatEventMoment, formatShort } from '../../utils/format.js';
 
-function Bars({ items, label, value, color }) {
+function Bars({ items, label, value, color, dot }) {
   const max = Math.max(...items.map(value), 1);
   return (
     <ul className="bars">
       {items.map((item) => (
         <li key={label(item)}>
-          <span className="bars__label">{label(item)}</span>
+          <span className="bars__label">{dot && <i className="dot-legend" style={{ background: color?.(item) }} />}{label(item)}</span>
           <span className="bars__track"><span className="bars__fill" style={{ width: `${(value(item) / max) * 100}%`, background: color?.(item) }} /></span>
           <span className="bars__value">{value(item)}</span>
         </li>
@@ -29,10 +29,10 @@ export default function Dashboard() {
   const { totals } = data;
 
   const kpis = [
-    { icon: CalendarRange, label: 'Мероприятий', value: totals.events, sub: `${totals.upcoming} предстоящих` },
-    { icon: Users, label: 'Пользователей', value: totals.users },
-    { icon: Ticket, label: 'Регистраций', value: totals.registrations, sub: `${totals.cancelledRegistrations} отменено` },
-    { icon: BellRing, label: 'Напоминаний', value: totals.remindersSent, sub: 'отправлено' },
+    { label: 'Мероприятий', value: totals.events },
+    { label: 'Пользователей', value: totals.users },
+    { label: 'Регистраций', value: totals.registrations },
+    { label: 'Напоминаний', value: totals.remindersSent },
   ];
 
   // последние 14 дней, включая дни без регистраций
@@ -47,24 +47,25 @@ export default function Dashboard() {
     <div className="stack">
       <div className="page__head page__head--row">
         <h1>Обзор</h1>
-        <Link to="/admin/events/new" className="btn btn--primary"><Plus size={16} /> Новое мероприятие</Link>
+        <Link to="/admin/events/new" className="btn btn--primary"><Plus size={18} /> Новое мероприятие</Link>
       </div>
       <div className="kpis">
-        {kpis.map(({ icon: Icon, label, value, sub }) => (
+        {kpis.map(({ label, value }) => (
           <div key={label} className="card kpi">
-            <span className="kpi__icon"><Icon size={20} /></span>
-            <span className="kpi__value">{value}</span>
             <span className="kpi__label">{label}</span>
-            {sub && <span className="kpi__sub">{sub}</span>}
+            <span className="kpi__value">{value.toLocaleString('ru-RU')}</span>
           </div>
         ))}
       </div>
 
       <div className="card panel">
-        <h3 className="panel__title"><CalendarClock size={18} /> Регистрации за 14 дней</h3>
+        <div className="panel__title-row">
+          <h3 className="panel__title">Регистрации за 14 дней</h3>
+          <span className="muted small">последняя неделя выделена</span>
+        </div>
         <div className="columns" role="img" aria-label="График регистраций по дням">
           {days.map((d) => (
-            <div key={d.key} className="columns__col" title={`${d.label}: ${d.count}`}>
+            <div key={d.key} className={`columns__col ${days.indexOf(d) >= 7 ? 'is-last' : ''}`} title={`${d.label}: ${d.count}`}>
               <span className="columns__value">{d.count || ''}</span>
               <span className="columns__bar" style={{ height: `${(d.count / maxDay) * 100}%` }} />
               <span className="columns__label">{d.label.split(' ')[0]}</span>
@@ -75,12 +76,14 @@ export default function Dashboard() {
 
       <div className="grid grid--2">
         <div className="card panel">
-          <h3 className="panel__title">По категориям (занято мест)</h3>
-          <Bars items={data.byCategory} label={(c) => c.name} value={(c) => c.seats} color={(c) => c.color} />
+          <h3 className="panel__title">По форматам</h3>
+          <Bars items={data.byType} label={(t) => TYPE_LABELS[t.type]} value={(t) => t.events} color={(t) => `var(--${{ conference: 'conf', webinar: 'web', meeting: 'meet' }[t.type]})`} dot />
+          <p className="muted small">Мероприятий каждого формата</p>
         </div>
         <div className="card panel">
-          <h3 className="panel__title">По форматам (мероприятий)</h3>
-          <Bars items={data.byType} label={(t) => TYPE_LABELS[t.type]} value={(t) => t.events} />
+          <h3 className="panel__title">По категориям</h3>
+          <Bars items={data.byCategory} label={(c) => c.name} value={(c) => c.seats} color={(c) => c.color} />
+          <p className="muted small">Занято мест</p>
         </div>
       </div>
 

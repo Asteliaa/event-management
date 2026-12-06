@@ -6,11 +6,11 @@ import { useDebounce } from '../hooks/useDebounce.js';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 import { eventsApi } from '../api/index.js';
 import EventRow, { EventRowSkeleton } from '../components/events/EventCard.jsx';
-import EventFilters from '../components/events/EventFilters.jsx';
+import EventFilters, { periodRange } from '../components/events/EventFilters.jsx';
 import { EmptyState, ErrorState, Pagination } from '../components/ui/index.jsx';
 import { plural } from '../utils/format.js';
 
-const FILTER_KEYS = ['search', 'type', 'category', 'city', 'online', 'when', 'sort', 'page'];
+const FILTER_KEYS = ['search', 'type', 'category', 'city', 'online', 'when', 'period', 'from', 'to', 'sort', 'page'];
 
 // Каталог: параметры фильтров хранятся в URL (useSearchParams), поиск – с задержкой (debounce)
 export default function CatalogPage() {
@@ -33,27 +33,32 @@ export default function CatalogPage() {
     setParams(next, { replace: key === 'search' });
   }
 
-  const query = Object.fromEntries(Object.entries({ ...values, limit: 10 }).filter(([, v]) => v));
+  const { period, from, to, ...rest } = values;
+  // from/to из ссылки главной (YYYY-MM-DD) – границы суток по местному времени; период из списка имеет приоритет
+  const day = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(`${v}T00:00:00`).toISOString() : '');
+  const range = period ? periodRange(period) : { from: day(from), to: day(to) };
+  const query = Object.fromEntries(Object.entries({ ...rest, ...range, limit: 12 }).filter(([, v]) => v));
   const { data, loading, error, reload } = useFetch((signal) => eventsApi.list(query, signal), [params.toString()]);
 
   return (
     <div className="container page">
-      <header className="page__head">
-        <h1>Мероприятия</h1>
-        {data && <p className="muted">Найдено {data.meta.total} {plural(data.meta.total, ['мероприятие', 'мероприятия', 'мероприятий'])}</p>}
-      </header>
-
-      <EventFilters
-        values={values}
-        search={search}
-        onSearch={setSearch}
-        onChange={update}
-        onReset={() => { setSearch(''); setParams({}); }}
-      />
+      <section className="page-hero page-hero--catalog">
+        <div className="page-hero__row">
+          <h1 className="display-title">Афиша</h1>
+          {data && <p aria-live="polite">Найдено {data.meta.total} {plural(data.meta.total, ['мероприятие', 'мероприятия', 'мероприятий'])}</p>}
+        </div>
+        <EventFilters
+          values={values}
+          search={search}
+          onSearch={setSearch}
+          onChange={update}
+          onReset={() => { setSearch(''); setParams({}); }}
+        />
+      </section>
 
       {error && <ErrorState message={error} onRetry={reload} />}
       {!error && (
-        <div className={`agenda ${loading && data ? 'is-loading' : ''}`}>
+        <div className={`ev-grid ${loading && data ? 'is-loading' : ''}`}>
           {loading && !data && Array.from({ length: 6 }, (_, i) => <EventRowSkeleton key={i} />)}
           {data?.data.map((e) => <EventRow key={e.id} event={e} />)}
         </div>

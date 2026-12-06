@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { Plus } from 'lucide-react'
 import { useFetch } from '../../hooks/useFetch.js'
@@ -24,6 +25,7 @@ function Bars ({ items, label, value, color, dot }) {
 export default function Dashboard () {
   useDocumentTitle('Админ-панель')
   const { data, loading, error, reload } = useFetch(() => adminApi.stats(), [])
+  const [now] = useState(() => Date.now()) // момент открытия страницы, чтобы отрисовка оставалась чистой
   if (loading && !data) return <Spinner />
   if (error) return <ErrorState message={error} onRetry={reload} />
   const { totals } = data
@@ -37,7 +39,7 @@ export default function Dashboard () {
 
   // последние 14 дней, включая дни без регистраций
   const days = Array.from({ length: 14 }, (_, i) => {
-    const d = new Date(Date.now() - (13 - i) * 864e5)
+    const d = new Date(now - (13 - i) * 864e5)
     const key = d.toISOString().slice(0, 10)
     return { key, label: formatShort(d), count: data.timeline.find((t) => t.date === key)?.count || 0 }
   })

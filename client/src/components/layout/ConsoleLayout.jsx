@@ -1,4 +1,4 @@
-import { Suspense } from 'react'
+import { Suspense, useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router'
 import { CalendarRange, ChartColumn, List, ScanLine, Tags, Users } from 'lucide-react'
 import { useFetch } from '../../hooks/useFetch.js'
@@ -32,7 +32,7 @@ function Group ({ title, links, children }) {
 // если такого нет – к списку мероприятий, где сканер открывается кнопкой в строке
 function ScannerLink () {
   const { data } = useFetch((signal) => eventsApi.managed({ limit: 50 }, signal), [])
-  const now = Date.now()
+  const [now] = useState(() => Date.now()) // момент открытия страницы, чтобы отрисовка оставалась чистой
   const target = (data?.data || [])
     .filter((e) => e.status === 'published' && e.startsAt && new Date(e.endsAt || e.startsAt).getTime() > now)
     .sort((a, b) => new Date(a.startsAt) - new Date(b.startsAt))[0]

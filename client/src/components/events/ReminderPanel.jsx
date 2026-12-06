@@ -10,9 +10,10 @@ export default function ReminderPanel ({ event, reminders, onChange }) {
   const { notify } = useNotifications()
   const [offset, setOffset] = useState(60)
   const [busy, setBusy] = useState(false)
+  const [now] = useState(() => Date.now()) // момент открытия панели, чтобы отрисовка оставалась чистой
 
   const startsAt = new Date(event.startsAt).getTime()
-  const available = REMINDER_PRESETS.filter((p) => startsAt - p.value * 60000 > Date.now() &&
+  const available = REMINDER_PRESETS.filter((p) => startsAt - p.value * 60000 > now &&
     !reminders.some((r) => r.offsetMinutes === p.value))
   const current = available.some((p) => p.value === Number(offset)) ? Number(offset) : available[0]?.value
 

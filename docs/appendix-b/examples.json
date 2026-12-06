@@ -52,7 +52,7 @@
         },
         "body": {
           "email": "anna@demo.meetgrid.local",
-          "password": "user12345"
+          "password": "<SEED_DEMO_PASSWORD>"
         }
       },
       "response": {

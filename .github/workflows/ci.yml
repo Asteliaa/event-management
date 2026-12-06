@@ -129,7 +129,9 @@ jobs:
           admin="A1-$(openssl rand -hex 12)"; echo "::add-mask::$admin"
           echo "SEED_ADMIN_PASSWORD=$admin" >> "$GITHUB_ENV"
           echo "E2E_ADMIN_PASSWORD=$admin" >> "$GITHUB_ENV"
-          echo "E2E_DEMO_PASSWORD=$(grep -oP "USER_PASSWORD = '\K[^']+" scripts/seed.js)" >> "$GITHUB_ENV"
+          demo="D1-$(openssl rand -hex 12)"; echo "::add-mask::$demo"
+          echo "SEED_DEMO_PASSWORD=$demo" >> "$GITHUB_ENV"
+          echo "E2E_DEMO_PASSWORD=$demo" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
         with:
           node-version: 22

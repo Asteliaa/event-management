@@ -13,8 +13,8 @@
 | Учетная запись | Роль | Пароль |
 |---|---|---|
 | admin@demo.meetgrid.local | администратор | значение `SEED_ADMIN_PASSWORD` |
-| organizer@demo.meetgrid.local | организатор | user12345 |
-| anna@demo.meetgrid.local, ivan@…, olga@… | участники | user12345 |
+| organizer@demo.meetgrid.local | организатор | пароль из `SEED_DEMO_PASSWORD` |
+| anna@demo.meetgrid.local, ivan@…, olga@… | участники | пароль из `SEED_DEMO_PASSWORD` |
 
 - «День открытых дверей MeetGrid (сегодня)» – начинается в день запуска seed, окно чек-ина открыто;
   зарегистрированы Анна, Иван и Ольга; в чате шесть сообщений.
@@ -124,7 +124,7 @@
   },
   "body": {
     "email": "anna@demo.meetgrid.local",
-    "password": "user12345"
+    "password": "<SEED_DEMO_PASSWORD>"
   }
 }
 ```

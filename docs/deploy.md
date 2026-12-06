@@ -44,10 +44,10 @@
 5. Демо-данные (один раз, на пустую базу) запускаются со своего компьютера: Shell в Render на бесплатном плане недоступен. В PowerShell из папки проекта:
 
    ```powershell
-   $env:DATABASE_URL = '<строка Neon>'; $env:DB_SSL = 'true'; $env:MONGO_URI = '<строка Atlas>'; $env:SEED_ADMIN_PASSWORD = '<пароль администратора>'; npm run seed
+   $env:DATABASE_URL = '<строка Neon>'; $env:DB_SSL = 'true'; $env:MONGO_URI = '<строка Atlas>'; $env:SEED_ADMIN_PASSWORD = '<пароль администратора>'; $env:SEED_DEMO_PASSWORD = '<пароль демо-пользователей>'; npm run seed
    ```
 
-   Без `SEED_ADMIN_PASSWORD` администратор получит пароль из `.env.example` (`admin12345`) – для публичного адреса так оставлять нельзя.
+   В production (`NODE_ENV=production`) без `SEED_ADMIN_PASSWORD` и `SEED_DEMO_PASSWORD` seed завершится с ошибкой; оба пароля не короче 12 символов.
 
 ### 4. Клиент в Netlify
 

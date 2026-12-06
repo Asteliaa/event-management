@@ -9,8 +9,9 @@ import { useFetch } from '../../hooks/useFetch.js'
 import { ConfirmDialog, Field, Modal, Spinner } from '../ui/index.jsx'
 import { formatDateTime } from '../../utils/format.js'
 import {
-  AUDIENCE_LABELS, KIND_LABELS, LIMITS, anchorFromHash, anchorId, canWrite, draftOf, emptyDraft, safeHref, toBody, validateDraft,
+  AUDIENCE_LABELS, KIND_LABELS, LIMITS, anchorFromHash, anchorId, canWrite, draftOf, emptyDraft, toBody, validateDraft,
 } from '../../utils/announcements.js'
+import { safeHref } from '../../utils/safeHref.js'
 
 // Объявления мероприятия (К3): лента для участников (ожидающим – только объявления для листа ожидания),
 // публикация, правка и удаление – организатору и администратору. Содержимое хранится только в состоянии

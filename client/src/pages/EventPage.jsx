@@ -18,6 +18,7 @@ import AnswersModal from '../components/events/AnswersModal.jsx'
 import WaitlistPanel from '../components/events/WaitlistPanel.jsx'
 import AnnouncementsPanel from '../components/events/AnnouncementsPanel.jsx'
 import { anchorFromHash } from '../utils/announcements.js'
+import { safeHref } from '../utils/safeHref.js'
 import { ConfirmDialog, ErrorState, Field, Modal, Spinner } from '../components/ui/index.jsx'
 import { track } from '../analytics/plausible.js'
 import {
@@ -410,7 +411,7 @@ export default function EventPage () {
             <h2>О мероприятии</h2>
             {(event.description || 'Организатор пока не добавил описание.').split('\n').map((p, i) => <p key={i}>{p}</p>)}
             {event.location?.online && event.location.url && (event.myRegistration || canManage) && (
-              <p className='notice'><Video size={16} /> Трансляция: <a href={event.location.url} target='_blank' rel='noreferrer'>{event.location.url}</a></p>
+              <p className='notice'><Video size={16} /> Трансляция: {safeHref(event.location.url) ? <a href={safeHref(event.location.url)} target='_blank' rel='noopener noreferrer'>{event.location.url}</a> : event.location.url}</p>
             )}
             {event.tags?.length > 0 && (
               <div className='tags'>

@@ -1,6 +1,8 @@
 // Ссылки в объявлениях (К3): проверка и нормализация до сохранения, сравнение с закрытой ссылкой подключения.
 // Только разбор строки (WHATWG URL) – без DNS-запросов и обращений к сайтам.
 
+const { isHttpsUrl } = require('../validators/common')
+
 const URL_MAX = 500
 
 // Управляющие символы, невидимые символы и символы смены направления текста (bidi): в адресе – признак
@@ -24,7 +26,7 @@ const normalizeHttpsUrl = (input) => {
   if (/\s/.test(raw) || hasForbiddenChars(raw) || raw.includes('\\')) {
     return { error: 'Неоднозначный адрес: пробелы, обратный слэш или невидимые символы' }
   }
-  if (!/^https:\/\//i.test(raw)) return { error: 'Разрешены только адреса https://' }
+  if (!isHttpsUrl(raw)) return { error: 'Разрешены только адреса https://' }
   // часть до первого /, ? или # – то, что пользователь написал как адрес сервера
   const authority = raw.slice(8).split(/[/?#]/)[0]
   if (authority.includes('@')) return { error: 'Адрес не должен содержать имя пользователя или пароль' }

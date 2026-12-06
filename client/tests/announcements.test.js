@@ -1,8 +1,9 @@
 // Объявления (К3): текст уведомления, переход к объявлению, черновик формы и безопасные ссылки (node --test)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { safeHref } from '../src/utils/safeHref.js'
 import { notificationHref, notificationText } from '../src/utils/notifications.js'
-import { anchorFromHash, canWrite, safeHref, toBody, validateDraft, emptyDraft } from '../src/utils/announcements.js'
+import { anchorFromHash, canWrite, toBody, validateDraft, emptyDraft } from '../src/utils/announcements.js'
 
 test('уведомление: только название мероприятия, без текста объявления; ведет к объявлению', () => {
   const n = { type: 'announcement', event: { id: '7', title: 'Разбор резюме' }, payload: { announcement: '42', kind: 'materials' } }
@@ -19,6 +20,12 @@ test('якорь объявления и безопасные ссылки', () 
   assert.equal(safeHref('https://docs.example.com/a'), 'https://docs.example.com/a')
   assert.equal(safeHref('javascript:alert(1)'), null)
   assert.equal(safeHref('http://example.com'), null)
+  assert.equal(safeHref('JaVaScRiPt:alert(1)'), null)
+  assert.equal(safeHref(' javascript:alert(1)'), null)
+  assert.equal(safeHref('data:text/html,<script>1</script>'), null)
+  assert.equal(safeHref('https://exa mple.com'), null)
+  assert.equal(safeHref(null), null)
+  assert.equal(safeHref(' HTTPS://example.com/a '), 'HTTPS://example.com/a')
 })
 
 test('тело запроса: материалы – только участникам, при правке тип и аудитория не передаются', () => {

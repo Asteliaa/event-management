@@ -162,6 +162,36 @@ describe('Создание, изменение и удаление (админи
     expect(String((await Event.findByPk(res.body.id)).organizerId)).toBe(admin.id)
   })
 
+  describe('ссылки мероприятия: только https', () => {
+    const bad = ['javascript:alert(1)', 'JaVaScRiPt:alert(1)', '  javascript:alert(1)', 'data:text/html,<script>alert(1)</script>', 'http://example.com/a', 'ftp://example.com', '//example.com', 'https://exa mple.com', 'https://example.com/' + 'a'.repeat(2048)]
+    it.each(bad)('422: location.url = %s', async (url) => {
+      const admin = await createAdmin()
+      const res = await request(app).post(api).set('Authorization', admin.auth).send({ ...body(), location: { online: true, url } })
+      expect(res.status).toBe(422)
+      expect(res.body.error.details.map((d) => d.field)).toContain('body.location.url')
+    })
+    it.each(bad)('422: coverUrl = %s', async (coverUrl) => {
+      const admin = await createAdmin()
+      const res = await request(app).post(api).set('Authorization', admin.auth).send({ ...body(), coverUrl })
+      expect(res.status).toBe(422)
+      expect(res.body.error.details.map((d) => d.field)).toContain('body.coverUrl')
+    })
+    it('201: нормальные https-ссылки и пустые значения', async () => {
+      const admin = await createAdmin()
+      const ok = await request(app).post(api).set('Authorization', admin.auth)
+        .send({ ...body(), coverUrl: ' HTTPS://img.example.com/a.png ', location: { online: true, url: 'https://meet.example.com/x?y=1' } })
+      expect(ok.status).toBe(201)
+      const empty = await request(app).post(api).set('Authorization', admin.auth).send({ ...body(), coverUrl: '', location: { online: true, url: '' } })
+      expect(empty.status).toBe(201)
+    })
+    it('422 при правке: update тоже проверяет ссылки', async () => {
+      const admin = await createAdmin()
+      const created = await request(app).post(api).set('Authorization', admin.auth).send(body())
+      const res = await request(app).patch(`${api}/${created.body.id}`).set('Authorization', admin.auth).send({ coverUrl: 'javascript:alert(1)' })
+      expect(res.status).toBe(422)
+    })
+  })
+
   it('422: обязательные поля и окончание раньше начала', async () => {
     const admin = await createAdmin()
     const res = await request(app).post(api).set('Authorization', admin.auth)

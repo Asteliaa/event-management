@@ -1,7 +1,7 @@
 # Развертывание на Railway (тариф Hobby)
 
-Публичный адрес: **https://meetgrid.up.railway.app**. Ветка деплоя: `coursework/mongo-chat`.
-Запасной вариант (Render + Neon + MongoDB Atlas + Netlify) описан в [deploy.md](deploy.md) и `render.yaml`.
+Публичный адрес: **https://meetgrid.up.railway.app**. Ветка деплоя: `develop`.
+Общие сведения о базах, переменных и демо-данных – в [deploy.md](deploy.md).
 
 ## Схема
 
@@ -44,12 +44,12 @@ Railway → меню рабочего пространства → **Usage** →
 1. **New Project** → **Deploy from GitHub repo** → `Asteliaa/event-management`. Если Railway попросит доступ к репозиторию, разрешите его в GitHub (Configure GitHub App).
 2. Railway создаст сервис из репозитория. Откройте его → **Settings**:
    - **Service Name**: `backend`. От этого имени зависят ссылки `${{backend.…}}` в переменных web;
-   - **Source** → **Branch**: `coursework/mongo-chat`;
+   - **Source** → **Branch**: `develop`;
    - **Root Directory** оставить пустым (корень репозитория);
    - файл `railway.json` в корне Railway подхватит сам. В разделе **Deploy** должны быть видны Pre-deploy Command `npm run deploy:prepare`, Healthcheck Path `/health` и Replicas 2.
 3. Второй сервис из того же репозитория: на холсте проекта **+ Create** (или **+ New**) → **GitHub Repo** → `Asteliaa/event-management` → **Settings**:
    - **Service Name**: `web`;
-   - **Source** → **Branch**: `coursework/mongo-chat`;
+   - **Source** → **Branch**: `develop`;
    - **Source** → **Root Directory**: `client`;
    - **Config-as-code** → **Railway Config File**: `/client/railway.json`. Путь к файлу конфигурации отсчитывается от корня репозитория, а не от Root Directory. Если поле уже заполнено этим путем, ничего не менять.
 4. Базы данных: **+ Create** → **Database** → **Add PostgreSQL**, затем так же **Add MongoDB** и **Add Redis**. Имена сервисов оставить по умолчанию: `Postgres`, `MongoDB`, `Redis`. Если имена другие, поменяйте их в ссылках ниже.
@@ -107,7 +107,7 @@ web → **Settings** → **Networking** → **Public Networking** → **Generate
 
 ### 6. Wait for CI (непрерывная поставка)
 
-backend → **Settings** → **Source** → включить **Wait for CI**. То же у web. Теперь после push в `coursework/mongo-chat` деплой ждет, пока GitHub Actions выполнит все проверки ([ci-cd.md](ci-cd.md)). Если проверки красные, деплой пропускается и в работе остается прежняя версия.
+backend → **Settings** → **Source** → включить **Wait for CI**. То же у web. Теперь после push в `develop` деплой ждет, пока GitHub Actions выполнит все проверки ([ci-cd.md](ci-cd.md)). Если проверки красные, деплой пропускается и в работе остается прежняя версия.
 
 ### 7. Первый деплой
 
@@ -143,9 +143,9 @@ backend → **Variables** → `SEED_ON_DEPLOY` = `false` → **Deploy**. Seed и
 | Состояние хранилищ | `https://meetgrid.up.railway.app/api/v1/ready` – `db`, `mongo`, `redis`: `up` |
 | Какая реплика ответила | заголовок ответа `X-Instance` |
 
-### 11. Резервная копия перед защитой
+### 11. Резервная копия
 
-Копию храните на своем компьютере **вне папки репозитория** (например, `D:\Backups\eventhub\`): в дампах есть хеши паролей и данные пользователей.
+Копию храните на своем компьютере **вне папки репозитория** (например, `D:\Backups\meetgrid\`): в дампах есть хеши паролей и данные пользователей.
 
 Вариант А – Railway CLI (`npm i -g @railway/cli`, затем `railway login` и `railway link` в любой папке, выбрать проект):
 
@@ -175,7 +175,7 @@ Remove-Item Env:PGURL, Env:MONGOURL
 
 ## Проверка после деплоя (выполняю я)
 
-Журнал проверки – `docs/state/test-runs/…_railway.txt`. Что проверяется: `/api/v1/health` и `/api/v1/ready`, HTTPS и заголовки helmet, входы участником, организатором и администратором, демо-учетные записи на странице входа скрыты, каталог, карточка, регистрация, лист ожидания, чат в двух окнах, уведомление о новом мероприятии, `.ics`, вход по QR, `X-Instance` у нескольких запросов, Plausible. Чек-ин камерой с телефона проходите вы по сценарию ниже.
+Что проверяется: `/api/v1/health` и `/api/v1/ready`, HTTPS и заголовки helmet, входы участником, организатором и администратором, демо-учетные записи на странице входа скрыты, каталог, карточка, регистрация, лист ожидания, чат в двух окнах, уведомление о новом мероприятии, `.ics`, вход по QR, `X-Instance` у нескольких запросов, Plausible. Чек-ин камерой с телефона проходите вы по сценарию ниже.
 
 ### Сценарий: чек-ин камерой с телефона
 

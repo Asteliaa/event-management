@@ -1,4 +1,4 @@
-# API EventHub
+# API MeetGrid
 
 ## REST API v1
 

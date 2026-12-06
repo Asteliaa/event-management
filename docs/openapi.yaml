@@ -403,7 +403,7 @@ paths:
       summary: Процесс жив (liveness)
       description: >-
         Отвечает 200, пока процесс обрабатывает запросы; базы данных не опрашивает.
-        Используется healthcheck контейнера Docker и Render. Доступен также без префикса: GET /health.
+        Используется healthcheck контейнера Docker и Railway. Доступен также без префикса: GET /health.
       tags: [Admin]
       responses:
         '200':

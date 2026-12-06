@@ -1,4 +1,4 @@
-# Модель данных EventHub
+# Модель данных MeetGrid
 
 Данные хранятся в двух базах: **PostgreSQL** – все основные данные и права доступа (ER-диаграмма ниже), **MongoDB** – сообщения чата мероприятий ([коллекция `chat_messages`](#mongodb-коллекция-chat_messages)). Схема компонентов – [architecture.md](architecture.md).
 

@@ -2,7 +2,7 @@
 
 ## Карта экранов клиента
 
-Маршруты из `client/src/App.jsx`. Клиент функциональный; визуальная концепция не утверждена (концепции А/Б/В лежат в файлах проекта `kursovaya/frontend-concepts/` и не применены).
+Маршруты из `client/src/App.jsx`. Клиент функциональный; дизайн MeetGrid применен 06.12.
 
 ```mermaid
 flowchart LR
@@ -44,7 +44,7 @@ flowchart LR
     AD --> AU
 ```
 
-Скриншоты прежних проверок: `kursovaya/screens/` (каталог, карточка, админка), `kursovaya/k1/screens/`, `kursovaya/k2/screens/`, `kursovaya/k3/screens/`, `kursovaya/mongo-chat/screens/` в файлах проекта.
+Скриншоты экранов – в `docs/screenshots/`.
 
 ## REST API v1 по модулям
 

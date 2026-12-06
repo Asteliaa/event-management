@@ -90,8 +90,12 @@ const config = {
     // автоматическое напоминание при регистрации: за сутки до начала
     defaultOffsetMinutes: 24 * 60
   },
+  // число доверенных прокси перед backend (X-Forwarded-For): 1 – nginx в Compose; на Railway – 2 (граница сети Railway и nginx)
+  trustProxy: Number(process.env.TRUST_PROXY) || 1,
   rateLimit: {
     windowMs: 15 * 60 * 1000,
+    // общий лимит запросов к /api/v1 с одного IP за окно windowMs (строгие лимиты входа и регистрации – отдельно)
+    apiMax: Number(process.env.API_RATE_LIMIT) || 300,
     authMax: Number(process.env.AUTH_RATE_LIMIT) || 20,
     // окно лимита входа (мс); отдельная настройка нужна тестам, по умолчанию 15 минут
     authWindowMs: Number(process.env.AUTH_RATE_WINDOW_MS) || 15 * 60 * 1000,

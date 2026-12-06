@@ -23,12 +23,15 @@ const reply = (ack, data) => {
   if (typeof ack === 'function') ack(data)
 }
 
+// В событиях для других клиентов пользователь описывается только id и именем (без email и роли)
+const publicUser = ({ id, name }) => ({ id, name })
+
 // Пользователи без повторов (у одного пользователя может быть открыто несколько вкладок)
 function uniqueUsers (sockets, exceptSocketId) {
   const users = new Map()
   for (const s of sockets) {
     // гости входа по QR-коду (без пользователя) в списки не попадают
-    if (s.id !== exceptSocketId && s.data.user) users.set(s.data.user.id, s.data.user)
+    if (s.id !== exceptSocketId && s.data.user) users.set(s.data.user.id, publicUser(s.data.user))
   }
   return [...users.values()]
 }
@@ -71,13 +74,14 @@ async function leaveEventRoom (io, socket, eventId) {
   socket.leave(room)
   io.to(room).emit('room:left', {
     eventId,
-    user: socket.data.user,
+    user: publicUser(socket.data.user),
     members: await roomMembers(io, room)
   })
 }
 
 function onConnection (io, socket) {
   const { user } = socket.data
+  const shown = publicUser(user)
   const personal = rooms.user(user.id)
   log(`Socket подключен: ${socket.id} (${user.email})`)
   // какой экземпляр backend обслуживает это соединение (для проверки балансировки)
@@ -89,7 +93,7 @@ function onConnection (io, socket) {
     const firstTab = (await fetchSockets(io, personal)).length === 0
     socket.join(personal)
     if (user.role === 'admin') socket.join(rooms.admins)
-    if (firstTab) socket.broadcast.emit('user:connected', user)
+    if (firstTab) socket.broadcast.emit('user:connected', shown)
     await broadcastOnline(io)
   })().catch(() => {})
 
@@ -118,7 +122,7 @@ function onConnection (io, socket) {
       })
       const [history, members] = await Promise.all([loadHistory, roomMembers(io, room)])
       // Остальным участникам комнаты (без отправителя)
-      if (!alreadyPresent) socket.to(room).emit('room:joined', { eventId, user, members })
+      if (!alreadyPresent) socket.to(room).emit('room:joined', { eventId, user: shown, members })
       reply(ack, {
         ok: true,
         event: { id: String(event.id), title: event.title },
@@ -182,7 +186,7 @@ function onConnection (io, socket) {
   socket.on('chat:typing', ({ eventId, isTyping } = {}) => {
     const room = rooms.event(eventId)
     if (!socket.rooms.has(room)) return
-    socket.to(room).volatile.emit('chat:typing', { eventId, user, isTyping: Boolean(isTyping) })
+    socket.to(room).volatile.emit('chat:typing', { eventId, user: shown, isTyping: Boolean(isTyping) })
   })
 
   // Перед отключением сокет еще состоит в комнатах: сообщаем участникам чатов, что он вышел
@@ -192,7 +196,7 @@ function onConnection (io, socket) {
     for (const room of eventRooms) {
       io.to(room).emit('room:left', {
         eventId: room.slice('event:'.length),
-        user,
+        user: shown,
         members: await roomMembers(io, room, socket.id)
       })
     }
@@ -202,7 +206,7 @@ function onConnection (io, socket) {
     log(`Socket отключен: ${socket.id} (${user.email}), причина: ${reason}`)
     try {
       // Пользователь ушел, если у него не осталось открытых вкладок ни на одном экземпляре
-      if ((await fetchSockets(io, personal)).length === 0) io.emit('user:disconnected', user)
+      if ((await fetchSockets(io, personal)).length === 0) io.emit('user:disconnected', shown)
       await broadcastOnline(io)
     } catch {
       // сервер закрывается: рассылать некому

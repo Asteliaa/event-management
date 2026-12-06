@@ -25,7 +25,7 @@ beforeEach(() => {
 afterAll(() => mail.setTestTransport(null))
 
 // фоновая отправка письма завершается после ответа API
-const flush = () => new Promise((r) => setTimeout(r, 150))
+const flush = () => new Promise((resolve) => setTimeout(resolve, 150))
 const forgot = (email, host) => {
   const req = request(app).post(`${api}/password/forgot`)
   if (host) req.set('Host', host)

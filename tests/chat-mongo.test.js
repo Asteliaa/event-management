@@ -42,7 +42,7 @@ const connectAs = (user) => new Promise((resolve, reject) => {
 const waitFor = (socket, name) => new Promise((resolve) => socket.once(name, resolve))
 const join = (socket, event) => socket.emitWithAck('event:join', { eventId: event.id })
 const say = (socket, event, text, clientMsgId) => socket.emitWithAck('chat:message', { eventId: event.id, text, clientMsgId })
-const pause = (ms) => new Promise((r) => setTimeout(r, ms))
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 // Мероприятие с двумя участниками, оба в комнате чата
 const room = async () => {

@@ -138,7 +138,7 @@ describe('Права доступа к чату', () => {
     i.on('room:joined', (d) => announced.push(d.user.id))
     await join(await connectAs(anna), event)
     await join(await connectAs(anna), event)
-    await new Promise((r) => setTimeout(r, 100))
+    await new Promise((resolve) => setTimeout(resolve, 100))
     expect(announced).toEqual([anna.id])
   })
 
@@ -177,7 +177,7 @@ describe('Права доступа к чату', () => {
     b.on('chat:message', () => { bGot = true })
     expect(await a.emitWithAck('chat:message', { eventId: event.id, text: 'Я еще тут?' })).toMatchObject({ ok: false })
     expect(await join(a, event)).toMatchObject({ ok: false })
-    await new Promise((r) => setTimeout(r, 100))
+    await new Promise((resolve) => setTimeout(resolve, 100))
     expect(bGot).toBe(false)
     expect(await ChatMessage.countDocuments()).toBe(0)
   })
@@ -296,7 +296,7 @@ describe('Уведомления в реальном времени', () => {
     const [r1, r2] = await got
     expect(r1).toMatchObject({ type: 'reminder', payload: { offsetMinutes: 15 }, event: { title: 'Скоро начнется' } })
     expect(r2.id).toBe(r1.id)
-    await new Promise((r) => setTimeout(r, 100))
+    await new Promise((resolve) => setTimeout(resolve, 100))
     expect(strangerGot).toBe(false)
   })
 })

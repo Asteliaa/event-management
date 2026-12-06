@@ -115,6 +115,19 @@ cd client && npm test && npm run lint && npm run build
 
 Без `TEST_REDIS_URL` тесты Redis (адаптер, общие лимиты, вход по QR) пропускаются, остальные идут. В PowerShell переменные задаются отдельно (`$env:TEST_DATABASE_URL = '...'`), затем `npm test`; можно также записать их в `.env`. Журналы прогонов – в [docs/state/test-runs/](docs/state/test-runs/).
 
+### Сквозные тесты и смоук-тест
+
+```bash
+# стек запущен (docker compose up или npm start + cd client && npm run dev), демо-данные загружены
+cd e2e && npm ci && npx playwright install chromium
+E2E_DEMO_PASSWORD=user12345 E2E_ADMIN_PASSWORD='<пароль администратора из seed>' npx playwright test
+
+# 50 одновременных записей на мероприятие с 20 местами
+SMOKE_ORGANIZER_PASSWORD=user12345 node scripts/smoke-registrations.js
+```
+
+Скриншоты экранов (светлая и тёмная темы, 1280 и 390 пикселей) – в [docs/screenshots/](docs/screenshots/).
+
 ## Структура папок
 
 ```

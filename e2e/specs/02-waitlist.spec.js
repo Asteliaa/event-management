@@ -14,7 +14,7 @@ test('места закончились: очередь, освобождени�
   await expect(page.getByText('Все места заняты')).toBeVisible();
   await page.getByLabel(/автоматически/).check();
   await page.getByRole('button', { name: 'Встать в очередь' }).click();
-  await expect(page.getByText('Вы в листе ожидания')).toBeVisible();
+  await expect(page.getByText('Вы в листе ожидания').first()).toBeVisible();
   await expect(page.getByText('Вы первый в очереди')).toBeVisible();
 
   // первый участник отказывается: место достаётся ожидающему автоматически

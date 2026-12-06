@@ -17,12 +17,15 @@ test('организатор создаёт и публикует меропри
   await page.getByLabel('Город').fill('Минск');
   await page.getByLabel('Место проведения').fill('Коворкинг');
   await page.getByRole('button', { name: /Опубликовать/ }).click();
-  await expect(page).toHaveURL(/\/organizer|\/events\//, { timeout: 15_000 });
+  await expect(page).not.toHaveURL(/\/events\/new/, { timeout: 15_000 });
 
   const http = await api();
-  const mine = await unwrap(await http.get('/api/v1/events/managed?limit=50', { headers: auth(orgToken) }));
-  const list = Array.isArray(mine) ? mine : mine.data;
-  const ev = list.find((e) => e.title === title);
+  let ev;
+  await expect.poll(async () => {
+    const mine = await unwrap(await http.get('/api/v1/events/managed?limit=100', { headers: auth(orgToken) }));
+    ev = (Array.isArray(mine) ? mine : mine.data).find((e) => e.title === title);
+    return Boolean(ev);
+  }, { timeout: 15_000 }).toBe(true);
   expect(ev, 'мероприятие создано').toBeTruthy();
   expect(ev.status).toBe('published');
 

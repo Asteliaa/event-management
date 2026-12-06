@@ -17,7 +17,8 @@
     "build": "npm --prefix client run build",
     "e2e": "npm --prefix e2e test",
     "lint": "eslint . --max-warnings 0",
-    "lint:fix": "eslint . --fix"
+    "lint:fix": "eslint . --fix",
+    "prepare": "node scripts/install-hooks.js"
   },
   "dependencies": {
     "@socket.io/redis-adapter": "^8.3.0",
@@ -89,5 +90,8 @@
   },
   "overrides": {
     "ws": "^8.23.1"
+  },
+  "simple-git-hooks": {
+    "pre-commit": "npx lint-staged"
   }
 }

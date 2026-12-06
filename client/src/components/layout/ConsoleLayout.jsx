@@ -1,5 +1,5 @@
-import { Suspense, useState } from 'react'
-import { Link, NavLink, Outlet } from 'react-router'
+import { Suspense, useEffect, useRef, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { CalendarRange, ChartColumn, List, ScanLine, Tags, Users } from 'lucide-react'
 import { useFetch } from '../../hooks/useFetch.js'
 import { eventsApi } from '../../api/index.js'
@@ -46,18 +46,26 @@ function ScannerLink () {
 // Каркас кабинета организатора и админ-панели: графитовая боковая панель 240 px, пункты меню по роли
 export default function ConsoleLayout () {
   const { user, isAdmin } = useAuth()
+  const tabs = useRef(null)
+  const { pathname } = useLocation()
+  // на телефоне разделы идут полосой вкладок: активный раздел прокручивается в видимую область
+  useEffect(() => {
+    const strip = tabs.current
+    const active = strip?.querySelector('.console__link.active')
+    if (strip && active) strip.scrollTo({ left: active.offsetLeft - (strip.clientWidth - active.offsetWidth) / 2 })
+  }, [pathname])
   const initials = user?.name?.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase()
   return (
     <div className='console'>
       <aside className='console__nav'>
         <Link to='/' className='logo' aria-label='MeetGrid, на афишу'><Logo /><span className='logo__name'>MeetGrid</span></Link>
-        <nav aria-label='Разделы кабинета'>
+        <nav aria-label='Разделы кабинета' ref={tabs}>
           <Group title='Организатор' links={ORGANIZER}><ScannerLink /></Group>
           {isAdmin && <Group title='Администратор' links={ADMIN} />}
         </nav>
         <div className='console__foot'>
           <Link to='/events'>Вернуться к афише</Link>
-          <Link to='/profile/settings' className='console__user'>
+          <Link to='/profile/settings' className='console__user' aria-label={`Профиль: ${user?.name}`}>
             <span className='avatar'>{initials}</span>
             <span><b>{user?.name}</b><small>{isAdmin ? 'Администратор' : 'Организатор'}</small></span>
           </Link>

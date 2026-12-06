@@ -1,7 +1,7 @@
 /* Базовые стили элементов, сетка страницы и вспомогательные классы */
 *, *::before, *::after { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {
   margin: 0;
   font-weight: 400;
@@ -63,7 +63,7 @@ input[type='search']::-webkit-search-cancel-button { cursor: pointer; }
 .container { width: 100%; max-width: var(--container); margin: 0 auto; padding: 0 var(--sp-6); }
 .skip-link { position: absolute; left: -999px; top: 8px; z-index: 200; padding: 8px 16px; border-radius: var(--radius-pill); background: var(--primary); color: var(--on-primary); }
 .skip-link:focus { left: 8px; }
-.app { min-height: 100vh; display: flex; flex-direction: column; }
+.app { min-height: 100dvh; display: flex; flex-direction: column; }
 .main { flex: 1; padding-bottom: var(--sp-6); }
 .page { padding-top: var(--sp-4); }
 .page__head { margin-bottom: var(--sp-6); }

@@ -226,6 +226,16 @@ a.event-row:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover)
 
 /* ---------- Таблица: белая, строки 40–44 px ---------- */
 .table-wrap { overflow-x: auto; }
+/* тень у правого края подсказывает, что таблицу можно прокрутить вбок (исчезает, когда прокрутка дошла до конца) */
+@media (max-width: 760px) {
+  .table-wrap, .card.table-wrap {
+    background:
+      linear-gradient(to right, var(--surface) 30%, transparent) left center / 24px 100% no-repeat local,
+      linear-gradient(to left, var(--surface) 30%, transparent) right center / 24px 100% no-repeat local,
+      radial-gradient(farthest-side at 0 50%, rgb(0 0 0 / .28), transparent) left center / 12px 100% no-repeat scroll,
+      radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / .28), transparent) right center / 12px 100% no-repeat scroll;
+  }
+}
 .table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
 .table th { text-align: left; font-size: var(--fs-xs); font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--line); white-space: nowrap; height: 40px; }
 .table th, .table td { padding: 0 var(--sp-4); vertical-align: middle; }

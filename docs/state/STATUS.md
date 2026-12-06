@@ -147,3 +147,18 @@
 - Логи сокета содержат email пользователя (`src/socket/index.js`); это относится к утечке email из этапа 7б.
 - В `ReminderPanel`, `ConsoleLayout` и `Dashboard` текущее время фиксируется при открытии экрана, а не при каждой отрисовке; на практике разницы нет.
 - Для разработки neostandard нужен Node.js 22.13 и выше (в `.nvmrc` и CI уже 22).
+
+### Этап 4: CI/CD (ветка `ci/pipeline`)
+
+**Сделано.**
+
+- `.github/workflows/ci.yml` доработан: запуск на push и pull request в `develop` (триггеры на остальные ветки убраны), `permissions: contents: read`, `concurrency` с отменой предыдущего запуска, `timeout-minutes` у каждой задачи, Node из `.nvmrc`, кеш npm, `npm ci`.
+- Задачи: `lint` (сервер и клиент), `test-server` (postgres:16, mongo:7, redis:7 с healthcheck), `test-client`, `build`, `docker` (образы `backend` и `web` без публикации, после `lint`), `e2e` (Playwright, после `lint`, отчёт артефактом только при падении), `gitleaks`, `audit` (`npm audit --omit=dev --audit-level=high`). Остальные задачи идут параллельно. Секреты в workflow только одноразовые, генерируются внутри него.
+- Бейдж CI в README. `docs/ci-cd.md`: таблица задач и инструкция владельцу (ветка по умолчанию `develop`, правило защиты, secret scanning и push protection). `docs/deploy-railway.md`: поддомен `meetgrid`, `SEED_ADMIN_PASSWORD` и `SEED_DEMO_PASSWORD` через `${{secret(32)}}` или ввод владельца, порядок первого деплоя, «токены Railway в Actions не нужны».
+
+**Осталось следующим этапам.**
+
+- Имена обязательных проверок для правила защиты (`Линтер (сервер и клиент)`, `Сервер (Jest)` и т. д.) появятся в списке GitHub только после первого прогона.
+- Dependabot заработает после смены ветки по умолчанию на `develop`.
+- В корне репозитория лежат отслеженные файлы `*.whl` (dnspython, pymongo, pymongo_inmemory): мусор не по этапу 4, перенести в `_to_delete/` на этапе 8.
+- Railway всё ещё собирает `coursework/mongo-chat`: переключение на `develop` и Wait for CI делает владелец при деплое.

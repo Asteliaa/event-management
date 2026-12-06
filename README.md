@@ -1,5 +1,7 @@
 # MeetGrid — конференции, вебинары и встречи с регистрацией и напоминаниями
 
+[![CI](https://github.com/Asteliaa/event-management/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/Asteliaa/event-management/actions/workflows/ci.yml)
+
 MeetGrid – веб-сервис для организации мероприятий. Организатор публикует конференции, вебинары и встречи, участники записываются на них, получают напоминания и приходят по QR-билету.
 
 ## Возможности

@@ -7,7 +7,7 @@
 | Job | Что проверяет | Когда падает |
 |---|---|---|
 | Сервер (Jest) | все тесты сервера (`npm test`) на временных сервисах PostgreSQL 16, MongoDB 7 и Redis 7 | хотя бы один тест не прошел |
-| Клиент (lint + build) | `oxlint`, тесты клиента (`node --test`), сборка Vite с `VITE_API_URL=/api/v1` | ошибка lint, тест или сборка |
+| Клиент (lint + build) | ESLint (`npm run lint`), тесты клиента (`node --test`), сборка Vite с `VITE_API_URL=/api/v1` | ошибка lint, тест или сборка |
 | Секреты (gitleaks) | вся история ветки (`fetch-depth: 0`), gitleaks v8.30.1 в Docker, найденные значения в журнале скрыты (`--redact`) | найден ключ, токен или пароль |
 | Зависимости (npm audit) | `npm audit --audit-level=high` для сервера и клиента | есть уязвимость уровня high или critical |
 

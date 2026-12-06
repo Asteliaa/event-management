@@ -28,9 +28,9 @@ server {
     # Заголовки безопасности SPA. Добавляются только к index.html и статике (location / и /assets/):
     # ответы backend (API, Swagger на /api/docs) идут со своими заголовками helmet. add_header в location
     # заменяет унаследованные, поэтому набор повторен в обоих location через переменные.
-    # Google Fonts в CSP временно: после переноса шрифтов в проект (этап 6) их источники убираются.
+    # Шрифты лежат в проекте, внешних источников стилей и шрифтов нет.
     # Камера нужна сканеру билетов (getUserMedia), остальное запрещено.
-    set $csp "default-src 'self'; script-src 'self' https://plausible.io; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data:; connect-src 'self' wss: https://plausible.io; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
+    set $csp "default-src 'self'; script-src 'self' https://plausible.io; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https: data:; connect-src 'self' wss: https://plausible.io; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
     set $permissions "camera=(self), microphone=(), geolocation=(), payment=()";
 
     gzip on;

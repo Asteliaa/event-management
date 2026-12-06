@@ -52,7 +52,7 @@ export default function AdminCategories () {
           {error && <ErrorState message={error} onRetry={reload} />}
           {data && (
             <table className='table table--cards'>
-              <thead><tr><th>Категория</th><th>Предстоящих</th><th aria-label='Действия' /></tr></thead>
+              <thead><tr><th>Категория</th><th>Предстоящих</th><th><span className='sr-only'>Действия</span></th></tr></thead>
               <tbody>
                 {data.map((c) => (
                   <tr key={c.id}>
@@ -69,7 +69,7 @@ export default function AdminCategories () {
           )}
         </div>
         <form className='card panel form' onSubmit={submit}>
-          <h3 className='panel__title'>{editing ? 'Изменить категорию' : 'Новая категория'}</h3>
+          <h2 className='panel__title'>{editing ? 'Изменить категорию' : 'Новая категория'}</h2>
           <Field label='Название'><input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required minLength={2} /></Field>
           <Field label='Цвет'><input type='color' value={form.color} onChange={(e) => setForm({ ...form, color: e.target.value })} /></Field>
           <Field label='Описание'><textarea rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></Field>

@@ -25,8 +25,21 @@ export const formatDateTime = (d) => `${formatDate(d)}, ${formatTime(d)}`
 // Подсказка «по вашему времени» рядом со временем мероприятия: намеренно в поясе браузера
 export const formatInBrowserZone = (d) => formatDateTime(d)
 
-// Пояс браузера пользователя (для формы мероприятия и подсказки «по вашему времени»)
-export const browserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+// Пояс по умолчанию, если пояс браузера определить не удалось
+export const DEFAULT_TIME_ZONE = 'Europe/Minsk'
+
+// Пояс браузера пользователя (для формы мероприятия и подсказки «по вашему времени»);
+// если браузер не отдал корректный IANA-пояс, подставляется Europe/Minsk
+export const browserTimeZone = () => {
+  try {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
+    if (zone) {
+      Intl.DateTimeFormat('ru-RU', { timeZone: zone })
+      return zone
+    }
+  } catch { /* неизвестный пояс: берём запасной */ }
+  return DEFAULT_TIME_ZONE
+}
 
 // Совпадает ли смещение пояса мероприятия с поясом пользователя в момент d
 export function sameOffset (d, tz) {

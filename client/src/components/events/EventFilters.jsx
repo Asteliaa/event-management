@@ -26,7 +26,7 @@ export default function EventFilters ({ values, search, onSearch, onChange, onRe
     <div className='filters' role='search'>
       <div className='filters__top'>
         <label className='filters__search'>
-          <Search size={18} aria-hidden='true' />
+          <Search size={20} aria-hidden='true' />
           <input type='search' placeholder='Название, описание или тег' value={search} onChange={(e) => onSearch(e.target.value)} aria-label='Поиск' maxLength={100} />
         </label>
         <select value={values.category || ''} onChange={(e) => onChange('category', e.target.value)} aria-label='Категория'>

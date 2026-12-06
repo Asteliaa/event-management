@@ -44,7 +44,7 @@ export function Pagination ({ page, pages, onChange }) {
   return (
     <nav className='pagination' aria-label='Страницы'>
       <button type='button' className='pagination__btn' disabled={page === 1} onClick={() => onChange(page - 1)} aria-label='Назад'>
-        <ChevronLeft size={18} />
+        <ChevronLeft size={20} />
       </button>
       {numbers.map((n, i) => (
         <span key={n} className='pagination__group'>
@@ -53,7 +53,7 @@ export function Pagination ({ page, pages, onChange }) {
         </span>
       ))}
       <button type='button' className='pagination__btn' disabled={page === pages} onClick={() => onChange(page + 1)} aria-label='Вперед'>
-        <ChevronRight size={18} />
+        <ChevronRight size={20} />
       </button>
     </nav>
   )
@@ -71,7 +71,7 @@ export function Modal ({ title, onClose, children, footer }) {
       <div className='modal__box'>
         <header className='modal__header'>
           <h3>{title}</h3>
-          <button type='button' className='icon-btn' onClick={onClose} aria-label='Закрыть'><X size={18} /></button>
+          <button type='button' className='icon-btn' onClick={onClose} aria-label='Закрыть'><X size={20} /></button>
         </header>
         <div className='modal__body'>{children}</div>
         {footer && <footer className='modal__footer'>{footer}</footer>}

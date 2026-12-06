@@ -30,9 +30,9 @@ export default function Header () {
             ? (
                 <>
                   <NotificationBell />
-                  <NavLink to='/profile/settings' className='avatar-link' title='Профиль' aria-label='Профиль'>
-                    <span className='avatar'>{initials || <User size={16} />}</span>
-                    <span className='avatar-link__name'>{user.name.split(' ')[0]}</span>
+                  <NavLink to='/profile/settings' className='avatar-link' title='Профиль'>
+                    <span className='avatar' aria-hidden='true'>{initials || <User size={16} />}</span>
+                    <span className='avatar-link__name'><span className='sr-only'>Профиль: </span>{user.name.split(' ')[0]}</span>
                   </NavLink>
                 </>
               )

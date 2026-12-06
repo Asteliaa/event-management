@@ -29,7 +29,7 @@ export default function NotificationBell () {
           <div className='notif__head'>
             <strong>Уведомления</strong>
             {unreadCount > 0 && (
-              <button type='button' className='link-btn' onClick={markAllRead}><CheckCheck size={14} /> Прочитать все</button>
+              <button type='button' className='link-btn' onClick={markAllRead}><CheckCheck size={16} /> Прочитать все</button>
             )}
           </div>
           {inbox.length === 0

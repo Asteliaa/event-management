@@ -43,10 +43,10 @@ export default function TicketPage () {
             <span className='display'>{event.startsAt ? eventDayMonth(event.startsAt, event.timezone) : '—'}</span>
             <span>{event.startsAt && <>{eventWeekdayTime(event.startsAt, event.timezone)}<br /></>}{full && placeOf(event)}</span>
           </span>
-          {data.attended && <p className='status status--ok'><CircleCheck size={18} /> Вы уже отмечены на входе</p>}
+          {data.attended && <p className='status status--ok'><CircleCheck size={20} /> Вы уже отмечены на входе</p>}
           <span className='row'>
             {event.startsAt && (
-              <a className='btn btn--primary' href={eventsApi.calendarUrl(event.id)} download><CalendarPlus size={18} /> Добавить в календарь</a>
+              <a className='btn btn--primary' href={eventsApi.calendarUrl(event.id)} download><CalendarPlus size={20} /> Добавить в календарь</a>
             )}
             <Link to={`/events/${event.id}`} className='btn btn--secondary'>О мероприятии</Link>
           </span>

@@ -50,7 +50,7 @@ export default function OrganizerEvents () {
       {data?.data.length > 0 && (
         <div className='card table-wrap table-wrap--cards'>
           <table className='table table--hover table--cards'>
-            <thead><tr><th>Название</th><th>Дата</th><th>Регистрации</th><th aria-label='Действия' /></tr></thead>
+            <thead><tr><th>Название</th><th>Дата</th><th>Регистрации</th><th><span className='sr-only'>Действия</span></th></tr></thead>
             <tbody>
               {data.data.map((e) => (
                 <tr key={e.id} className={e.status === 'cancelled' ? 'is-muted' : ''}>

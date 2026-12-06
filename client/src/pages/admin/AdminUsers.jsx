@@ -54,7 +54,7 @@ export default function AdminUsers () {
     <div className='stack'>
       <div className='page__head page__head--row'><h1>Пользователи</h1></div>
       <div className='toolbar'>
-        <div className='filters__search'><Search size={18} />
+        <div className='filters__search'><Search size={20} />
           <input type='search' placeholder='Имя или email' value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} aria-label='Поиск' />
         </div>
         <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }} aria-label='Состояние аккаунта'>
@@ -69,7 +69,7 @@ export default function AdminUsers () {
       {data && (
         <div className='card table-wrap table-wrap--cards'>
           <table className='table table--cards'>
-            <thead><tr><th>Пользователь</th><th>Роль</th><th>С нами с</th><th>Статус</th><th aria-label='Действия' /></tr></thead>
+            <thead><tr><th>Пользователь</th><th>Роль</th><th>С нами с</th><th>Статус</th><th><span className='sr-only'>Действия</span></th></tr></thead>
             <tbody>
               {data.data.map((u) => (
                 <tr key={u.id} className={u.blocked || u.status !== 'active' ? 'is-muted' : ''}>
@@ -88,7 +88,7 @@ export default function AdminUsers () {
                   <td data-label='Статус'><AccountState user={u} /></td>
                   <td className='table__actions'>
                     {u.id === me.id
-                      ? <ShieldCheck size={18} className='muted' title='Это вы' />
+                      ? <ShieldCheck size={20} className='muted' title='Это вы' />
                       : u.status !== 'deleted' && (
                         <>
                           {u.status === 'deactivated'

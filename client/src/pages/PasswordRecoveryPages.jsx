@@ -37,7 +37,7 @@ export function ForgotPasswordPage () {
   return (
     <div className='auth'>
       <form className='card auth__card' onSubmit={submit} noValidate>
-        <span className='logo__mark' aria-hidden='true'><KeyRound size={22} /></span>
+        <span className='logo__mark' aria-hidden='true'><KeyRound size={20} /></span>
         <h1>Восстановление пароля</h1>
         {/* разные key: иначе React переиспользует кнопку «Отправить еще раз» как кнопку отправки формы
             и щелчок по ней сразу отправляет форму повторно */}
@@ -135,7 +135,7 @@ export function ResetPasswordPage () {
   return (
     <div className='auth'>
       <form className='card auth__card' onSubmit={submit} noValidate>
-        <span className='logo__mark' aria-hidden='true'><KeyRound size={22} /></span>
+        <span className='logo__mark' aria-hidden='true'><KeyRound size={20} /></span>
         <h1>Новый пароль</h1>
         <p className='auth__sub'>После сохранения все сеансы на других устройствах завершатся.</p>
         <Field label='Новый пароль' error={errors.password} hint='Не короче 8 символов, буква и цифра'>

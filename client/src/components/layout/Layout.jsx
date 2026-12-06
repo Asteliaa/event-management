@@ -42,9 +42,9 @@ export default function Layout () {
         </div>
       </footer>
       <nav className='tabbar' aria-label='Нижняя панель'>
-        <NavLink to='/events'><CalendarDays size={20} strokeWidth={1.9} /><span>Афиша</span></NavLink>
-        <NavLink to={isAuthenticated ? '/profile' : '/login'} end={isAuthenticated}><Ticket size={20} strokeWidth={1.9} /><span>Билеты</span></NavLink>
-        <NavLink to={isAuthenticated ? '/profile/settings' : '/login'}><User size={20} strokeWidth={1.9} /><span>Профиль</span></NavLink>
+        <NavLink to='/events'><CalendarDays size={20} /><span>Афиша</span></NavLink>
+        <NavLink to={isAuthenticated ? '/profile' : '/login'} end={isAuthenticated}><Ticket size={20} /><span>Билеты</span></NavLink>
+        <NavLink to={isAuthenticated ? '/profile/settings' : '/login'}><User size={20} /><span>Профиль</span></NavLink>
       </nav>
       <Toasts />
     </div>

@@ -59,7 +59,7 @@ function QuestionDraft ({ initial, locked, formLocked, busy, onSave, onCancel, e
             </div>
           ))}
           {!locked && d.options.length < 10 && (
-            <button type='button' className='btn btn--ghost btn--sm' onClick={() => setD((x) => ({ ...x, options: [...x.options, { label: '' }] }))}><Plus size={14} /> Вариант</button>
+            <button type='button' className='btn btn--ghost btn--sm' onClick={() => setD((x) => ({ ...x, options: [...x.options, { label: '' }] }))}><Plus size={16} /> Вариант</button>
           )}
         </div>
       )}
@@ -124,7 +124,7 @@ export default function QuestionsEditor ({ event }) {
 
   return (
     <section className='card panel form'>
-      <h3 className='form__section-title'>Вопросы регистрации</h3>
+      <h2 className='form__section-title'>Вопросы регистрации</h2>
       <p className='muted small'>
         Участник отвечает на них при записи и может изменить ответы до начала. Ответы видят только организатор и администратор.
         После первой регистрации вопросы фиксируются, а новые вопросы (только необязательные) фиксируются сразу при добавлении:

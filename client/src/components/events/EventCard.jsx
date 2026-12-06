@@ -56,11 +56,11 @@ function FavoriteButton ({ eventId, title }) {
   const { ids, toggle, enabled } = useFavorites()
   const on = ids.has(eventId)
   if (!enabled) {
-    return <Link to='/login' className='fav' aria-label={`Войти, чтобы добавить в избранное: ${title}`}><Heart size={18} strokeWidth={1.9} /></Link>
+    return <Link to='/login' className='fav' aria-label={`Войти, чтобы добавить в избранное: ${title}`}><Heart size={20} /></Link>
   }
   return (
     <button type='button' className={`fav ${on ? 'is-on' : ''}`} aria-pressed={on} aria-label={on ? `Убрать из избранного: ${title}` : `В избранное: ${title}`} onClick={() => toggle(eventId)}>
-      <Heart size={18} strokeWidth={1.9} fill={on ? 'currentColor' : 'none'} />
+      <Heart size={20} fill={on ? 'currentColor' : 'none'} />
     </button>
   )
 }
@@ -76,7 +76,7 @@ export default function EventRow ({ event, compact = false, preview = false }) {
         <span className='event-row__main'>
           <span className='event-row__kicker'><TypeBadge type={event.type} /></span>
           <span className='event-row__title'>{event.title}</span>
-          <span className='event-row__place'><span>{event.location?.online ? <Video size={14} /> : <MapPin size={14} />} {placeOf(event)}</span></span>
+          <span className='event-row__place'><span>{event.location?.online ? <Video size={16} /> : <MapPin size={16} />} {placeOf(event)}</span></span>
         </span>
       </Link>
     )
@@ -88,7 +88,7 @@ export default function EventRow ({ event, compact = false, preview = false }) {
           <TypeBadge type={event.type} />
           {cancelled && <span className='flag flag--danger'>Отменено</span>}
         </span>
-        {preview ? <span className='fav' aria-hidden='true'><Heart size={18} strokeWidth={1.9} /></span> : <FavoriteButton eventId={event.id} title={event.title} />}
+        {preview ? <span className='fav' aria-hidden='true'><Heart size={20} /></span> : <FavoriteButton eventId={event.id} title={event.title} />}
       </div>
       <Link to={`/events/${event.id}`} className='ev-card__link'>
         {event.startsAt

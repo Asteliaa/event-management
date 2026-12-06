@@ -21,7 +21,7 @@ function Group ({ title, links, children }) {
     <div className='console__group'>
       <p className='console__group-title'>{title}</p>
       {links.map(({ to, label, icon: Icon, end }) => (
-        <NavLink key={to} to={to} end={end} className='console__link'><Icon size={18} strokeWidth={1.9} /> {label}</NavLink>
+        <NavLink key={to} to={to} end={end} className='console__link'><Icon size={20} /> {label}</NavLink>
       ))}
       {children}
     </div>
@@ -38,7 +38,7 @@ function ScannerLink () {
     .sort((a, b) => new Date(a.startsAt) - new Date(b.startsAt))[0]
   return (
     <NavLink to={target ? `/organizer/events/${target.id}/scanner` : '/organizer'} className='console__link'>
-      <ScanLine size={18} strokeWidth={1.9} /> Сканер билетов
+      <ScanLine size={20} /> Сканер билетов
     </NavLink>
   )
 }
@@ -57,7 +57,7 @@ export default function ConsoleLayout () {
   const initials = user?.name?.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase()
   return (
     <div className='console'>
-      <aside className='console__nav'>
+      <aside className='console__nav' aria-label='Боковая панель кабинета'>
         <Link to='/' className='logo' aria-label='MeetGrid, на афишу'><Logo /><span className='logo__name'>MeetGrid</span></Link>
         <nav aria-label='Разделы кабинета' ref={tabs}>
           <Group title='Организатор' links={ORGANIZER}><ScannerLink /></Group>
@@ -65,9 +65,9 @@ export default function ConsoleLayout () {
         </nav>
         <div className='console__foot'>
           <Link to='/events'>Вернуться к афише</Link>
-          <Link to='/profile/settings' className='console__user' aria-label={`Профиль: ${user?.name}`}>
-            <span className='avatar'>{initials}</span>
-            <span><b>{user?.name}</b><small>{isAdmin ? 'Администратор' : 'Организатор'}</small></span>
+          <Link to='/profile/settings' className='console__user'>
+            <span className='avatar' aria-hidden='true'>{initials}</span>
+            <span><b><span className='sr-only'>Профиль: </span>{user?.name}</b><small>{isAdmin ? 'Администратор' : 'Организатор'}</small></span>
           </Link>
         </div>
       </aside>

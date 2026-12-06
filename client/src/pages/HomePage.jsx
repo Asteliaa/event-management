@@ -31,17 +31,17 @@ const MONTHS = ['января', 'февраля', 'марта', 'апреля', 
 function WeekStrip ({ days, events }) {
   const dayKey = (e) => isoDay(new Date(e.startsAt))
   return (
-    <div role='list' className='week-strip'>
+    <div className='week-strip'>
       {days.map((d) => {
         const types = [...new Set(events.filter((e) => dayKey(e) === isoDay(d)).map((e) => e.type))]
         const next = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)
         return (
           <Link
-            key={d.toISOString()} role='listitem' className='week-day' to={`/events?from=${isoDay(d)}&to=${isoDay(next)}`}
-            aria-label={`${d.getDate()} ${MONTHS[d.getMonth()]}: ${types.length ? 'есть мероприятия' : 'мероприятий нет'}`}
+            key={d.toISOString()} className='week-day' to={`/events?from=${isoDay(d)}&to=${isoDay(next)}`}
           >
             <span className='week-day__name'>{DAY_NAMES[d.getDay()]}</span>
             <span className='week-day__num'>{String(d.getDate()).padStart(2, '0')}</span>
+            <span className='sr-only'>{MONTHS[d.getMonth()]}: {types.length ? 'есть мероприятия' : 'мероприятий нет'}</span>
             <span className='week-day__dots' aria-hidden='true'>
               {types.length ? types.map((t) => <i key={t} className={`dot dot--${t}`} />) : <i className='dot' />}
             </span>
@@ -67,7 +67,7 @@ function NextTile ({ event, loading }) {
           <span className='display tile__date'>{eventDayMonth(event.startsAt, event.timezone)}</span>
           <span className='muted tile__sub'>{placeOf(event)}</span>
         </span>
-        <span className='round-arrow' aria-hidden='true'><ArrowUpRight size={18} strokeWidth={2} /></span>
+        <span className='round-arrow' aria-hidden='true'><ArrowUpRight size={20} /></span>
       </span>
     </Link>
   )
@@ -90,7 +90,7 @@ function OnlineTile ({ events }) {
       </ul>
       <span className='tile__row tile__row--end'>
         <span className='muted'>Ссылка на трансляцию придёт в билете</span>
-        <Link to='/events?type=webinar&online=true' className='round-arrow' aria-label='Все онлайн-вебинары'><ArrowUpRight size={18} strokeWidth={2} /></Link>
+        <Link to='/events?type=webinar&online=true' className='round-arrow' aria-label='Все онлайн-вебинары'><ArrowUpRight size={20} /></Link>
       </span>
     </section>
   )
@@ -129,7 +129,7 @@ function TicketBlock ({ nearest }) {
       <div className='ticket-card__qr'>
         {qr
           ? <img src={qr} alt='QR-код билета' width='152' height='152' />
-          : <span className='ticket-card__placeholder' aria-hidden='true'><QrCode size={72} strokeWidth={1.5} /></span>}
+          : <span className='ticket-card__placeholder' aria-hidden='true'><QrCode size={72} /></span>}
         <b>{mine ? 'Покажите на входе' : 'QR-код появится после записи'}</b>
       </div>
     </div>

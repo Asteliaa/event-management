@@ -6,7 +6,8 @@ import { useDebounce } from '../hooks/useDebounce.js'
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
 import { eventsApi } from '../api/index.js'
 import EventRow, { EventRowSkeleton } from '../components/events/EventCard.jsx'
-import EventFilters, { periodRange } from '../components/events/EventFilters.jsx'
+import EventFilters from '../components/events/EventFilters.jsx'
+import { periodRange } from '../utils/period.js'
 import { EmptyState, ErrorState, Pagination } from '../components/ui/index.jsx'
 import { plural } from '../utils/format.js'
 
@@ -23,7 +24,7 @@ export default function CatalogPage () {
   // введенный текст попадает в URL через 400 мс после последнего нажатия
   useEffect(() => {
     if (debouncedSearch !== values.search) update('search', debouncedSearch)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- эффект должен срабатывать только при изменении текста поиска, update и values берутся актуальные
   }, [debouncedSearch])
 
   function update (key, value) {

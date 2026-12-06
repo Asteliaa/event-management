@@ -7,7 +7,8 @@ vi.mock('../../src/api/index.js', () => ({
   eventsApi: { cities: () => Promise.resolve(['Минск']) },
 }))
 
-import EventFilters, { periodRange } from '../../src/components/events/EventFilters.jsx'
+import EventFilters from '../../src/components/events/EventFilters.jsx'
+import { periodRange } from '../../src/utils/period.js'
 import { renderRouted } from './helpers.jsx'
 
 describe('фильтры афиши', () => {

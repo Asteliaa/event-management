@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { Eye, EyeOff } from 'lucide-react'
-import { Logo, HeroStar } from '../components/ui/Star.jsx'
+import { HeroStar } from '../components/ui/Star.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useNotifications } from '../context/NotificationContext.jsx'
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js'

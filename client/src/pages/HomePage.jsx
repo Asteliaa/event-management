@@ -50,8 +50,9 @@ function WeekStrip({ days, events }) {
   );
 }
 
-function NextTile({ event }) {
-  if (!event) return null;
+function NextTile({ event, loading }) {
+  // пока данные грузятся, место занято пустой плиткой: правая колонка не сдвигается
+  if (!event) return loading ? <div className="tile tile--next" aria-hidden="true" /> : null;
   return (
     <Link to={`/events/${event.id}`} className="tile tile--next">
       <span className="tile__row">
@@ -157,7 +158,7 @@ export default function HomePage() {
             {week.error ? <ErrorState message={week.error} onRetry={week.reload} /> : <WeekStrip days={days} events={week.data?.data || []} />}
           </div>
         </div>
-        <NextTile event={nearest} />
+        <NextTile event={nearest} loading={soon.loading || week.loading} />
         <OnlineTile events={online.data?.data || []} />
       </section>
 

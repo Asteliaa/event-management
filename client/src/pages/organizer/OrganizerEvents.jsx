@@ -69,7 +69,7 @@ export default function OrganizerEvents() {
                     <button type="button" className="icon-btn icon-btn--sm" title="Статистика" aria-label="Статистика" onClick={() => setStats(e)}><BarChart3 size={16} /></button>
                     <Link to={`/organizer/events/${e.id}/edit`} className="icon-btn icon-btn--sm" title="Редактировать" aria-label="Редактировать"><Pencil size={16} /></Link>
                     {e.status === 'published' && (
-                      <Link to={`/organizer/events/${e.id}/scanner`} className="icon-btn icon-btn--sm" title="Сканер билетов" aria-label="Сканер билетов"><ScanLine size={16} /></Link>
+                      <Link to={`/organizer/events/${e.id}/scanner`} className="btn btn--secondary btn--sm" title="Сканер билетов"><ScanLine size={16} /> Сканер</Link>
                     )}
                   </td>
                 </tr>

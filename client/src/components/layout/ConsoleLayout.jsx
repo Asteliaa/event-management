@@ -1,6 +1,8 @@
 import { Suspense } from 'react';
 import { Link, NavLink, Outlet } from 'react-router';
-import { CalendarRange, ChartColumn, List, Tags, Users } from 'lucide-react';
+import { CalendarRange, ChartColumn, List, ScanLine, Tags, Users } from 'lucide-react';
+import { useFetch } from '../../hooks/useFetch.js';
+import { eventsApi } from '../../api/index.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import Toasts from '../ui/Toasts.jsx';
 import { Spinner } from '../ui/index.jsx';
@@ -14,14 +16,30 @@ const ADMIN = [
   { to: '/admin/categories', label: 'Категории', icon: Tags },
 ];
 
-function Group({ title, links }) {
+function Group({ title, links, children }) {
   return (
     <div className="console__group">
       <p className="console__group-title">{title}</p>
       {links.map(({ to, label, icon: Icon, end }) => (
         <NavLink key={to} to={to} end={end} className="console__link"><Icon size={18} strokeWidth={1.9} /> {label}</NavLink>
       ))}
+      {children}
     </div>
+  );
+}
+
+// Пункт «Сканер билетов»: ведёт в сканер ближайшего опубликованного мероприятия организатора,
+// если такого нет – к списку мероприятий, где сканер открывается кнопкой в строке
+function ScannerLink() {
+  const { data } = useFetch((signal) => eventsApi.managed({ limit: 50 }, signal), []);
+  const now = Date.now();
+  const target = (data?.data || [])
+    .filter((e) => e.status === 'published' && e.startsAt && new Date(e.endsAt || e.startsAt).getTime() > now)
+    .sort((a, b) => new Date(a.startsAt) - new Date(b.startsAt))[0];
+  return (
+    <NavLink to={target ? `/organizer/events/${target.id}/scanner` : '/organizer'} className="console__link">
+      <ScanLine size={18} strokeWidth={1.9} /> Сканер билетов
+    </NavLink>
   );
 }
 
@@ -34,7 +52,7 @@ export default function ConsoleLayout() {
       <aside className="console__nav">
         <Link to="/" className="logo" aria-label="MeetGrid, на афишу"><Logo /><span className="logo__name">MeetGrid</span></Link>
         <nav aria-label="Разделы кабинета">
-          <Group title="Организатор" links={ORGANIZER} />
+          <Group title="Организатор" links={ORGANIZER}><ScannerLink /></Group>
           {isAdmin && <Group title="Администратор" links={ADMIN} />}
         </nav>
         <div className="console__foot">

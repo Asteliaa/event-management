@@ -1,6 +1,5 @@
 const { UniqueConstraintError, ForeignKeyConstraintError, ValidationError, DatabaseError } = require('sequelize')
 const ApiError = require('../utils/ApiError')
-const config = require('../config')
 const logger = require('../logger')
 
 const notFound = (req, res, next) => next(ApiError.notFound(`Эндпоинт ${req.method} ${req.originalUrl} не найден`))

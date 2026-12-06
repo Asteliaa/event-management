@@ -1,4 +1,3 @@
-const config = require('../config')
 const { withAdvisoryLock } = require('./lock')
 const logger = require('../logger')
 

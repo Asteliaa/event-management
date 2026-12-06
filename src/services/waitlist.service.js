@@ -16,8 +16,6 @@ const { canManageEvent } = require('./access')
 // - продвижение (waitlist-core) – по порядку, в одной транзакции с освобождением места;
 // - выход и закрытие очереди удаляют ответы очереди; они не подставляются при следующей записи.
 
-const validationError = (details) => new ApiError(422, 'Ошибка валидации данных', { details })
-
 const includeEvent = {
   association: 'event',
   attributes: ['id', 'title', 'type', 'startsAt', 'endsAt', 'coverUrl', 'status', 'capacity', 'seatsTaken',

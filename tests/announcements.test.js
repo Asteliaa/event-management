@@ -3,7 +3,7 @@
 // уведомления (только id и тип), событие Socket.IO после фиксации, кэширование и гонки
 const request = require('supertest')
 const { QueryTypes } = require('sequelize')
-const { useTestDB, createUser, createAdmin, createOrganizer, createEvent, inDays } = require('./helpers')
+const { useTestDB, createUser, createAdmin, createOrganizer, createEvent } = require('./helpers')
 const app = require('../src/app')
 const { sequelize, Announcement, Notification, Registration, WaitlistEntry } = require('../src/models')
 const notify = require('../src/socket/notify')

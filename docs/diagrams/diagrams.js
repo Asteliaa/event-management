@@ -255,7 +255,7 @@ function jwtScheme () {
   const e1 = d.node({ type: 'box', x: L - 50, y: 246, w: 80, h: 60, color: 'red', label: '401 или\n403', size: 13 })
   const a3 = d.node({ type: 'box', x: L, y: 360, w: 360, h: 74, color: 'green', label: 'jwt.sign({ id, role, tv }, JWT_SECRET,\n{ expiresIn: \'7d\' }), алгоритм HS256;\nответ { token, user }', size: 13 })
   const a4 = d.node({ type: 'box', x: L, y: 470, w: 360, h: 56, color: 'gray', label: 'Клиент сохраняет токен в localStorage\nи добавляет его к каждому запросу', size: 13 })
-  const tok = d.node({
+  d.node({
     type: 'box',
     x: 20,
     y: 580,
@@ -306,7 +306,6 @@ function jwtScheme () {
     align: 'left',
     label: '_Пользователь читается из базы при каждом запросе: смена роли_\n_и блокировка действуют сразу, без ожидания истечения токена._'
   })
-  void tok
   return d
 }
 

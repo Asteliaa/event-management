@@ -38,10 +38,6 @@ const lockEvent = async (eventId, transaction, mode = 'UPDATE') => {
   return event
 }
 
-const activeQuestions = (eventId, transaction) => RegistrationQuestion.findAll({
-  where: { eventId, hiddenAt: null }, order, transaction
-})
-
 const allQuestions = (eventId, transaction) => RegistrationQuestion.findAll({ where: { eventId }, order, transaction })
 
 const formOf = (event, questions) => ({

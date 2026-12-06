@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test')
-const { adminToken, register, asUser, auth, api, unwrap } = require('../helpers')
+const { adminToken, register, asUser, auth, api } = require('../helpers')
 
 test('администратор меняет роль и деактивирует пользователя', async ({ browser }) => {
   const user = await register('Админ Цель')

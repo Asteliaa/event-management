@@ -4,7 +4,6 @@ const ChatMessage = require('../models/ChatMessage')
 const mongo = require('../db/mongo')
 const { canManageEvent } = require('./access')
 const { isValidId } = require('../utils/id')
-const config = require('../config')
 const logger = require('../logger')
 
 // Чат мероприятия хранится в двух базах с четким разделением ответственности:

@@ -1,5 +1,6 @@
 const nodemailer = require('nodemailer')
 const config = require('../config')
+const logger = require('../logger')
 
 // Отправка писем через SMTP. Параметры – из окружения (config.mail); в разработке – Mailpit.
 // Письма только текстовые; вложения, файлы и внешние URL в содержимом запрещены
@@ -33,7 +34,7 @@ const send = async ({ to, subject, text }) => {
 // Фоновая отправка: результат не влияет на ответ API. В журнал попадает только код ошибки –
 // без адреса, темы и текста письма (в тексте может быть ссылка с токеном)
 const sendInBackground = (message, purpose) => send(message).catch((err) => {
-  if (!config.isTest) console.error(`Письмо не отправлено (${purpose}): ${err.code || err.name || 'ошибка SMTP'}`)
+  logger.error(`Письмо не отправлено (${purpose})`, { reason: err.code || err.name || 'ошибка SMTP' })
 })
 
 // Настроена ли отправка (SMTP_HOST или тестовый транспорт)

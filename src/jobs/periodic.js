@@ -1,5 +1,6 @@
 const config = require('../config')
 const { withAdvisoryLock } = require('./lock')
+const logger = require('../logger')
 
 // Периодическая фоновая задача: проход раз в intervalMs под рекомендательной блокировкой PostgreSQL.
 // - Пока предыдущий проход этого экземпляра не завершен, новый не начинается.
@@ -17,7 +18,7 @@ const createPeriodicJob = ({ name, lockKey, run, onResult }) => {
         if (!skipped && onResult) onResult(result)
         return { skipped, result }
       } catch (err) {
-        if (!config.isTest) console.error(`Ошибка фоновой задачи «${name}»:`, err.message)
+        logger.error(`Ошибка фоновой задачи «${name}»`, { error: err.message })
         return { skipped: false, result: null, error: err }
       } finally {
         current = null

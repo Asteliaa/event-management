@@ -2,6 +2,7 @@ const config = require('../config')
 const emailReminders = require('../services/email-reminder.service')
 const { LOCK_KEYS, withAdvisoryLock } = require('./lock')
 const { createPeriodicJob } = require('./periodic')
+const logger = require('../logger')
 
 // Отдельный проход планировщика для писем-напоминаний (email-outbox: после фиксации уведомлений, со своим интервалом).
 // Интервал между попытками одного письма – config.emailReminders.retryMs; без SMTP_HOST проход ничего не делает.
@@ -13,7 +14,7 @@ const job = createPeriodicJob({
   lockKey: LOCK_KEYS.emailOutbox,
   run: () => emailReminders.runOnce(),
   onResult: ({ sent, failed }) => {
-    if ((sent || failed) && !config.isTest) console.log(`Письма-напоминания: отправлено ${sent}, ошибок ${failed}`)
+    if (sent || failed) logger.info('Письма-напоминания отправлены', { sent, failed })
   }
 })
 

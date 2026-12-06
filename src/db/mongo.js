@@ -7,6 +7,7 @@
 const os = require('node:os')
 const mongoose = require('mongoose')
 const config = require('../config')
+const logger = require('../logger')
 
 mongoose.set('bufferCommands', false)
 mongoose.set('strictQuery', true)
@@ -17,7 +18,7 @@ let retryTimer = null
 let stopped = false
 
 const log = (...args) => {
-  if (!config.isTest) console.log(...args)
+  logger.info(args.join(' '))
 }
 
 // Адрес без логина и пароля – для журналов
@@ -40,7 +41,7 @@ const setAvailable = (value) => {
     try {
       fn(value)
     } catch (err) {
-      console.error('Ошибка обработчика состояния MongoDB:', err.message)
+      logger.error('Ошибка обработчика состояния MongoDB', { error: err.message })
     }
   }
 }
@@ -76,7 +77,7 @@ const connect = async (url = config.mongo.url) => {
 // Фоновое подключение с повторами: сервер стартует, даже если MongoDB еще не поднялась
 const start = () => {
   if (!config.mongo.url) {
-    console.warn('MONGO_URI не задан: чат мероприятий будет недоступен')
+    logger.warn('MONGO_URI не задан: чат мероприятий будет недоступен')
     return
   }
   const attempt = async () => {

@@ -7,6 +7,7 @@ const brand = require('../config/brand')
 const ApiError = require('../utils/ApiError')
 const mail = require('./mail.service')
 const notify = require('../socket/notify')
+const logger = require('../logger')
 
 // Восстановление пароля.
 // - Запрос: одинаковый ответ для любого адреса; письмо получает только аккаунт, которому восстановление
@@ -69,7 +70,7 @@ const requestReset = async ({ email }) => {
   if (!canRecover(user)) return { delivery: null }
   return {
     delivery: issueAndSend(user).catch((err) => {
-      if (!config.isTest) console.error(`Токен восстановления не выдан: ${err.code || err.name}`)
+      logger.error('Токен восстановления не выдан', { reason: err.code || err.name })
     })
   }
 }

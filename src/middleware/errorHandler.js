@@ -1,6 +1,7 @@
 const { UniqueConstraintError, ForeignKeyConstraintError, ValidationError, DatabaseError } = require('sequelize')
 const ApiError = require('../utils/ApiError')
 const config = require('../config')
+const logger = require('../logger')
 
 const notFound = (req, res, next) => next(ApiError.notFound(`Эндпоинт ${req.method} ${req.originalUrl} не найден`))
 
@@ -31,7 +32,7 @@ const errorHandler = (err, req, res, next) => {
     error = new ApiError(422, 'Данные нарушают ограничения базы данных', { code: 'CONSTRAINT_VIOLATION' })
   } else if (!(err instanceof ApiError)) {
     // только стек: у ошибок Sequelize в полях sql и parameters может оказаться содержимое запроса
-    if (!config.isTest) console.error(err.stack || String(err))
+    logger.error('Необработанная ошибка запроса', { err })
     error = new ApiError(500, 'Внутренняя ошибка сервера')
   }
 

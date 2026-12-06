@@ -8,6 +8,7 @@ const YAML = require('yaml')
 const swaggerUi = require('swagger-ui-express')
 const brand = require('./config/brand')
 const config = require('./config')
+const logger = require('./logger')
 const apiRouter = require('./routes')
 const { notFound, errorHandler } = require('./middleware/errorHandler')
 
@@ -34,7 +35,13 @@ app.use((req, res, next) => {
 })
 app.use(cors({ origin: config.clientUrl, exposedHeaders: ['Location', 'RateLimit', 'X-Instance'] }))
 app.use(express.json({ limit: '100kb' }))
-if (!config.isTest) app.use(morgan(config.isProd ? 'combined' : 'dev'))
+// в production в журнал попадает путь без query-string (в нем бывают токены и адреса), запись идет через логгер
+morgan.token('path', (req) => (req.originalUrl || req.url || '').split('?')[0])
+if (!config.isTest) {
+  app.use(morgan(config.isProd ? ':remote-addr :method :path :status :res[content-length] - :response-time ms' : 'dev', {
+    stream: { write: (line) => logger.info(line.trim()) }
+  }))
+}
 
 // Документация API (OpenAPI 3) – http://localhost:5000/api/docs
 const openapi = YAML.parse(fs.readFileSync(path.join(__dirname, '..', 'docs', 'openapi.yaml'), 'utf8'))

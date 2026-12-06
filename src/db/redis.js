@@ -6,6 +6,7 @@
 // /ready показывает redis: down, Socket.IO рассылает события только своим клиентам, лимиты считаются в памяти.
 const { createClient } = require('redis')
 const config = require('../config')
+const logger = require('../logger')
 
 let pub = null   // команды и публикация сообщений адаптера
 let sub = null   // подписка адаптера (соединение в режиме подписки не выполняет другие команды)
@@ -13,7 +14,7 @@ let wasReady = false
 const listeners = new Set()
 
 const log = (...args) => {
-  if (!config.isTest) console.log(...args)
+  logger.info(args.join(' '))
 }
 
 // Адрес без пароля – для журналов

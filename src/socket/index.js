@@ -9,13 +9,14 @@ const socketAuth = require('./auth')
 const { isValidId } = require('../utils/id')
 const notify = require('./notify')
 const qrLogin = require('../services/qr-login.service')
+const logger = require('../logger')
 
 const { rooms } = notify
 
 // Не больше 5 сообщений чата за 5 секунд с одного соединения
 const RATE_LIMIT = { count: 5, windowMs: 5000 }
 
-const log = config.isTest ? () => {} : console.log
+const log = (message) => logger.info(message)
 
 // Подтверждение (acknowledgement): клиент может не передать функцию обратного вызова
 const reply = (ack, data) => {

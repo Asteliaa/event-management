@@ -5,6 +5,7 @@ const mongo = require('../db/mongo')
 const { canManageEvent } = require('./access')
 const { isValidId } = require('../utils/id')
 const config = require('../config')
+const logger = require('../logger')
 
 // Чат мероприятия хранится в двух базах с четким разделением ответственности:
 // - PostgreSQL – единственный источник истины о пользователях, мероприятиях, участии и правах доступа;
@@ -20,7 +21,7 @@ const config = require('../config')
 
 const HISTORY_LIMIT = 50
 
-const log = config.isTest ? () => {} : console.log
+const log = (message) => logger.info(message)
 
 class ChatUnavailableError extends Error {
   constructor (cause) {

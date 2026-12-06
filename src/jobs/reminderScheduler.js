@@ -4,6 +4,7 @@ const notificationService = require('../services/notification.service')
 const waitlist = require('../services/waitlist-core')
 const { LOCK_KEYS, withAdvisoryLock } = require('./lock')
 const { createPeriodicJob } = require('./periodic')
+const logger = require('../logger')
 
 // Планировщик напоминаний: раз в intervalMs в одной транзакции выбирает наступившие напоминания,
 // записывает уведомления и помечает напоминания отправленными; после фиксации отправляет уведомления
@@ -27,7 +28,7 @@ const job = createPeriodicJob({
   lockKey: LOCK_KEYS.reminders,
   run: () => runOnce(),
   onResult: (sent) => {
-    if (sent && !config.isTest) console.log(`Напоминаний отправлено: ${sent}`)
+    if (sent) logger.info('Напоминания отправлены', { sent })
   }
 })
 

@@ -231,7 +231,7 @@ export default function EventFormPage() {
         </div>
         <aside className="form-preview">
           <p className="muted small">Предпросмотр в каталоге</p>
-          <div className="agenda"><EventRow event={{ ...preview, title: form.title || 'Название мероприятия', seatsTaken: 0, seatsLeft: preview.capacity }} /></div>
+          <div className="agenda"><EventRow preview event={{ ...preview, title: form.title || 'Название мероприятия', seatsTaken: 0, seatsLeft: preview.capacity }} /></div>
         </aside>
       </div>
     </form>

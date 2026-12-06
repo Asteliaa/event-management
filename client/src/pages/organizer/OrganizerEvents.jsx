@@ -64,12 +64,12 @@ export default function OrganizerEvents() {
                     {e.registrations.cancelled > 0 && <small className="muted">отменено {e.registrations.cancelled}</small>}
                   </td>
                   <td className="table__actions">
-                    <Link to={`/events/${e.id}`} className="icon-btn icon-btn--sm" title="Открыть"><Eye size={16} /></Link>
-                    <button type="button" className="icon-btn icon-btn--sm" title="Участники" onClick={() => setParticipants(e)}><Users size={16} /></button>
-                    <button type="button" className="icon-btn icon-btn--sm" title="Статистика" onClick={() => setStats(e)}><BarChart3 size={16} /></button>
-                    <Link to={`/organizer/events/${e.id}/edit`} className="icon-btn icon-btn--sm" title="Редактировать"><Pencil size={16} /></Link>
+                    <Link to={`/events/${e.id}`} className="icon-btn icon-btn--sm" title="Открыть" aria-label="Открыть"><Eye size={16} /></Link>
+                    <button type="button" className="icon-btn icon-btn--sm" title="Участники" aria-label="Участники" onClick={() => setParticipants(e)}><Users size={16} /></button>
+                    <button type="button" className="icon-btn icon-btn--sm" title="Статистика" aria-label="Статистика" onClick={() => setStats(e)}><BarChart3 size={16} /></button>
+                    <Link to={`/organizer/events/${e.id}/edit`} className="icon-btn icon-btn--sm" title="Редактировать" aria-label="Редактировать"><Pencil size={16} /></Link>
                     {e.status === 'published' && (
-                      <Link to={`/organizer/events/${e.id}/scanner`} className="icon-btn icon-btn--sm" title="Сканер билетов"><ScanLine size={16} /></Link>
+                      <Link to={`/organizer/events/${e.id}/scanner`} className="icon-btn icon-btn--sm" title="Сканер билетов" aria-label="Сканер билетов"><ScanLine size={16} /></Link>
                     )}
                   </td>
                 </tr>

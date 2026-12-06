@@ -67,7 +67,7 @@ export function FavoriteButton({ eventId, title }) {
 
 // Карточка мероприятия: плашка формата, сердечко, крупная дата, название, место, места.
 // compact – строка для боковых списков
-export default function EventRow({ event, compact = false }) {
+export default function EventRow({ event, compact = false, preview = false }) {
   const cancelled = event.status === 'cancelled';
   if (compact) {
     return (
@@ -88,7 +88,7 @@ export default function EventRow({ event, compact = false }) {
           <TypeBadge type={event.type} />
           {cancelled && <span className="flag flag--danger">Отменено</span>}
         </span>
-        <FavoriteButton eventId={event.id} title={event.title} />
+        {preview ? <span className="fav" aria-hidden="true"><Heart size={18} strokeWidth={1.9} /></span> : <FavoriteButton eventId={event.id} title={event.title} />}
       </div>
       <Link to={`/events/${event.id}`} className="ev-card__link">
         {event.startsAt ? (

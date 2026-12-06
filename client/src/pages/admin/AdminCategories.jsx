@@ -45,7 +45,7 @@ export default function AdminCategories() {
 
   return (
     <div className="stack">
-      <h1>Категории</h1>
+      <div className="page__head page__head--row"><h1>Категории</h1></div>
       <div className="form-layout">
         <div className="card table-wrap">
           {loading && !data && <Spinner />}

@@ -48,18 +48,18 @@ export default function OrganizerEvents () {
         <EmptyState icon={Plus} title='Мероприятий пока нет' text='Создайте первое мероприятие – оно появится здесь.' />
       )}
       {data?.data.length > 0 && (
-        <div className='card table-wrap'>
-          <table className='table table--hover'>
-            <thead><tr><th>Название</th><th className='hide-mobile'>Дата</th><th>Регистрации</th><th aria-label='Действия' /></tr></thead>
+        <div className='card table-wrap table-wrap--cards'>
+          <table className='table table--hover table--cards'>
+            <thead><tr><th>Название</th><th>Дата</th><th>Регистрации</th><th aria-label='Действия' /></tr></thead>
             <tbody>
               {data.data.map((e) => (
                 <tr key={e.id} className={e.status === 'cancelled' ? 'is-muted' : ''}>
-                  <td>
+                  <td className='table__title'>
                     <b>{e.title}</b>
                     <small className='muted'>{TYPE_LABELS[e.type]}, {EVENT_STATUS_LABELS[e.status].toLowerCase()}</small>
                   </td>
-                  <td className='hide-mobile nowrap'>{e.startsAt ? formatEventMoment(e.startsAt, e.timezone, { date: 'short' }) : 'без даты'}</td>
-                  <td className='nowrap'>
+                  <td className='nowrap' data-label='Дата'>{e.startsAt ? formatEventMoment(e.startsAt, e.timezone, { date: 'short' }) : 'без даты'}</td>
+                  <td className='nowrap' data-label='Регистрации'>
                     {e.registrations.active}{e.capacity ? ` / ${e.capacity}` : ''}
                     {e.registrations.cancelled > 0 && <small className='muted'>отменено {e.registrations.cancelled}</small>}
                   </td>

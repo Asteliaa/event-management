@@ -2,14 +2,20 @@
 
 ## Непрерывная интеграция (GitHub Actions)
 
-Файл `.github/workflows/ci.yml`. Workflow запускается при каждом push в любую ветку и при каждом pull request.
+Файл `.github/workflows/ci.yml`. Запуск: push в `develop` и pull request в `develop`. Права `contents: read`, у каждой задачи `timeout-minutes`, новый запуск той же ветки отменяет предыдущий (`concurrency`). Версия Node берется из `.nvmrc`, зависимости ставятся `npm ci` с кешем npm.
 
-| Job | Что проверяет | Когда падает |
-|---|---|---|
-| Сервер (Jest) | все тесты сервера (`npm test`) на временных сервисах PostgreSQL 16, MongoDB 7 и Redis 7 | хотя бы один тест не прошел |
-| Клиент (lint + build) | ESLint (`npm run lint`), тесты клиента (`node --test`), сборка Vite с `VITE_API_URL=/api/v1` | ошибка lint, тест или сборка |
-| Секреты (gitleaks) | вся история ветки (`fetch-depth: 0`), gitleaks v8.30.1 в Docker, найденные значения в журнале скрыты (`--redact`) | найден ключ, токен или пароль |
-| Зависимости (npm audit) | `npm audit --audit-level=high` для сервера и клиента | есть уязвимость уровня high или critical |
+| Задача | Что проверяет | Когда падает | Старт |
+|---|---|---|---|
+| Линтер | `npm run lint` сервера и клиента (ESLint, без предупреждений) | ошибка или предупреждение | сразу |
+| Сервер (Jest) | тесты сервера на временных PostgreSQL 16, MongoDB 7 и Redis 7 (у каждого healthcheck) | тест не прошел | сразу |
+| Клиент (тесты) | `node --test` и Vitest | тест не прошел | сразу |
+| Клиент (сборка) | `vite build` с `VITE_API_URL=/api/v1` | ошибка сборки | сразу |
+| Docker | сборка образов `backend` (корневой `Dockerfile`) и `web` (`client/Dockerfile`) без публикации: те же файлы собирает Railway | образ не собирается | после линтера |
+| Сквозные тесты | Playwright на одноразовом стенде в раннере; отчет и журналы загружаются артефактом `playwright-report` только при падении | сценарий не прошел | после линтера |
+| Секреты (gitleaks) | вся история ветки (`fetch-depth: 0`), gitleaks v8.30.1 в Docker, значения скрыты (`--redact`) | найден ключ, токен или пароль | сразу |
+| Зависимости (npm audit) | `npm audit --omit=dev --audit-level=high` для сервера и клиента | есть high или critical | сразу |
+
+Секреты в workflow только тестовые и одноразовые: ключи JWT, пароли администратора и демо-пользователей для сквозных тестов генерируются внутри workflow (`openssl rand`) и маскируются в журнале.
 
 Тестовые сервисы:
 
@@ -32,7 +38,7 @@
 
 Файл `.github/dependabot.yml`: раз в неделю для npm сервера, npm клиента, Dockerfile и GitHub Actions. Обновления minor и patch объединены в один запрос. Целевая ветка `develop`.
 
-GitHub читает `dependabot.yml` только из ветки по умолчанию (`main`). Пока файл есть только в `develop`, запросы на обновление не создаются. Чтобы включить Dependabot, файл нужно перенести в `main`.
+GitHub читает `dependabot.yml` только из ветки по умолчанию (`main`). Пока ветка по умолчанию `main`, запросы на обновление не создаются: после переключения по умолчанию на `develop` (см. «Настройки GitHub») Dependabot заработает.
 
 ## Непрерывная поставка (Railway)
 
@@ -40,11 +46,21 @@ GitHub читает `dependabot.yml` только из ветки по умол�
 
 1. push в `develop`;
 2. Railway видит новый коммит, и деплой ждет в состоянии WAITING;
-3. GitHub Actions выполняет все четыре job;
+3. GitHub Actions выполняет все задачи workflow;
 4. все зеленые – Railway собирает образ, у backend выполняет `npm run deploy:prepare` (миграции, seed при `SEED_ON_DEPLOY=true`), ждет ответа `/health` и переключает трафик;
-5. хотя бы один job красный – деплой пропускается, в работе остается прежняя версия.
+5. хотя бы одна задача красная – деплой пропускается, в работе остается прежняя версия.
 
 Откат на прежнюю версию – кнопкой Rollback у предыдущего деплоя (docs/deploy-railway.md, раздел «Где что смотреть»).
+
+## Настройки GitHub (делает владелец)
+
+Репозиторий → **Settings**:
+
+1. **General** → **Default branch** → переключить на `develop` (кнопка со стрелками), подтвердить.
+2. **Branches** → **Add branch ruleset** (или Add classic branch protection rule) для `develop`: включить **Require status checks to pass** и выбрать задачи `Линтер (сервер и клиент)`, `Сервер (Jest)`, `Клиент (тесты)`, `Клиент (сборка)`, `Docker (web и backend)`, `Сквозные тесты (Playwright)`, `Секреты (gitleaks)`, `Зависимости (npm audit)` (они появятся в списке после первого прогона); включить **Block force pushes** и оставить включенным запрет удаления ветки (**Restrict deletions**). Если нужно по-прежнему вливать PR самой, не включайте обязательный review.
+3. **Code security** → включить **Secret scanning** и **Push protection**.
+
+После смены ветки по умолчанию файл `.github/dependabot.yml` начнет работать (GitHub читает его из ветки по умолчанию).
 
 ## Журнал прогонов
 

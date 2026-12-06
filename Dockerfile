@@ -7,7 +7,8 @@ ENV NODE_ENV=production
 # Сначала только package*.json: слой с зависимостями пересобирается,
 # только когда они меняются, а не при каждой правке кода
 COPY package*.json ./
-RUN npm ci --omit=dev && npm cache clean --force
+# --ignore-scripts: скрипт prepare (хуки git) в образе не нужен, а scripts/ на этом слое еще не скопирована
+RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
 
 COPY . .
 

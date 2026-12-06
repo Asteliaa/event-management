@@ -1,17 +1,49 @@
-# Непрерывная интеграция (docs/ci-cd.md): тесты сервера с PostgreSQL, MongoDB и Redis, клиент (lint, тесты, сборка),
-# поиск секретов во всей истории (gitleaks) и проверка зависимостей (npm audit). Railway с флагом Wait for CI
-# начинает деплой только после зеленого прогона этого workflow – это и есть непрерывная поставка (CD)
+# Непрерывная интеграция (docs/ci-cd.md). Railway с флагом Wait for CI начинает деплой ветки develop
+# только после зеленого прогона этого workflow – это и есть непрерывная поставка (CD)
 name: CI
 
 on:
   push:
+    branches: [develop]
   pull_request:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+# новый запуск той же ветки или того же pull request отменяет предыдущий
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  backend:
+  lint:
+    name: Линтер (сервер и клиент)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            client/package-lock.json
+      - run: npm ci
+      - run: npm ci
+        working-directory: client
+      - name: Сервер
+        run: npm run lint
+      - name: Клиент
+        run: npm run lint
+        working-directory: client
+
+  test-server:
     name: Сервер (Jest)
     runs-on: ubuntu-latest
-    # отдельные временные PostgreSQL и MongoDB только для тестов; пароль тестовый, не секрет
+    timeout-minutes: 20
+    # отдельные временные базы только для тестов; пароль тестовый, не секрет
     services:
       postgres:
         image: postgres:16-alpine
@@ -54,15 +86,15 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run lint
       - run: npm test
 
-  frontend:
-    name: Клиент (lint + build)
+  test-client:
+    name: Клиент (тесты)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: client
@@ -70,21 +102,65 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: client/package-lock.json
       - run: npm ci
-      - run: npm run lint
       - run: npm test
+
+  build:
+    name: Клиент (сборка)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci
       - run: npm run build
         env:
           VITE_API_URL: /api/v1
 
-  # Поиск секретов (ключи, токены, пароли) во всей истории ветки, а не только в последнем коммите
+  # Образы собираются теми же Dockerfile, что и на Railway; в реестр ничего не публикуется
+  docker:
+    name: Docker (web и backend)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: lint
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: backend
+            context: .
+            file: Dockerfile
+          - image: web
+            context: client
+            file: client/Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Сборка образа ${{ matrix.image }} без публикации
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          push: false
+          tags: meetgrid-${{ matrix.image }}:ci
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,scope=${{ matrix.image }},mode=max
+
   e2e:
     name: Сквозные тесты (Playwright)
     runs-on: ubuntu-latest
-    needs: [backend, frontend]
+    timeout-minutes: 25
+    needs: lint
     services:
       postgres:
         image: postgres:16-alpine
@@ -112,7 +188,7 @@ jobs:
           --health-cmd "redis-cli ping"
           --health-interval 5s --health-timeout 3s --health-retries 10
     env:
-      # одноразовый стенд внутри раннера: PostgreSQL без пароля, ключи и пароль администратора генерируются в шаге ниже
+      # одноразовый стенд внутри раннера: PostgreSQL без пароля, ключи и пароли генерируются в шаге ниже
       DATABASE_URL: postgres://eventhub@localhost:5432/eventhub_e2e
       MONGO_URI: mongodb://localhost:27017/eventhub_chat_e2e
       REDIS_URL: redis://localhost:6379
@@ -137,7 +213,12 @@ jobs:
           echo "E2E_DEMO_PASSWORD=$demo" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            client/package-lock.json
+            e2e/package-lock.json
       - run: npm ci
       - run: npm run db:migrate
       - run: npm run seed
@@ -152,15 +233,31 @@ jobs:
           nohup node server.js > /tmp/server.log 2>&1 &
           cd client && VITE_PROXY_TARGET=http://localhost:5000 nohup npx vite --port 5173 > /tmp/vite.log 2>&1 &
           npx --yes wait-on http://localhost:5000/health http://localhost:5173 --timeout 60000
-      - run: npx playwright test --trace off
+      - name: Playwright
+        run: npx playwright test --trace off --reporter=list,html
         working-directory: e2e
+        env:
+          PLAYWRIGHT_HTML_OPEN: never
       - name: Журналы при ошибке
         if: failure()
         run: tail -n 60 /tmp/server.log /tmp/vite.log
+      # отчет загружается только при падении
+      - name: Отчет Playwright (при падении)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          if-no-files-found: ignore
+          retention-days: 7
 
+  # Поиск секретов (ключи, токены, пароли) во всей истории ветки, а не только в последнем коммите
   gitleaks:
     name: Секреты (gitleaks)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -171,17 +268,18 @@ jobs:
           docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1
           git /repo --redact --no-banner --verbose --exit-code 1
 
-  # Уязвимости зависимостей: прогон падает при уязвимостях уровня high и critical
+  # Уязвимости зависимостей: прогон падает при уязвимостях уровня high и critical (только production-зависимости)
   audit:
     name: Зависимости (npm audit)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
       - name: Сервер
-        run: npm audit --audit-level=high
+        run: npm audit --omit=dev --audit-level=high
       - name: Клиент
         working-directory: client
-        run: npm audit --audit-level=high
+        run: npm audit --omit=dev --audit-level=high

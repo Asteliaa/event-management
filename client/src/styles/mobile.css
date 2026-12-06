@@ -53,6 +53,7 @@
   /* ---------- Главная ---------- */
   .home-top .tile { min-height: 0; }
   .tile { gap: var(--sp-2); padding: var(--sp-4); }
+  .tile__row, .tile__tags, .ticket-card__when { flex-wrap: wrap; }
   .tile__title { font-size: 1.25rem; }
   .week-strip { gap: 0; margin-inline: calc(-1 * var(--sp-3)); grid-template-columns: repeat(7, minmax(44px, 1fr)); overflow-x: auto; scrollbar-width: none; }
   .week-day { min-height: 64px; justify-content: center; }

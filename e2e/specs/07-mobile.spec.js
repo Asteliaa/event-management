@@ -33,6 +33,11 @@ async function check (page, url) {
   await page.goto(url)
   await page.waitForLoadState('networkidle')
   const m = await page.evaluate(() => ({
+    // элементы, выходящие за правый край: помогают найти причину, если проверка ниже упадёт
+    wide: [...document.querySelectorAll('body *')]
+      .filter((el) => el.getClientRects().length > 0 && el.getBoundingClientRect().right > document.documentElement.clientWidth + 0.5)
+      .slice(0, 6)
+      .map((el) => `${el.tagName.toLowerCase()}.${String(el.className.baseVal ?? el.className).slice(0, 40)} ${Math.round(el.getBoundingClientRect().right)}`),
     scrollWidth: document.documentElement.scrollWidth,
     clientWidth: document.documentElement.clientWidth,
     small: [...document.querySelectorAll('input, select, textarea')]
@@ -40,7 +45,7 @@ async function check (page, url) {
       .map((el) => ({ el: `${el.tagName.toLowerCase()}${el.type ? `[${el.type}]` : ''}${el.name ? `#${el.name}` : ''}`, size: parseFloat(window.getComputedStyle(el).fontSize) }))
       .filter((x) => x.size < 16),
   }))
-  expect(m.scrollWidth, `${url}: горизонтальная прокрутка`).toBeLessThanOrEqual(m.clientWidth)
+  expect(m.scrollWidth, `${url}: горизонтальная прокрутка, шире окна: ${m.wide.join('; ')}`).toBeLessThanOrEqual(m.clientWidth)
   expect(m.small, `${url}: поля мельче 16 px`).toEqual([])
 }
 

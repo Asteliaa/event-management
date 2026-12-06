@@ -1,6 +1,6 @@
-import api, { API_URL } from './client.js';
+import api, { API_URL } from './client.js'
 
-const data = (res) => res.data;
+const data = (res) => res.data
 
 // Слой доступа к API: компоненты вызывают эти функции и не знают об адресах и axios
 
@@ -27,7 +27,7 @@ export const authApi = {
   favorites: () => api.get('/auth/me/favorites').then(data),
   addFavorite: (id) => api.put(`/auth/me/favorites/${id}`),
   removeFavorite: (id) => api.delete(`/auth/me/favorites/${id}`),
-};
+}
 
 export const eventsApi = {
   list: (params, signal) => api.get('/events', { params, signal }).then(data),
@@ -59,7 +59,7 @@ export const eventsApi = {
   // чек-ин по QR-билету (организатор, администратор) и сводка для экрана сканера
   checkIn: (id, token) => api.post(`/events/${id}/check-in`, { token }).then(data),
   checkInSummary: (id) => api.get(`/events/${id}/check-in`).then(data),
-};
+}
 
 export const registrationsApi = {
   // свой QR-билет: { token, qr (SVG), event, expiresAt, attended }
@@ -69,7 +69,7 @@ export const registrationsApi = {
   updateAnswers: (id, body) => api.put(`/registrations/${id}/answers`, body).then(data),
   // reason – обязательна, если отменяет организатор или администратор
   cancel: (id, reason) => api.delete(`/registrations/${id}`, reason ? { data: { reason } } : undefined).then(data),
-};
+}
 
 // Лист ожидания (К2): autoPromote: true – согласие на автоматическую запись при освобождении места
 export const waitlistApi = {
@@ -78,7 +78,7 @@ export const waitlistApi = {
   leave: (id) => api.delete(`/waitlist/${id}`).then(data),
   updateAnswers: (id, body) => api.put(`/waitlist/${id}/answers`, body).then(data),
   mine: (params) => api.get('/auth/me/waitlist', { params }).then(data),
-};
+}
 
 // Объявления (К3). Ответы сервер не кэширует (no-store); клиент хранит их только в состоянии страницы
 export const announcementsApi = {
@@ -87,14 +87,14 @@ export const announcementsApi = {
   create: (eventId, body) => api.post(`/events/${eventId}/announcements`, body).then(data),
   update: (id, body) => api.patch(`/announcements/${id}`, body).then(data),
   remove: (id) => api.delete(`/announcements/${id}`),
-};
+}
 
 export const remindersApi = {
   list: (params) => api.get('/reminders', { params }).then(data),
   create: (body) => api.post('/reminders', body).then(data),
   update: (id, body) => api.patch(`/reminders/${id}`, body).then(data),
   remove: (id) => api.delete(`/reminders/${id}`),
-};
+}
 
 // История уведомлений (напоминания, перенос, смена места, отмена)
 export const notificationsApi = {
@@ -102,14 +102,14 @@ export const notificationsApi = {
   unreadCount: () => api.get('/notifications/unread-count').then(data),
   setRead: (id, read = true) => api.patch(`/notifications/${id}`, { read }).then(data),
   readAll: () => api.post('/notifications/read-all').then(data),
-};
+}
 
 export const categoriesApi = {
   list: () => api.get('/categories').then(data),
   create: (body) => api.post('/categories', body).then(data),
   update: (id, body) => api.patch(`/categories/${id}`, body).then(data),
   remove: (id) => api.delete(`/categories/${id}`),
-};
+}
 
 export const adminApi = {
   stats: () => api.get('/admin/stats').then(data),
@@ -119,4 +119,4 @@ export const adminApi = {
   reactivateUser: (id) => api.post(`/admin/users/${id}/reactivate`).then(data),
   // удаление = обезличивание; 409 ORGANIZER_HAS_FUTURE_EVENTS, если есть будущие опубликованные мероприятия
   removeUser: (id) => api.delete(`/admin/users/${id}`),
-};
+}

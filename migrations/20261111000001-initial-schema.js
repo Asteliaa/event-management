@@ -9,12 +9,12 @@
 // - инварианты счетчика мест (неотрицательность, не больше вместимости) проверяет сама БД.
 
 const up = async ({ context: queryInterface }) => {
-    const q = (sql) => queryInterface.sequelize.query(sql);
+  const q = (sql) => queryInterface.sequelize.query(sql)
 
-    // Сортировка названий по правилам русского языка (кириллица раньше латиницы, как в MongoDB collation ru)
-    await q(`CREATE COLLATION IF NOT EXISTS ru_icu (provider = icu, locale = 'ru')`);
+  // Сортировка названий по правилам русского языка (кириллица раньше латиницы, как в MongoDB collation ru)
+  await q('CREATE COLLATION IF NOT EXISTS ru_icu (provider = icu, locale = \'ru\')')
 
-    await q(`
+  await q(`
         CREATE TABLE users (
             id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
             name          varchar(80)  NOT NULL CHECK (length(btrim(name)) > 0),
@@ -26,9 +26,9 @@ const up = async ({ context: queryInterface }) => {
             created_at    timestamptz  NOT NULL DEFAULT now(),
             updated_at    timestamptz  NOT NULL DEFAULT now(),
             CONSTRAINT users_email_key UNIQUE (email)
-        )`);
+        )`)
 
-    await q(`
+  await q(`
         CREATE TABLE categories (
             id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
             name        varchar(60)  NOT NULL,
@@ -39,9 +39,9 @@ const up = async ({ context: queryInterface }) => {
             updated_at  timestamptz  NOT NULL DEFAULT now(),
             CONSTRAINT categories_name_key UNIQUE (name),
             CONSTRAINT categories_slug_key UNIQUE (slug)
-        )`);
+        )`)
 
-    await q(`
+  await q(`
         CREATE TABLE events (
             id              bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
             title           varchar(150)  NOT NULL,
@@ -66,13 +66,13 @@ const up = async ({ context: queryInterface }) => {
             CONSTRAINT events_capacity_positive CHECK (capacity IS NULL OR capacity >= 1),
             CONSTRAINT events_seats_non_negative CHECK (seats_taken >= 0),
             CONSTRAINT events_seats_within_capacity CHECK (capacity IS NULL OR seats_taken <= capacity)
-        )`);
-    await q('CREATE INDEX events_starts_at_idx ON events (starts_at)');
-    await q('CREATE INDEX events_category_starts_at_idx ON events (category_id, starts_at)');
-    await q('CREATE INDEX events_organizer_idx ON events (organizer_id)');
-    await q('CREATE INDEX events_tags_idx ON events USING gin (tags)');
+        )`)
+  await q('CREATE INDEX events_starts_at_idx ON events (starts_at)')
+  await q('CREATE INDEX events_category_starts_at_idx ON events (category_id, starts_at)')
+  await q('CREATE INDEX events_organizer_idx ON events (organizer_id)')
+  await q('CREATE INDEX events_tags_idx ON events USING gin (tags)')
 
-    await q(`
+  await q(`
         CREATE TABLE registrations (
             id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
             event_id   bigint       NOT NULL REFERENCES events (id) ON DELETE CASCADE,
@@ -84,10 +84,10 @@ const up = async ({ context: queryInterface }) => {
             updated_at timestamptz  NOT NULL DEFAULT now(),
             -- текущее поведение: одна запись на пару (мероприятие, пользователь), повторная запись реактивирует ее
             CONSTRAINT registrations_event_user_key UNIQUE (event_id, user_id)
-        )`);
-    await q('CREATE INDEX registrations_user_created_idx ON registrations (user_id, created_at DESC)');
+        )`)
+  await q('CREATE INDEX registrations_user_created_idx ON registrations (user_id, created_at DESC)')
 
-    await q(`
+  await q(`
         CREATE TABLE reminders (
             id             bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
             user_id        bigint      NOT NULL REFERENCES users (id) ON DELETE CASCADE,
@@ -101,12 +101,12 @@ const up = async ({ context: queryInterface }) => {
             created_at     timestamptz NOT NULL DEFAULT now(),
             updated_at     timestamptz NOT NULL DEFAULT now(),
             CONSTRAINT reminders_user_event_offset_key UNIQUE (user_id, event_id, offset_minutes)
-        )`);
-    // планировщик выбирает только неотправленные – частичный индекс
-    await q(`CREATE INDEX reminders_pending_remind_at_idx ON reminders (remind_at) WHERE status = 'pending'`);
-    await q('CREATE INDEX reminders_event_idx ON reminders (event_id)');
+        )`)
+  // планировщик выбирает только неотправленные – частичный индекс
+  await q('CREATE INDEX reminders_pending_remind_at_idx ON reminders (remind_at) WHERE status = \'pending\'')
+  await q('CREATE INDEX reminders_event_idx ON reminders (event_id)')
 
-    await q(`
+  await q(`
         CREATE TABLE messages (
             id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
             event_id   bigint       NOT NULL REFERENCES events (id) ON DELETE CASCADE,
@@ -115,25 +115,25 @@ const up = async ({ context: queryInterface }) => {
             author     varchar(80)  NOT NULL,
             text       varchar(500) NOT NULL CHECK (length(btrim(text)) > 0),
             created_at timestamptz  NOT NULL DEFAULT now()
-        )`);
-    await q('CREATE INDEX messages_event_created_idx ON messages (event_id, created_at DESC, id DESC)');
+        )`)
+  await q('CREATE INDEX messages_event_created_idx ON messages (event_id, created_at DESC, id DESC)')
 
-    await q(`
+  await q(`
         CREATE TABLE favorites (
             user_id    bigint      NOT NULL REFERENCES users (id) ON DELETE CASCADE,
             event_id   bigint      NOT NULL REFERENCES events (id) ON DELETE CASCADE,
             created_at timestamptz NOT NULL DEFAULT now(),
             PRIMARY KEY (user_id, event_id)
-        )`);
-    await q('CREATE INDEX favorites_event_idx ON favorites (event_id)');
-};
+        )`)
+  await q('CREATE INDEX favorites_event_idx ON favorites (event_id)')
+}
 
 const down = async ({ context: queryInterface }) => {
-    const q = (sql) => queryInterface.sequelize.query(sql);
-    for (const table of ['favorites', 'messages', 'reminders', 'registrations', 'events', 'categories', 'users']) {
-        await q(`DROP TABLE IF EXISTS ${table}`);
-    }
-    await q('DROP COLLATION IF EXISTS ru_icu');
-};
+  const q = (sql) => queryInterface.sequelize.query(sql)
+  for (const table of ['favorites', 'messages', 'reminders', 'registrations', 'events', 'categories', 'users']) {
+    await q(`DROP TABLE IF EXISTS ${table}`)
+  }
+  await q('DROP COLLATION IF EXISTS ru_icu')
+}
 
-module.exports = { up, down };
+module.exports = { up, down }

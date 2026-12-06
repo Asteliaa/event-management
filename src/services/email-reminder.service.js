@@ -1,8 +1,8 @@
-const { QueryTypes } = require('sequelize');
-const { sequelize } = require('../models');
-const config = require('../config');
-const mail = require('./mail.service');
-const { formatEventMoment } = require('../utils/eventTime');
+const { QueryTypes } = require('sequelize')
+const { sequelize } = require('../models')
+const config = require('../config')
+const mail = require('./mail.service')
+const { formatEventMoment } = require('../utils/eventTime')
 
 // Email-напоминания: outbox на таблице notifications (docs/email-reminders.md).
 // Письмо никогда не отправляется внутри транзакции:
@@ -11,7 +11,7 @@ const { formatEventMoment } = require('../utils/eventTime');
 // 2) письма отправляются после фиксации; 3) итог записывается отдельными обновлениями.
 
 const claim = (now, { retryMs, maxAttempts, batch, maxAgeMs }) => sequelize.transaction(async (transaction) => {
-    const rows = await sequelize.query(
+  const rows = await sequelize.query(
         `SELECT n.id, u.email, u.name, e.id AS event_id, e.title, e.starts_at, e.timezone
          FROM notifications n
          JOIN users u ON u.id = n.user_id
@@ -27,23 +27,23 @@ const claim = (now, { retryMs, maxAttempts, batch, maxAgeMs }) => sequelize.tran
          LIMIT :batch
          FOR UPDATE OF n SKIP LOCKED`,
         { replacements: { now, retry: retryMs, maxAge: maxAgeMs, maxAttempts, batch }, type: QueryTypes.SELECT, transaction }
-    );
-    if (!rows.length) return [];
-    await sequelize.query(
-        'UPDATE notifications SET email_attempts = email_attempts + 1, email_last_attempt_at = :now WHERE id IN (:ids)',
-        { replacements: { now, ids: rows.map((r) => r.id) }, transaction }
-    );
-    return rows;
-});
+  )
+  if (!rows.length) return []
+  await sequelize.query(
+    'UPDATE notifications SET email_attempts = email_attempts + 1, email_last_attempt_at = :now WHERE id IN (:ids)',
+    { replacements: { now, ids: rows.map((r) => r.id) }, transaction }
+  )
+  return rows
+})
 
 // Текст письма: название, время в поясе мероприятия и ссылка на карточку.
 // Онлайн-ссылки подключения в письме нет: ее показывает только карточка мероприятия по правам доступа
 const buildMessage = (row) => {
-    const when = formatEventMoment(row.starts_at, row.timezone);
-    return {
-        to: row.email,
-        subject: `Напоминание: «${row.title}» начнется ${when}`,
-        text: [
+  const when = formatEventMoment(row.starts_at, row.timezone)
+  return {
+    to: row.email,
+    subject: `Напоминание: «${row.title}» начнется ${when}`,
+    text: [
             `Здравствуйте, ${row.name}!`,
             '',
             `Напоминаем: мероприятие «${row.title}» начнется ${when}.`,
@@ -51,35 +51,35 @@ const buildMessage = (row) => {
             `Подробности: ${config.appUrl}/events/${row.event_id}`,
             '',
             'Письма-напоминания можно отключить в личном кабинете: профиль – настройки.'
-        ].join('\n')
-    };
-};
+    ].join('\n')
+  }
+}
 
-const errorCode = (err) => String(err?.code || err?.name || 'SMTP_ERROR').slice(0, 100);
+const errorCode = (err) => String(err?.code || err?.name || 'SMTP_ERROR').slice(0, 100)
 
 // Один проход: возвращает число отправленных и неудачных писем. Без настроенной почты ничего не делает
 const runOnce = async (now = new Date(), options = config.emailReminders) => {
-    if (!mail.isConfigured()) return { claimed: 0, sent: 0, failed: 0, skipped: true };
-    const rows = await claim(now, options);
-    let sent = 0;
-    let failed = 0;
-    for (const row of rows) {
-        try {
-            await mail.send(buildMessage(row));
-            await sequelize.query(
-                'UPDATE notifications SET email_sent_at = now(), email_last_error = NULL WHERE id = :id',
-                { replacements: { id: row.id } }
-            );
-            sent += 1;
-        } catch (err) {
-            await sequelize.query(
-                'UPDATE notifications SET email_last_error = :error WHERE id = :id',
-                { replacements: { id: row.id, error: errorCode(err) } }
-            );
-            failed += 1;
-        }
+  if (!mail.isConfigured()) return { claimed: 0, sent: 0, failed: 0, skipped: true }
+  const rows = await claim(now, options)
+  let sent = 0
+  let failed = 0
+  for (const row of rows) {
+    try {
+      await mail.send(buildMessage(row))
+      await sequelize.query(
+        'UPDATE notifications SET email_sent_at = now(), email_last_error = NULL WHERE id = :id',
+        { replacements: { id: row.id } }
+      )
+      sent += 1
+    } catch (err) {
+      await sequelize.query(
+        'UPDATE notifications SET email_last_error = :error WHERE id = :id',
+        { replacements: { id: row.id, error: errorCode(err) } }
+      )
+      failed += 1
     }
-    return { claimed: rows.length, sent, failed, skipped: false };
-};
+  }
+  return { claimed: rows.length, sent, failed, skipped: false }
+}
 
-module.exports = { runOnce, claim, buildMessage };
+module.exports = { runOnce, claim, buildMessage }

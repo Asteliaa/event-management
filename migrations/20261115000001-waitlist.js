@@ -11,13 +11,13 @@
 // - notifications.type: + waitlist_promoted, waitlist_closed.
 // Существующие данные не меняются; откат удаляет только новое.
 
-const OLD_TYPES = ['reminder', 'event_rescheduled', 'event_location_changed', 'event_cancelled', 'registration_cancelled'];
-const NEW_TYPES = [...OLD_TYPES, 'waitlist_promoted', 'waitlist_closed'];
-const list = (types) => types.map((t) => `'${t}'`).join(', ');
+const OLD_TYPES = ['reminder', 'event_rescheduled', 'event_location_changed', 'event_cancelled', 'registration_cancelled']
+const NEW_TYPES = [...OLD_TYPES, 'waitlist_promoted', 'waitlist_closed']
+const list = (types) => types.map((t) => `'${t}'`).join(', ')
 
 const up = async ({ context: queryInterface }) => {
-    const q = (sql) => queryInterface.sequelize.query(sql);
-    await q(`CREATE TABLE waitlist_entries (
+  const q = (sql) => queryInterface.sequelize.query(sql)
+  await q(`CREATE TABLE waitlist_entries (
         id bigserial PRIMARY KEY,
         event_id bigint NOT NULL REFERENCES events (id) ON DELETE CASCADE,
         user_id bigint NOT NULL REFERENCES users (id) ON DELETE CASCADE,
@@ -35,12 +35,12 @@ const up = async ({ context: queryInterface }) => {
         CONSTRAINT waitlist_entries_registration_check CHECK (status = 'promoted' OR registration_id IS NULL),
         -- (id, event_id) – цель составного внешнего ключа из ответов
         CONSTRAINT waitlist_entries_id_event_key UNIQUE (id, event_id)
-    )`);
-    await q(`CREATE UNIQUE INDEX waitlist_entries_one_waiting ON waitlist_entries (event_id, user_id) WHERE status = 'waiting'`);
-    await q(`CREATE INDEX waitlist_entries_queue_idx ON waitlist_entries (event_id, id) WHERE status = 'waiting'`);
-    await q('CREATE INDEX waitlist_entries_user_idx ON waitlist_entries (user_id, created_at DESC)');
+    )`)
+  await q('CREATE UNIQUE INDEX waitlist_entries_one_waiting ON waitlist_entries (event_id, user_id) WHERE status = \'waiting\'')
+  await q('CREATE INDEX waitlist_entries_queue_idx ON waitlist_entries (event_id, id) WHERE status = \'waiting\'')
+  await q('CREATE INDEX waitlist_entries_user_idx ON waitlist_entries (user_id, created_at DESC)')
 
-    await q(`CREATE TABLE waitlist_answers (
+  await q(`CREATE TABLE waitlist_answers (
         id bigserial PRIMARY KEY,
         entry_id bigint NOT NULL,
         event_id bigint NOT NULL,
@@ -57,20 +57,20 @@ const up = async ({ context: queryInterface }) => {
         CONSTRAINT waitlist_answers_unique UNIQUE (entry_id, question_id),
         CONSTRAINT waitlist_answers_one_value CHECK (num_nonnulls(text_value, option_id, checked) = 1),
         CONSTRAINT waitlist_answers_text_check CHECK (text_value IS NULL OR char_length(btrim(text_value)) >= 1)
-    )`);
-    await q('CREATE INDEX waitlist_answers_question_idx ON waitlist_answers (question_id)');
+    )`)
+  await q('CREATE INDEX waitlist_answers_question_idx ON waitlist_answers (question_id)')
 
-    await q('ALTER TABLE notifications DROP CONSTRAINT notifications_type_check');
-    await q(`ALTER TABLE notifications ADD CONSTRAINT notifications_type_check CHECK (type IN (${list(NEW_TYPES)}))`);
-};
+  await q('ALTER TABLE notifications DROP CONSTRAINT notifications_type_check')
+  await q(`ALTER TABLE notifications ADD CONSTRAINT notifications_type_check CHECK (type IN (${list(NEW_TYPES)}))`)
+}
 
 const down = async ({ context: queryInterface }) => {
-    const q = (sql) => queryInterface.sequelize.query(sql);
-    await q(`DELETE FROM notifications WHERE type IN ('waitlist_promoted', 'waitlist_closed')`);
-    await q('ALTER TABLE notifications DROP CONSTRAINT notifications_type_check');
-    await q(`ALTER TABLE notifications ADD CONSTRAINT notifications_type_check CHECK (type IN (${list(OLD_TYPES)}))`);
-    await q('DROP TABLE waitlist_answers');
-    await q('DROP TABLE waitlist_entries');
-};
+  const q = (sql) => queryInterface.sequelize.query(sql)
+  await q('DELETE FROM notifications WHERE type IN (\'waitlist_promoted\', \'waitlist_closed\')')
+  await q('ALTER TABLE notifications DROP CONSTRAINT notifications_type_check')
+  await q(`ALTER TABLE notifications ADD CONSTRAINT notifications_type_check CHECK (type IN (${list(OLD_TYPES)}))`)
+  await q('DROP TABLE waitlist_answers')
+  await q('DROP TABLE waitlist_entries')
+}
 
-module.exports = { up, down };
+module.exports = { up, down }

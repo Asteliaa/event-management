@@ -1,122 +1,122 @@
 // Единая точка чтения переменных окружения: остальной код не обращается к process.env напрямую
-require('dotenv').config();
-const brand = require('./brand');
+require('dotenv').config()
+const brand = require('./brand')
 
-const env = process.env.NODE_ENV || 'development';
+const env = process.env.NODE_ENV || 'development'
 
 const config = {
-    env,
-    isTest: env === 'test',
-    isProd: env === 'production',
-    port: Number(process.env.PORT) || 5000,
-    // адрес прослушивания: :: – все адреса IPv6 и IPv4 (приватная сеть Railway работает по IPv6);
-    // если IPv6 в системе выключен, server.js переходит на 0.0.0.0
-    host: process.env.HOST || '::',
-    // имя экземпляра backend для заголовка X-Instance и /ready: INSTANCE_ID, на Railway – id реплики
-    // (RAILWAY_REPLICA_ID), иначе имя хоста (в Docker это id контейнера)
-    instanceId: process.env.INSTANCE_ID || process.env.RAILWAY_REPLICA_ID || require('os').hostname(),
-    // сколько ждать корректного завершения по SIGTERM/SIGINT, прежде чем завершить процесс принудительно (мс)
-    shutdownTimeoutMs: Number(process.env.SHUTDOWN_TIMEOUT_MS) || 10_000,
-    db: {
-        // postgres://user:password@host:5432/database
-        get url() {
-            return process.env.DATABASE_URL;
-        },
-        // DB_SSL=true – для управляемых облачных баз (Render, Supabase и т. п.)
-        ssl: process.env.DB_SSL === 'true',
-        logging: process.env.DB_LOGGING === 'true'
+  env,
+  isTest: env === 'test',
+  isProd: env === 'production',
+  port: Number(process.env.PORT) || 5000,
+  // адрес прослушивания: :: – все адреса IPv6 и IPv4 (приватная сеть Railway работает по IPv6);
+  // если IPv6 в системе выключен, server.js переходит на 0.0.0.0
+  host: process.env.HOST || '::',
+  // имя экземпляра backend для заголовка X-Instance и /ready: INSTANCE_ID, на Railway – id реплики
+  // (RAILWAY_REPLICA_ID), иначе имя хоста (в Docker это id контейнера)
+  instanceId: process.env.INSTANCE_ID || process.env.RAILWAY_REPLICA_ID || require('node:os').hostname(),
+  // сколько ждать корректного завершения по SIGTERM/SIGINT, прежде чем завершить процесс принудительно (мс)
+  shutdownTimeoutMs: Number(process.env.SHUTDOWN_TIMEOUT_MS) || 10_000,
+  db: {
+    // postgres://user:password@host:5432/database
+    get url () {
+      return process.env.DATABASE_URL
     },
-    // MongoDB – только сообщения чата мероприятий. Остальные данные и права доступа – в PostgreSQL.
-    // Без MONGO_URI или при недоступной MongoDB приложение работает, а чат сообщает, что временно недоступен
-    mongo: {
-        // mongodb://user:password@host:27017/eventhub_chat
-        get url() {
-            return process.env.MONGO_URI;
-        },
-        // пауза между попытками подключения, если MongoDB недоступна при запуске
-        retryMs: Number(process.env.MONGO_RETRY_MS) || 5000,
-        // сколько ждать ответа сервера MongoDB, прежде чем считать его недоступным
-        timeoutMs: Number(process.env.MONGO_TIMEOUT_MS) || 3000
+    // DB_SSL=true – для управляемых облачных баз (Render, Supabase и т. п.)
+    ssl: process.env.DB_SSL === 'true',
+    logging: process.env.DB_LOGGING === 'true'
+  },
+  // MongoDB – только сообщения чата мероприятий. Остальные данные и права доступа – в PostgreSQL.
+  // Без MONGO_URI или при недоступной MongoDB приложение работает, а чат сообщает, что временно недоступен
+  mongo: {
+    // mongodb://user:password@host:27017/eventhub_chat
+    get url () {
+      return process.env.MONGO_URI
     },
-    // Redis – только для нескольких экземпляров backend: адаптер Socket.IO и общие лимиты запросов.
-    // Без REDIS_URL приложение работает как один экземпляр (события и лимиты – в памяти процесса)
-    redis: {
-        // redis://[:password@]host:6379[/db]
-        get url() {
-            return process.env.REDIS_URL || '';
-        },
-        connectTimeoutMs: Number(process.env.REDIS_CONNECT_TIMEOUT_MS) || 3000,
-        // наибольшая пауза между попытками переподключения
-        retryMaxMs: Number(process.env.REDIS_RETRY_MAX_MS) || 3000
+    // пауза между попытками подключения, если MongoDB недоступна при запуске
+    retryMs: Number(process.env.MONGO_RETRY_MS) || 5000,
+    // сколько ждать ответа сервера MongoDB, прежде чем считать его недоступным
+    timeoutMs: Number(process.env.MONGO_TIMEOUT_MS) || 3000
+  },
+  // Redis – только для нескольких экземпляров backend: адаптер Socket.IO и общие лимиты запросов.
+  // Без REDIS_URL приложение работает как один экземпляр (события и лимиты – в памяти процесса)
+  redis: {
+    // redis://[:password@]host:6379[/db]
+    get url () {
+      return process.env.REDIS_URL || ''
     },
-    chat: {
-        // как часто сверять сообщения чата в MongoDB с PostgreSQL (удаленные аккаунты и мероприятия)
-        reconcileIntervalMs: Number(process.env.CHAT_RECONCILE_INTERVAL_MS) || 10 * 60_000
+    connectTimeoutMs: Number(process.env.REDIS_CONNECT_TIMEOUT_MS) || 3000,
+    // наибольшая пауза между попытками переподключения
+    retryMaxMs: Number(process.env.REDIS_RETRY_MAX_MS) || 3000
+  },
+  chat: {
+    // как часто сверять сообщения чата в MongoDB с PostgreSQL (удаленные аккаунты и мероприятия)
+    reconcileIntervalMs: Number(process.env.CHAT_RECONCILE_INTERVAL_MS) || 10 * 60_000
+  },
+  clientUrl: (process.env.CLIENT_URL || 'http://localhost:5173').split(',').map((s) => s.trim()),
+  jwt: {
+    get secret () {
+      return process.env.JWT_SECRET
     },
-    clientUrl: (process.env.CLIENT_URL || 'http://localhost:5173').split(',').map((s) => s.trim()),
-    jwt: {
-        get secret() {
-            return process.env.JWT_SECRET;
-        },
-        expiresIn: process.env.JWT_EXPIRES_IN || '7d'
-    },
-    bcryptRounds: 10,
-    // Вход по QR-коду (только с Redis): время жизни одноразовой сессии, секунды
-    qrLogin: {
-        get ttlSec() {
-            return Number(process.env.QR_LOGIN_TTL_SEC) || 60;
-        }
-    },
-    // QR-билеты: секрет подписи HMAC-SHA256 (отдельный от JWT_SECRET) и окно чек-ина
-    ticket: {
-        get secret() {
-            return process.env.TICKET_SECRET;
-        },
-        // отметка прихода открывается за checkInBeforeMinutes до начала и закрывается с окончанием мероприятия
-        checkInBeforeMinutes: 120
-    },
-    // Письма-напоминания (docs/email-reminders.md): отдельный проход планировщика с простым интервалом между попытками
-    emailReminders: {
-        intervalMs: Number(process.env.EMAIL_REMINDERS_INTERVAL_MS) || 30_000,
-        retryMs: Number(process.env.EMAIL_REMINDERS_RETRY_MS) || 120_000,
-        maxAttempts: Number(process.env.EMAIL_REMINDERS_MAX_ATTEMPTS) || 5,
-        batch: Number(process.env.EMAIL_REMINDERS_BATCH) || 50,
-        // старше этого возраста уведомление письмом уже не рассылается
-        maxAgeMs: Number(process.env.EMAIL_REMINDERS_MAX_AGE_MS) || 24 * 3600e3
-    },
-    reminders: {
-        // как часто планировщик проверяет наступившие напоминания
-        intervalMs: Number(process.env.REMINDER_INTERVAL_MS) || 30_000,
-        // автоматическое напоминание при регистрации: за сутки до начала
-        defaultOffsetMinutes: 24 * 60
-    },
-    rateLimit: {
-        windowMs: 15 * 60 * 1000,
-        authMax: Number(process.env.AUTH_RATE_LIMIT) || 20,
-        // окно лимита входа (мс); отдельная настройка нужна тестам, по умолчанию 15 минут
-        authWindowMs: Number(process.env.AUTH_RATE_WINDOW_MS) || 15 * 60 * 1000,
-        // восстановление пароля: запросы с одного IP за 15 минут и письма на один адрес за час
-        resetIpMax: Number(process.env.RESET_RATE_LIMIT_IP) || 10,
-        resetEmailMax: Number(process.env.RESET_RATE_LIMIT_EMAIL) || 3
-    },
-    // Доверенный адрес клиента для ссылок в письмах: берется из конфигурации, а не из заголовка Host запроса
-    get appUrl() {
-        return (process.env.APP_URL || config.clientUrl[0]).replace(/\/+$/, '');
-    },
-    passwordReset: {
-        ttlMinutes: 30
-    },
-    // SMTP для писем (восстановление пароля). В разработке – Mailpit (SMTP_HOST=127.0.0.1, SMTP_PORT=1025);
-    // без SMTP_HOST письма не отправляются (в журнал пишется только факт сбоя, без адреса и ссылки)
-    mail: {
-        get host() { return process.env.SMTP_HOST || ''; },
-        get port() { return Number(process.env.SMTP_PORT) || 1025; },
-        // true – SMTPS (обычно порт 465); иначе STARTTLS, если сервер его предлагает
-        get secure() { return process.env.SMTP_SECURE === 'true'; },
-        get user() { return process.env.SMTP_USER || ''; },
-        get pass() { return process.env.SMTP_PASS || ''; },
-        get from() { return process.env.MAIL_FROM || brand.mailFrom; }
+    expiresIn: process.env.JWT_EXPIRES_IN || '7d'
+  },
+  bcryptRounds: 10,
+  // Вход по QR-коду (только с Redis): время жизни одноразовой сессии, секунды
+  qrLogin: {
+    get ttlSec () {
+      return Number(process.env.QR_LOGIN_TTL_SEC) || 60
     }
-};
+  },
+  // QR-билеты: секрет подписи HMAC-SHA256 (отдельный от JWT_SECRET) и окно чек-ина
+  ticket: {
+    get secret () {
+      return process.env.TICKET_SECRET
+    },
+    // отметка прихода открывается за checkInBeforeMinutes до начала и закрывается с окончанием мероприятия
+    checkInBeforeMinutes: 120
+  },
+  // Письма-напоминания (docs/email-reminders.md): отдельный проход планировщика с простым интервалом между попытками
+  emailReminders: {
+    intervalMs: Number(process.env.EMAIL_REMINDERS_INTERVAL_MS) || 30_000,
+    retryMs: Number(process.env.EMAIL_REMINDERS_RETRY_MS) || 120_000,
+    maxAttempts: Number(process.env.EMAIL_REMINDERS_MAX_ATTEMPTS) || 5,
+    batch: Number(process.env.EMAIL_REMINDERS_BATCH) || 50,
+    // старше этого возраста уведомление письмом уже не рассылается
+    maxAgeMs: Number(process.env.EMAIL_REMINDERS_MAX_AGE_MS) || 24 * 3600e3
+  },
+  reminders: {
+    // как часто планировщик проверяет наступившие напоминания
+    intervalMs: Number(process.env.REMINDER_INTERVAL_MS) || 30_000,
+    // автоматическое напоминание при регистрации: за сутки до начала
+    defaultOffsetMinutes: 24 * 60
+  },
+  rateLimit: {
+    windowMs: 15 * 60 * 1000,
+    authMax: Number(process.env.AUTH_RATE_LIMIT) || 20,
+    // окно лимита входа (мс); отдельная настройка нужна тестам, по умолчанию 15 минут
+    authWindowMs: Number(process.env.AUTH_RATE_WINDOW_MS) || 15 * 60 * 1000,
+    // восстановление пароля: запросы с одного IP за 15 минут и письма на один адрес за час
+    resetIpMax: Number(process.env.RESET_RATE_LIMIT_IP) || 10,
+    resetEmailMax: Number(process.env.RESET_RATE_LIMIT_EMAIL) || 3
+  },
+  // Доверенный адрес клиента для ссылок в письмах: берется из конфигурации, а не из заголовка Host запроса
+  get appUrl () {
+    return (process.env.APP_URL || config.clientUrl[0]).replace(/\/+$/, '')
+  },
+  passwordReset: {
+    ttlMinutes: 30
+  },
+  // SMTP для писем (восстановление пароля). В разработке – Mailpit (SMTP_HOST=127.0.0.1, SMTP_PORT=1025);
+  // без SMTP_HOST письма не отправляются (в журнал пишется только факт сбоя, без адреса и ссылки)
+  mail: {
+    get host () { return process.env.SMTP_HOST || '' },
+    get port () { return Number(process.env.SMTP_PORT) || 1025 },
+    // true – SMTPS (обычно порт 465); иначе STARTTLS, если сервер его предлагает
+    get secure () { return process.env.SMTP_SECURE === 'true' },
+    get user () { return process.env.SMTP_USER || '' },
+    get pass () { return process.env.SMTP_PASS || '' },
+    get from () { return process.env.MAIL_FROM || brand.mailFrom }
+  }
+}
 
-module.exports = config;
+module.exports = config

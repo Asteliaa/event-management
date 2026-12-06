@@ -18,7 +18,7 @@ export default function Toasts () {
               {t.text}
               {t.link && <Link to={t.link} className='toast__link' onClick={() => dismiss(t.id)}>Открыть</Link>}
             </div>
-            <button type='button' className='icon-btn icon-btn--sm' onClick={() => dismiss(t.id)} aria-label='Закрыть'><X size={14} /></button>
+            <button type='button' className='icon-btn icon-btn--sm' onClick={() => dismiss(t.id)} aria-label='Закрыть'><X size={16} /></button>
           </div>
         )
       })}

@@ -49,7 +49,7 @@ export default function Dashboard () {
     <div className='stack'>
       <div className='page__head page__head--row'>
         <h1>Обзор</h1>
-        <Link to='/admin/events/new' className='btn btn--primary'><Plus size={18} /> Новое мероприятие</Link>
+        <Link to='/admin/events/new' className='btn btn--primary'><Plus size={20} /> Новое мероприятие</Link>
       </div>
       <div className='kpis'>
         {kpis.map(({ label, value }) => (
@@ -62,7 +62,7 @@ export default function Dashboard () {
 
       <div className='card panel'>
         <div className='panel__title-row'>
-          <h3 className='panel__title'>Регистрации за 14 дней</h3>
+          <h2 className='panel__title'>Регистрации за 14 дней</h2>
           <span className='muted small'>последняя неделя выделена</span>
         </div>
         <div className='columns' role='img' aria-label='График регистраций по дням'>
@@ -78,19 +78,19 @@ export default function Dashboard () {
 
       <div className='grid grid--2'>
         <div className='card panel'>
-          <h3 className='panel__title'>По форматам</h3>
+          <h2 className='panel__title'>По форматам</h2>
           <Bars items={data.byType} label={(t) => TYPE_LABELS[t.type]} value={(t) => t.events} color={(t) => `var(--${{ conference: 'conf', webinar: 'web', meeting: 'meet' }[t.type]})`} dot />
           <p className='muted small'>Мероприятий каждого формата</p>
         </div>
         <div className='card panel'>
-          <h3 className='panel__title'>По категориям</h3>
+          <h2 className='panel__title'>По категориям</h2>
           <Bars items={data.byCategory} label={(c) => c.name} value={(c) => c.seats} color={(c) => c.color} />
           <p className='muted small'>Занято мест</p>
         </div>
       </div>
 
       <div className='card panel'>
-        <h3 className='panel__title'>Самые популярные предстоящие</h3>
+        <h2 className='panel__title'>Самые популярные предстоящие</h2>
         <table className='table'>
           <thead><tr><th>Мероприятие</th><th>Дата</th><th>Занято</th></tr></thead>
           <tbody>

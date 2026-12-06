@@ -3,7 +3,7 @@
 
 /* ---------- Переполнение: дочерние элементы grid и flex могут сжиматься, длинные слова переносятся ---------- */
 :where(.grid, .stack, .row, .form__row, .form, .field, .panel, .card, .tile, .event-row, .ev-card, .timeline__item, .event-page__layout, .home-top, .home-bottom, .console__main) > * { min-width: 0; }
-.event-row__title, .ev-card__title, .tile__title, .timeline__body h3, .ticket-card__title, .notif__title,
+.event-row__title, .ev-card__title, .tile__title, .timeline__body h2, .ticket-card__title, .notif__title,
 .table td b, .table td small, .table td a, .reminder__text, .event-meta li span, .page__head h1, .profile-head h1,
 .display-title, .event-head__title, .toast__text, .announcement__title, .crumbs { overflow-wrap: anywhere; }
 
@@ -42,7 +42,7 @@
   .table--cards td.table__actions { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: var(--sp-2); width: auto; padding-top: var(--sp-3); text-align: left; white-space: normal; }
   .table--cards td.table__actions > * + * { margin-left: 0; }
   .table--cards td.table__actions::before { content: none; }
-  .table--cards select { width: auto; min-width: 0; max-width: 100%; min-height: var(--control); height: var(--control); padding-left: var(--sp-3); padding-right: 32px; background-position: right 10px center; }
+  .table--cards select { width: auto; min-width: 0; max-width: 100%; min-height: var(--control); height: var(--control); padding-left: var(--sp-3); padding-right: 32px; background-position: right 12px center; }
   .table--cards .icon-btn--sm { width: 44px; height: 44px; }
   .table--cards .btn--sm { height: 44px; }
 

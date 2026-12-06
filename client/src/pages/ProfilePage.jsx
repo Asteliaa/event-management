@@ -34,7 +34,7 @@ export default function ProfileLayout () {
           <h1>{user.name}</h1>
           <p>{[user.email, user.city, user.role === 'admin' && 'администратор', user.role === 'organizer' && 'организатор'].filter(Boolean).join(', ')}</p>
         </div>
-        <button type='button' className='btn btn--white' onClick={() => { logout(); navigate('/') }}><LogOut size={18} /> Выйти</button>
+        <button type='button' className='btn btn--white' onClick={() => { logout(); navigate('/') }}><LogOut size={20} /> Выйти</button>
       </header>
       <nav className='tabs' aria-label='Разделы кабинета'>
         {TABS.map(({ to, label, icon: Icon, end }) => (
@@ -126,7 +126,7 @@ export function MyRegistrations () {
             <Link to={`/events/${r.event.id}`} className='timeline__item'>
               <DateBlock date={r.event.startsAt} tz={r.event.timezone} size='sm' />
               <div className='timeline__body'>
-                <h3>{r.event.title}</h3>
+                <h2>{r.event.title}</h2>
                 <p className='muted'>{TYPE_LABELS[r.event.type]}, {formatEventMoment(r.event.startsAt, r.event.timezone)}, {placeOf(r.event)}</p>
               </div>
               <div className='timeline__side'>
@@ -201,7 +201,7 @@ export function MyWaitlist () {
             <Link to={`/events/${w.event.id}`} className='timeline__item'>
               <DateBlock date={w.event.startsAt} tz={w.event.timezone} size='sm' />
               <div className='timeline__body'>
-                <h3>{w.event.title}</h3>
+                <h2>{w.event.title}</h2>
                 <p className='muted'>{TYPE_LABELS[w.event.type]}, {formatEventMoment(w.event.startsAt, w.event.timezone)}, {placeOf(w.event)}</p>
               </div>
               <div className='timeline__side'>
@@ -278,7 +278,7 @@ export function MyReminders () {
   return (
     <section className='grid grid--2'>
       <div className='card panel'>
-        <h3 className='panel__title'><BellRing size={18} /> Запланированные ({pending.length})</h3>
+        <h2 className='panel__title'><BellRing size={20} /> Запланированные ({pending.length})</h2>
         {pending.length === 0 && <p className='muted'>Нет запланированных напоминаний. Они создаются автоматически при регистрации.</p>}
         <ul className='reminders'>
           {pending.map((r) => (
@@ -288,14 +288,14 @@ export function MyReminders () {
                 <Link to={`/events/${r.event.id}`}><b>{r.event.title}</b></Link>
                 <small>{formatOffset(r.offsetMinutes)} до начала, придет {formatDateTime(r.remindAt)} (по вашему времени){r.kind === 'auto' && ', автоматически'}</small>
               </span>
-              <button type='button' className='icon-btn icon-btn--sm' onClick={() => remove(r.id)} aria-label='Удалить'><Trash2 size={15} /></button>
+              <button type='button' className='icon-btn icon-btn--sm' onClick={() => remove(r.id)} aria-label='Удалить'><Trash2 size={16} /></button>
             </li>
           ))}
         </ul>
       </div>
       <div className='card panel'>
         <div className='panel__title-row'>
-          <h3 className='panel__title'><Check size={18} /> Полученные ({sent.length})</h3>
+          <h2 className='panel__title'><Check size={20} /> Полученные ({sent.length})</h2>
           <Link to='/notifications' className='link-btn'>Все уведомления</Link>
         </div>
         {sent.length === 0 && <p className='muted'>Здесь появятся напоминания, когда наступит их время.</p>}
@@ -373,12 +373,12 @@ export function ProfileSettings () {
   return (
     <div className='grid grid--2'>
       <section className='card panel'>
-        <h3 className='panel__title'>Оформление</h3>
+        <h2 className='panel__title'>Оформление</h2>
         <p className='muted'>По умолчанию тема совпадает с системной. QR-код всегда показывается на белой подложке.</p>
         <ThemeSwitch />
       </section>
       <form className='card panel form' onSubmit={saveProfile}>
-        <h3 className='panel__title'>Профиль</h3>
+        <h2 className='panel__title'>Профиль</h2>
         <Field label='Имя' error={errors.name}>
           <input value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} />
         </Field>
@@ -391,14 +391,14 @@ export function ProfileSettings () {
         </div>
       </form>
       <section className='card panel form'>
-        <h3 className='panel__title'>Напоминания</h3>
+        <h2 className='panel__title'>Напоминания</h2>
         <label className='checkbox'>
           <input type='checkbox' checked={emailReminders} onChange={toggleEmailReminders} /> Присылать напоминания на email
         </label>
         <p className='muted small'>Напоминания в приложении приходят всегда. Письмо содержит название, время и ссылку на мероприятие.</p>
       </section>
       <form className='card panel form' onSubmit={savePassword}>
-        <h3 className='panel__title'>Смена пароля</h3>
+        <h2 className='panel__title'>Смена пароля</h2>
         <Field label='Текущий пароль' error={errors.currentPassword}>
           <input
             type='password' value={passwords.currentPassword} autoComplete='current-password'
@@ -476,7 +476,7 @@ function AccountActions () {
   const current = action && ACCOUNT_ACTIONS[action]
   return (
     <section className='card panel'>
-      <h3 className='panel__title'>Аккаунт</h3>
+      <h2 className='panel__title'>Аккаунт</h2>
       <p className='muted'>Деактивация обратима: следующий вход с паролем восстановит аккаунт. Удаление необратимо.</p>
       <div className='panel__footer'>
         <button type='button' className='btn btn--ghost' onClick={() => setAction('deactivate')}>Деактивировать</button>

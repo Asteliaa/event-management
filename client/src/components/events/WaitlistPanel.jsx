@@ -101,7 +101,7 @@ export default function WaitlistPanel ({ event, form, onFormChanged, onReload })
       {entry
         ? (
             <>
-              <p className='status status--wait'><Hourglass size={18} /> Вы в листе ожидания</p>
+              <p className='status status--wait'><Hourglass size={20} /> Вы в листе ожидания</p>
               <p className='queue-pos'><span className='display'>{entry.ahead + 1}</span><span>{entry.ahead === 0 ? 'Вы первый в очереди' : `место в очереди, впереди ${entry.ahead}`}</span></p>
               <p className='muted small'>
                 Когда освободится место, вы будете зарегистрированы автоматически и получите уведомление.
@@ -116,7 +116,7 @@ export default function WaitlistPanel ({ event, form, onFormChanged, onReload })
           )
         : (
             <>
-              <p className='status status--danger'><Ban size={18} /> Все места заняты</p>
+              <p className='status status--danger'><Ban size={20} /> Все места заняты</p>
               <p className='muted small'>
                 Можно встать в лист ожидания: освободившиеся места достаются по порядку очереди, сразу и без подтверждения.
                 {questionsCount > 0 && ` Перед этим организатор просит ответить на вопросы (${questionsCount}).`}

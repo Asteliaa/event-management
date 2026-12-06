@@ -35,6 +35,19 @@
   --meet-tint: #D6F2E2;
   --on-format: #FFFFFF;
 
+  /* Графитовые панели (подвал, боковая панель консоли) и белое на них */
+  --panel: #14151A;
+  --on-panel: #FFFFFF;
+  --on-panel-2: #D9DBE5;
+  --on-panel-3: #C9CBD6;
+  --on-panel-4: #A9ACBA;
+  --panel-line: rgb(255 255 255 / .12);
+  --panel-hover: rgb(255 255 255 / .08);
+  --panel-active: rgb(255 255 255 / .14);
+  --white: #FFFFFF;
+  --ink-fixed: #14151A;
+  --on-danger: #FFFFFF;
+
   /* Статусы */
   --ok: #17784A;
   --ok-tint: #D6F2E2;
@@ -136,6 +149,8 @@
   --meet: #8FDDB5;
   --meet-tint: #17402E;
   --on-format: #14151A;
+  --panel: #181A21;
+  --on-danger: #14151A;
 
   --ok: #8FDDB5;
   --ok-tint: #17402E;
@@ -150,7 +165,8 @@
   --primary-hover: #FFFFFF;
   --border-strong: rgba(242, 243, 247, .32);
   --primary-ring: rgb(242 243 247 / .3);
-  --shadow-hover: 0 8px 20px rgb(0 0 0 / .45);
-  --shadow-lg: 0 16px 40px rgb(0 0 0 / .6);
+  /* В тёмной теме глубина даётся ступенями поверхности и тонкой границей, тени отключены */
+  --shadow-hover: none;
+  --shadow-lg: none;
   color-scheme: dark;
 }

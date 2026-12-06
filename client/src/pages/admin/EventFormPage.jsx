@@ -9,10 +9,15 @@ import { useNotifications } from '../../context/NotificationContext.jsx'
 import EventRow from '../../components/events/EventCard.jsx'
 import QuestionsEditor from '../../components/events/QuestionsEditor.jsx'
 import { Field, Spinner } from '../../components/ui/index.jsx'
-import { EVENT_STATUS_LABELS, TYPE_LABELS, browserTimeZone, fromZonedInput, toZonedInput, zonedInputIssue } from '../../utils/format.js'
+import { DEFAULT_TIME_ZONE, EVENT_STATUS_LABELS, TYPE_LABELS, browserTimeZone, fromZonedInput, toZonedInput, zonedInputIssue } from '../../utils/format.js'
 
 // Список IANA-поясов браузера (если недоступен – только пояс пользователя и UTC)
-const TIME_ZONES = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : [browserTimeZone(), 'UTC']
+// Пояс пользователя всегда есть в списке, иначе select показал бы первый пункт вместо него
+const TIME_ZONES = (() => {
+  const list = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : [DEFAULT_TIME_ZONE, 'UTC']
+  const own = browserTimeZone()
+  return list.includes(own) ? list : [own, ...list]
+})()
 
 const EMPTY = {
   title: '',
@@ -195,7 +200,7 @@ export default function EventFormPage () {
 
         <div className='form-layout'>
           <div className='card panel form'>
-            <h3 className='form__section-title'>Основное</h3>
+            <h2 className='form__section-title'>Основное</h2>
             <Field label='Название *' error={errors.title}><input value={form.title} onChange={set('title')} required disabled={finished} /></Field>
             <Field label='Описание' error={errors.description}><textarea rows={6} value={form.description} onChange={set('description')} /></Field>
             <div className='form__row'>
@@ -212,7 +217,7 @@ export default function EventFormPage () {
               </Field>
             </div>
             <div className='form__section'>
-              <h3 className='form__section-title'>Дата и участники</h3>
+              <h2 className='form__section-title'>Дата и участники</h2>
               <Field label='Часовой пояс мероприятия *' error={errors.timezone} hint='Время ниже указывается по этому поясу'>
                 <select value={form.timezone} onChange={set('timezone')} disabled={locked}>
                   {TIME_ZONES.map((tz) => <option key={tz} value={tz}>{tz}</option>)}
@@ -238,7 +243,7 @@ export default function EventFormPage () {
               {waitlistNotice && <p className='notice small'>{waitlistNotice}</p>}
             </div>
             <div className='form__section'>
-              <h3 className='form__section-title'>Место проведения</h3>
+              <h2 className='form__section-title'>Место проведения</h2>
               <label className='checkbox'><input type='checkbox' checked={form.online} onChange={set('online')} disabled={locked} /> Онлайн-мероприятие</label>
               {form.online
                 ? (
@@ -254,7 +259,7 @@ export default function EventFormPage () {
                   )}
             </div>
             <div className='form__section'>
-              <h3 className='form__section-title'>Дополнительно</h3>
+              <h2 className='form__section-title'>Дополнительно</h2>
               <Field label='Теги' hint='Через запятую: react, frontend' error={errors.tags}><input value={form.tags} onChange={set('tags')} disabled={finished} /></Field>
               <Field label='Обложка (ссылка на изображение)' hint='Необязательно' error={errors.coverUrl}>
                 <input value={form.coverUrl} onChange={set('coverUrl')} placeholder='https://' disabled={finished} />

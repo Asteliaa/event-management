@@ -117,7 +117,7 @@ export default function ParticipantsModal ({ event, onClose }) {
       )}
       {queue.data?.length > 0 && (
         <section className='stack waitlist-section'>
-          <h3 className='form__section-title'>Лист ожидания ({queue.data.length})</h3>
+          <h2 className='form__section-title'>Лист ожидания ({queue.data.length})</h2>
           <p className='muted small'>
             Освободившееся место автоматически получает первый подходящий в очереди. Заблокированные и деактивированные
             пропускаются, но сохраняют свое место в очереди.

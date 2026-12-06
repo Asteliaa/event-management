@@ -45,7 +45,7 @@ export default function ReminderPanel ({ event, reminders, onChange }) {
 
   return (
     <section className='card panel'>
-      <h3 className='panel__title'><BellRing size={18} /> Напоминания</h3>
+      <h2 className='panel__title'><BellRing size={20} /> Напоминания</h2>
       {reminders.length === 0 && <p className='muted'>Напоминаний пока нет.</p>}
       <ul className='reminders'>
         {reminders.map((r) => (
@@ -57,7 +57,7 @@ export default function ReminderPanel ({ event, reminders, onChange }) {
             </span>
             {r.status === 'pending' && (
               <button type='button' className='icon-btn icon-btn--sm' onClick={() => remove(r.id)} aria-label='Удалить напоминание'>
-                <Trash2 size={15} />
+                <Trash2 size={16} />
               </button>
             )}
           </li>

@@ -49,7 +49,7 @@ export function RegistrationPanel ({ event, onChange, onReload }) {
       myReminders: autoReminder ? [...e.myReminders.filter((r) => r.id !== autoReminder.id), autoReminder] : e.myReminders,
     }))
     track('Register', { eventId: event.id, waitlist: false })
-    notify('Вы зарегистрированы! Мы напомним о начале.', 'success')
+    notify('Вы зарегистрированы. Мы напомним о начале.', 'success')
     // карточка запрашивается заново: участнику открывается ссылка подключения
     onReload()
   }
@@ -104,21 +104,21 @@ export function RegistrationPanel ({ event, onChange, onReload }) {
   // Состояния: публикация (черновик / отменено), фаза (идет / завершено), доступность записи (закрыта / срок / мест нет)
   const deadlinePassed = event.registrationDeadline && new Date(event.registrationDeadline) <= new Date()
   let body
-  if (event.status === 'draft') body = <p className='status status--draft'><Pencil size={18} /> Черновик: регистрация откроется после публикации</p>
+  if (event.status === 'draft') body = <p className='status status--draft'><Pencil size={20} /> Черновик: регистрация откроется после публикации</p>
   else if (event.status === 'cancelled') {
     body = (
       <>
-        <p className='status status--danger'><XCircle size={18} /> Мероприятие отменено</p>
+        <p className='status status--danger'><XCircle size={20} /> Мероприятие отменено</p>
         {event.cancelReason && <p className='reason'><b>Причина:</b> {event.cancelReason}</p>}
       </>
     )
   } else if (event.phase === 'finished') {
-    body = <p className='status status--draft'><Check size={18} /> Мероприятие завершено{reg && '. Спасибо за участие!'}</p>
+    body = <p className='status status--draft'><Check size={20} /> Мероприятие завершено{reg && '. Спасибо за участие'}</p>
   } else if (event.phase === 'live') {
     body = (
       <>
-        <p className='status status--wait'><Clock size={18} /> Идёт сейчас{reg ? '. Вы записаны' : '. Регистрация закрыта'}</p>
-        {reg && <Link to={`/tickets/${reg.id}`} className='btn btn--primary btn--block btn--lg'><Ticket size={18} /> Открыть билет</Link>}
+        <p className='status status--wait'><Clock size={20} /> Идёт сейчас{reg ? '. Вы записаны' : '. Регистрация закрыта'}</p>
+        {reg && <Link to={`/tickets/${reg.id}`} className='btn btn--primary btn--block btn--lg'><Ticket size={20} /> Открыть билет</Link>}
       </>
     )
   } else if (!isAuthenticated) {
@@ -131,10 +131,10 @@ export function RegistrationPanel ({ event, onChange, onReload }) {
   } else if (reg) {
     body = (
       <>
-        <p className='status status--ok'><CircleCheck size={18} /> Вы записаны</p>
-        <Link to={`/tickets/${reg.id}`} className='btn btn--primary btn--block btn--lg'><Ticket size={18} /> Открыть билет</Link>
+        <p className='status status--ok'><CircleCheck size={20} /> Вы записаны</p>
+        <Link to={`/tickets/${reg.id}`} className='btn btn--primary btn--block btn--lg'><Ticket size={20} /> Открыть билет</Link>
         {event.status === 'published' && event.startsAt && (
-          <a className='btn btn--secondary btn--block' href={eventsApi.calendarUrl(event.id)} download><CalendarPlus size={18} /> Добавить в календарь</a>
+          <a className='btn btn--secondary btn--block' href={eventsApi.calendarUrl(event.id)} download><CalendarPlus size={20} /> Добавить в календарь</a>
         )}
         <button type='button' className='link-danger' onClick={() => setConfirm(true)} disabled={busy}>Отменить запись</button>
       </>
@@ -149,9 +149,9 @@ export function RegistrationPanel ({ event, onChange, onReload }) {
         onReload={onReload}
       />
     )
-  } else if (!event.registrationOpen) body = <p className='status status--draft'><Lock size={18} /> Регистрация закрыта организатором</p>
-  else if (deadlinePassed) body = <p className='status status--draft'><Lock size={18} /> Срок регистрации истёк</p>
-  else if (event.seatsLeft === 0) body = <p className='status status--danger'><Ban size={18} /> Все места заняты</p>
+  } else if (!event.registrationOpen) body = <p className='status status--draft'><Lock size={20} /> Регистрация закрыта организатором</p>
+  else if (deadlinePassed) body = <p className='status status--draft'><Lock size={20} /> Срок регистрации истёк</p>
+  else if (event.seatsLeft === 0) body = <p className='status status--danger'><Ban size={20} /> Все места заняты</p>
   else {
     body = (
       <>
@@ -425,7 +425,7 @@ export default function EventPage () {
 
           {canChat && <EventChat eventId={event.id} />}
           {isAuthenticated && !canChat && event.phase !== 'finished' && event.status !== 'draft' && (
-            <p className='card hint-box'><Lock size={18} /> Чат участников откроется после регистрации.</p>
+            <p className='card hint-box'><Lock size={20} /> Чат участников откроется после регистрации.</p>
           )}
         </article>
 

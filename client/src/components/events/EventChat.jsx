@@ -147,7 +147,7 @@ export default function EventChat ({ eventId }) {
   if (denied) {
     return (
       <section className='card chat'>
-        <header className='chat__header'><h3><MessageCircle size={18} /> Чат участников</h3></header>
+        <header className='chat__header'><h3><MessageCircle size={20} /> Чат участников</h3></header>
         <p className='muted chat__notice'>{denied}</p>
       </section>
     )
@@ -158,14 +158,14 @@ export default function EventChat ({ eventId }) {
   return (
     <section className='card chat'>
       <header className='chat__header'>
-        <h3><MessageCircle size={18} /> Чат участников</h3>
+        <h3><MessageCircle size={20} /> Чат участников</h3>
         <span className={`status-dot ${connected ? 'is-on' : ''}`}>
           {connected ? `в чате: ${members.length}` : 'нет соединения'}
         </span>
       </header>
       <div className='chat__messages' ref={listRef}>
         {loading && <p className='muted'>Загрузка истории…</p>}
-        {!loading && !unavailable && messages.length === 0 && <p className='muted center'>Сообщений пока нет. Напишите первым!</p>}
+        {!loading && !unavailable && messages.length === 0 && <p className='muted center'>Сообщений пока нет. Напишите первым</p>}
         {messages.map((m) => (m.system
           ? (
               <p key={m.id} className='chat__system'>{m.text}</p>
@@ -194,7 +194,7 @@ export default function EventChat ({ eventId }) {
               <form className='chat__form' onSubmit={handleSubmit}>
                 <input placeholder='Сообщение' value={text} onChange={handleChange} maxLength={500} disabled={!connected || unavailable} aria-label='Сообщение' />
                 <button type='submit' className='btn btn--primary btn--icon' disabled={!connected || unavailable || !text.trim()} aria-label='Отправить'>
-                  <Send size={18} />
+                  <Send size={20} />
                 </button>
               </form>
             </>

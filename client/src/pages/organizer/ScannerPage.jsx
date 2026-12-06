@@ -209,7 +209,7 @@ export default function ScannerPage () {
       </section>
 
       <section className='card panel'>
-        <h3 className='panel__title'>Пришедшие ({summary.list.length})</h3>
+        <h2 className='panel__title'>Пришедшие ({summary.list.length})</h2>
         {summary.list.length === 0 && <p className='muted'>Пока никто не отмечен.</p>}
         <ol>
           {summary.list.map((x) => (

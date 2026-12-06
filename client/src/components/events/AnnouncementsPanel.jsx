@@ -92,7 +92,7 @@ export default function AnnouncementsPanel ({ event }) {
   return (
     <section className='card panel announcements' aria-labelledby='announcements-title'>
       <div className='announcements__head'>
-        <h2 id='announcements-title'><Megaphone size={18} /> Объявления</h2>
+        <h2 id='announcements-title'><Megaphone size={20} /> Объявления</h2>
         {writable && (
           <button type='button' className='btn btn--primary btn--sm' onClick={() => setEditing({ draft: emptyDraft() })}>
             <Plus size={16} /> Новое объявление
@@ -124,7 +124,7 @@ export default function AnnouncementsPanel ({ event }) {
                   <li key={l.url}>
                     {href
                       ? (
-                          <a href={href} target='_blank' rel='noopener noreferrer nofollow'><ExternalLink size={14} /> {l.label}</a>
+                          <a href={href} target='_blank' rel='noopener noreferrer nofollow'><ExternalLink size={16} /> {l.label}</a>
                         )
                       : l.label}
                     <span className='muted small'> {l.host}</span>
@@ -137,10 +137,10 @@ export default function AnnouncementsPanel ({ event }) {
             <div className='announcement__actions'>
               {writable && (
                 <button type='button' className='btn btn--ghost btn--sm' onClick={() => setEditing({ id: a.id, draft: draftOf(a) })}>
-                  <Pencil size={14} /> Изменить
+                  <Pencil size={16} /> Изменить
                 </button>
               )}
-              <button type='button' className='btn btn--ghost btn--sm' onClick={() => setRemoving(a)}><Trash2 size={14} /> Удалить</button>
+              <button type='button' className='btn btn--ghost btn--sm' onClick={() => setRemoving(a)}><Trash2 size={16} /> Удалить</button>
             </div>
           )}
         </article>
@@ -251,7 +251,7 @@ function AnnouncementForm ({ initial, editing, onlineLink, onSubmit, onClose }) 
           ))}
           {draft.links.length < LIMITS.links && (
             <button type='button' className='btn btn--soft btn--sm' onClick={() => set({ links: [...draft.links, { url: '', label: '' }] })}>
-              <Plus size={14} /> Добавить ссылку
+              <Plus size={16} /> Добавить ссылку
             </button>
           )}
         </fieldset>

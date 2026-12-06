@@ -50,7 +50,7 @@ export default function AdminEvents () {
         <Link to='/admin/events/new' className='btn btn--primary'><Plus size={16} /> Создать</Link>
       </div>
       <div className='toolbar'>
-        <div className='filters__search'><Search size={18} />
+        <div className='filters__search'><Search size={20} />
           <input type='search' placeholder='Поиск' value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} aria-label='Поиск' />
         </div>
         <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }} aria-label='Статус'>
@@ -63,7 +63,7 @@ export default function AdminEvents () {
       {data && (
         <div className='card table-wrap table-wrap--cards'>
           <table className='table table--hover table--cards'>
-            <thead><tr><th>Название</th><th>Формат</th><th>Дата</th><th>Места</th><th aria-label='Действия' /></tr></thead>
+            <thead><tr><th>Название</th><th>Формат</th><th>Дата</th><th>Места</th><th><span className='sr-only'>Действия</span></th></tr></thead>
             <tbody>
               {data.data.map((e) => (
                 <tr key={e.id} className={e.status === 'cancelled' ? 'is-muted' : ''}>

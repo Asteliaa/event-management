@@ -1,8 +1,0 @@
-===== Дата: 2026-12-06 00:02 +0100 | ветка: coursework/mongo-chat | база: b43ba61 + итоговые изменения | Node v24.20.0
-Команды: npm run lint; npm test; VITE_API_URL=/api/v1 npm run build
-
-код выхода lint: 0
-ℹ tests 33
-ℹ pass 33
-ℹ fail 0
-✓ built in 369ms

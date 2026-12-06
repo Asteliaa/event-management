@@ -1,5 +1,18 @@
 node_modules/
-.env
 npm-debug.log*
+
+# окружение: настоящие .env не попадают в репозиторий
+.env*
+!.env.example
+
+# сборка и отчёты
+dist/
 coverage/
+playwright-report/
+test-results/
+
+# локальные и служебные папки
 .vscode/
+.local/
+_to_delete/
+dump.rdb

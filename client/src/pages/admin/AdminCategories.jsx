@@ -7,7 +7,7 @@ import { getErrorMessage } from '../../api/client.js';
 import { useNotifications } from '../../context/NotificationContext.jsx';
 import { ConfirmDialog, ErrorState, Field, Spinner } from '../../components/ui/index.jsx';
 
-const EMPTY = { name: '', color: '#6366f1', description: '' };
+const EMPTY = { name: '', color: '#7C3AED', description: '' };
 
 export default function AdminCategories() {
   useDocumentTitle('Категории');

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { CalendarHeart, Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
+import { Logo, HeroStar } from '../components/ui/Star.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useNotifications } from '../context/NotificationContext.jsx';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
@@ -71,39 +72,47 @@ function AuthForm({ mode }) {
     }
   }
 
+  const goAfter = (user) => navigate(location.state?.from?.pathname || (user.role === 'admin' ? '/admin' : '/profile'), { replace: true });
   return (
     <div className="auth">
-      <form className="card auth__card" onSubmit={handleSubmit} noValidate>
-        <span className="logo__mark" aria-hidden="true"><CalendarHeart size={22} /></span>
-        <h1>{isRegister ? 'Создать аккаунт' : 'Вход в EventHub'}</h1>
-        <p className="auth__sub">{isRegister ? 'Регистрируйтесь на мероприятия и получайте напоминания' : 'Рады видеть вас снова'}</p>
+      <form className="auth__card" onSubmit={handleSubmit} noValidate>
+        <h1 className="display-title">{isRegister ? 'Регистрация' : 'Вход'}</h1>
+        <p className="auth__sub">{isRegister ? 'Чтобы записываться на мероприятия и хранить билеты' : 'Чтобы записываться и хранить билеты'}</p>
 
         {isRegister && (
           <Field label="Имя и фамилия" error={errors.name}>
-            <input value={form.name} onChange={set('name')} autoComplete="name" placeholder="Анна Петрова" />
+            <input value={form.name} onChange={set('name')} autoComplete="name" placeholder="Анна Петрова" maxLength={100} />
           </Field>
         )}
-        <Field label="Email" error={errors.email}>
-          <input type="email" value={form.email} onChange={set('email')} autoComplete="email" placeholder="you@example.com" />
+        <Field label="Почта" error={errors.email}>
+          <input type="email" value={form.email} onChange={set('email')} autoComplete="email" placeholder="you@example.com" maxLength={254} />
         </Field>
         <Field label="Пароль" error={errors.password} hint={isRegister ? 'Не короче 8 символов, буква и цифра' : undefined}>
-          <PasswordInput value={form.password} onChange={set('password')} autoComplete={isRegister ? 'new-password' : 'current-password'} />
+          <PasswordInput value={form.password} onChange={set('password')} autoComplete={isRegister ? 'new-password' : 'current-password'} maxLength={128} />
         </Field>
 
         {formError && <p className="form-error" role="alert">{formError}</p>}
-        {!isRegister && <p className="auth__switch"><Link to="/forgot-password">Забыли пароль?</Link></p>}
         <button type="submit" className="btn btn--primary btn--block btn--lg" disabled={busy}>
           {busy ? 'Подождите…' : isRegister ? 'Зарегистрироваться' : 'Войти'}
         </button>
+        {!isRegister && <p className="auth__switch"><Link to="/forgot-password">Забыли пароль?</Link></p>}
 
         <p className="auth__switch">
           {isRegister
             ? <>Уже есть аккаунт? <Link to="/login" state={location.state}>Войти</Link></>
-            : <>Нет аккаунта? <Link to="/register" state={location.state}>Зарегистрироваться</Link></>}
+            : <>Нет аккаунта? <Link to="/register" state={location.state}>Создать</Link></>}
         </p>
         {!isRegister && demoHint && <p className="demo-hint">{demoHint}</p>}
-        {!isRegister && <QrLogin onDone={(user) => navigate(location.state?.from?.pathname || (user.role === 'admin' ? '/admin' : '/profile'), { replace: true })} />}
       </form>
+      <aside className="auth__side page-hero">
+        <HeroStar size={220} />
+        {isRegister ? (
+          <div className="auth__side-text">
+            <h2 className="display-title">Билеты и напоминания в одном месте</h2>
+            <p>Запишитесь на мероприятие, получите QR-билет и напоминание за день до начала.</p>
+          </div>
+        ) : <QrLogin onDone={goAfter} />}
+      </aside>
     </div>
   );
 }

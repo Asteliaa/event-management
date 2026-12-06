@@ -1,5 +1,6 @@
 import { lazy } from 'react';
 import { Route, Routes } from 'react-router';
+import ConsoleLayout from './components/layout/ConsoleLayout.jsx';
 import Layout from './components/layout/Layout.jsx';
 import ProtectedRoute, { GuestRoute } from './routes/ProtectedRoute.jsx';
 import HomePage from './pages/HomePage.jsx';
@@ -14,7 +15,6 @@ import TicketPage from './pages/tickets/TicketPage.jsx';
 import QrApprovePage from './pages/QrApprovePage.jsx';
 
 // Страницы администратора загружаются отдельными частями сборки (code splitting)
-const AdminLayout = lazy(() => import('./pages/admin/AdminLayout.jsx'));
 const Dashboard = lazy(() => import('./pages/admin/Dashboard.jsx'));
 const AdminEvents = lazy(() => import('./pages/admin/AdminEvents.jsx'));
 const EventFormPage = lazy(() => import('./pages/admin/EventFormPage.jsx'));
@@ -57,26 +57,28 @@ export default function App() {
           </Route>
         </Route>
 
-        {/* кабинет организатора: свои мероприятия, участники, статистика (администратору тоже доступен) */}
-        <Route element={<ProtectedRoute roles={['organizer', 'admin']} />}>
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+
+      {/* кабинет организатора и админ-панель: общий каркас с графитовой боковой панелью, без шапки сайта */}
+      <Route element={<ProtectedRoute roles={['organizer', 'admin']} />}>
+        <Route element={<ConsoleLayout />}>
           <Route path="organizer" element={<OrganizerEvents />} />
           <Route path="organizer/events/new" element={<EventFormPage />} />
           <Route path="organizer/events/:id/edit" element={<EventFormPage />} />
           <Route path="organizer/events/:id/scanner" element={<ScannerPage />} />
         </Route>
+      </Route>
 
-        <Route element={<ProtectedRoute adminOnly />}>
-          <Route path="admin" element={<AdminLayout />}>
-            <Route index element={<Dashboard />} />
-            <Route path="events" element={<AdminEvents />} />
-            <Route path="events/new" element={<EventFormPage />} />
-            <Route path="events/:id/edit" element={<EventFormPage />} />
-            <Route path="categories" element={<AdminCategories />} />
-            <Route path="users" element={<AdminUsers />} />
-          </Route>
+      <Route element={<ProtectedRoute adminOnly />}>
+        <Route element={<ConsoleLayout />}>
+          <Route path="admin" element={<Dashboard />} />
+          <Route path="admin/events" element={<AdminEvents />} />
+          <Route path="admin/events/new" element={<EventFormPage />} />
+          <Route path="admin/events/:id/edit" element={<EventFormPage />} />
+          <Route path="admin/categories" element={<AdminCategories />} />
+          <Route path="admin/users" element={<AdminUsers />} />
         </Route>
-
-        <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
   );

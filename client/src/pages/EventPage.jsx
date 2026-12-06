@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import {
-  ArrowLeft, CalendarDays, CalendarPlus, Heart, Link2, Lock, MapPin, Pencil, Ticket, User, Video,
+  Ban, CalendarDays, CalendarPlus, Check, CircleCheck, Clock, Heart, Link2, Lock, MapPin, Pencil, Ticket, User, Video, XCircle,
 } from 'lucide-react';
 import { useFetch } from '../hooks/useFetch.js';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
@@ -11,7 +11,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useNotifications } from '../context/NotificationContext.jsx';
 import { useSocket } from '../context/SocketContext.jsx';
 import EventCover from '../components/events/EventCover.jsx';
-import EventRow, { CategoryMark, DateBlock, SeatsBar } from '../components/events/EventCard.jsx';
+import EventRow, { CategoryMark, SeatsBar } from '../components/events/EventCard.jsx';
 import EventChat from '../components/events/EventChat.jsx';
 import ReminderPanel from '../components/events/ReminderPanel.jsx';
 import AnswersModal from '../components/events/AnswersModal.jsx';
@@ -21,7 +21,7 @@ import { anchorFromHash } from '../utils/announcements.js';
 import { ConfirmDialog, ErrorState, Field, Modal, Spinner } from '../components/ui/index.jsx';
 import { track } from '../analytics/plausible.js';
 import {
-  EVENT_STATUS_LABELS, PHASE_LABELS, TYPE_LABELS, formatEventMoment, formatInBrowserZone, placeOf, sameOffset, timeUntil,
+  EVENT_STATUS_LABELS, PHASE_LABELS, TYPE_LABELS, eventDayMonth, eventWeekdayTime, formatEventMoment, formatInBrowserZone, placeOf, sameOffset, timeUntil,
 } from '../utils/format.js';
 
 function RegistrationPanel({ event, onChange, onReload }) {
@@ -103,23 +103,40 @@ function RegistrationPanel({ event, onChange, onReload }) {
   // Состояния: публикация (черновик / отменено), фаза (идет / завершено), доступность записи (закрыта / срок / мест нет)
   const deadlinePassed = event.registrationDeadline && new Date(event.registrationDeadline) <= new Date();
   let body;
-  if (event.status === 'draft') body = <p className="notice">Черновик: регистрация откроется после публикации.</p>;
+  if (event.status === 'draft') body = <p className="status status--draft"><Pencil size={18} /> Черновик: регистрация откроется после публикации</p>;
   else if (event.status === 'cancelled') {
-    body = <p className="notice notice--danger">Мероприятие отменено.{event.cancelReason && ` Причина: ${event.cancelReason}`}</p>;
-  } else if (event.phase === 'finished') body = <p className="notice">Мероприятие завершено.{reg && ' Спасибо за участие!'}</p>;
-  else if (event.phase === 'live') body = <p className="notice notice--success">Мероприятие идет сейчас.{reg ? ' Вы зарегистрированы.' : ' Регистрация закрыта.'}</p>;
+    body = (
+      <>
+        <p className="status status--danger"><XCircle size={18} /> Мероприятие отменено</p>
+        {event.cancelReason && <p className="reason"><b>Причина:</b> {event.cancelReason}</p>}
+      </>
+    );
+  } else if (event.phase === 'finished') {
+    body = <p className="status status--draft"><Check size={18} /> Мероприятие завершено{reg && '. Спасибо за участие!'}</p>;
+  } else if (event.phase === 'live') {
+    body = (
+      <>
+        <p className="status status--wait"><Clock size={18} /> Идёт сейчас{reg ? '. Вы записаны' : '. Регистрация закрыта'}</p>
+        {reg && <Link to={`/tickets/${reg.id}`} className="btn btn--primary btn--block btn--lg"><Ticket size={18} /> Открыть билет</Link>}
+      </>
+    );
+  }
   else if (!isAuthenticated) {
     body = (
       <>
         <p className="muted small">Войдите, чтобы зарегистрироваться и получать напоминания.</p>
-        <Link to="/login" state={{ from: location }} className="btn btn--primary btn--block btn--lg">Войти и зарегистрироваться</Link>
+        <div className="reg-cta"><Link to="/login" state={{ from: location }} className="btn btn--primary btn--block btn--lg">Войти и записаться</Link></div>
       </>
     );
   } else if (reg) {
     body = (
       <>
-        <p className="notice notice--success"><Ticket size={16} /> Вы зарегистрированы</p>
-        <button type="button" className="btn btn--ghost btn--block" onClick={() => setConfirm(true)} disabled={busy}>Отменить регистрацию</button>
+        <p className="status status--ok"><CircleCheck size={18} /> Вы записаны</p>
+        <Link to={`/tickets/${reg.id}`} className="btn btn--primary btn--block btn--lg"><Ticket size={18} /> Открыть билет</Link>
+        {event.status === 'published' && event.startsAt && (
+          <a className="btn btn--secondary btn--block" href={eventsApi.calendarUrl(event.id)} download><CalendarPlus size={18} /> Добавить в календарь</a>
+        )}
+        <button type="button" className="link-danger" onClick={() => setConfirm(true)} disabled={busy}>Отменить запись</button>
       </>
     );
   } else if (event.myWaitlist || event.waitlistOpen) {
@@ -132,9 +149,9 @@ function RegistrationPanel({ event, onChange, onReload }) {
         onReload={onReload}
       />
     );
-  } else if (!event.registrationOpen) body = <p className="notice">Регистрация закрыта организатором.</p>;
-  else if (deadlinePassed) body = <p className="notice">Срок регистрации истек.</p>;
-  else if (event.seatsLeft === 0) body = <p className="notice notice--danger">Все места заняты.</p>;
+  } else if (!event.registrationOpen) body = <p className="status status--draft"><Lock size={18} /> Регистрация закрыта организатором</p>;
+  else if (deadlinePassed) body = <p className="status status--draft"><Lock size={18} /> Срок регистрации истёк</p>;
+  else if (event.seatsLeft === 0) body = <p className="status status--danger"><Ban size={18} /> Все места заняты</p>;
   else {
     body = (
       <>
@@ -143,21 +160,26 @@ function RegistrationPanel({ event, onChange, onReload }) {
           {event.registrationDeadline && ` Регистрация до ${formatEventMoment(event.registrationDeadline, event.timezone, { date: 'long' })}.`}
         </p>
         {formFetch.data?.questions.length > 0 && <p className="muted small">Перед записью организатор просит ответить на вопросы ({formFetch.data.questions.length}).</p>}
-        <button type="button" className="btn btn--primary btn--block btn--lg" onClick={register} disabled={busy || formFetch.loading}>
-          {busy ? 'Регистрируем…' : 'Зарегистрироваться'}
-        </button>
+        <div className="reg-cta">
+          <button type="button" className="btn btn--primary btn--block btn--lg" onClick={register} disabled={busy || formFetch.loading}>
+            {busy ? 'Записываем…' : 'Записаться'}
+          </button>
+        </div>
       </>
     );
   }
 
   return (
-    <section className="card ticket">
+    <section className="card ticket" aria-label="Запись на мероприятие">
       <div className="ticket__top">
-        <p className="ticket__label">Регистрация</p>
-        <p className="ticket__countdown">
-          {event.status === 'cancelled' ? 'Отменено' : !event.startsAt ? 'Дата не назначена'
-            : event.phase === 'upcoming' ? `Начнется ${timeUntil(event.startsAt)}` : PHASE_LABELS[event.phase]}
-        </p>
+        {event.startsAt ? (
+          <>
+            <span className="display ticket__date">{eventDayMonth(event.startsAt, event.timezone)}</span>
+            <span className="ticket__when">{eventWeekdayTime(event.startsAt, event.timezone)}</span>
+          </>
+        ) : <span className="ticket__when">Дата не назначена</span>}
+        <span className="ticket__where">{placeOf(event)}</span>
+        {event.status !== 'cancelled' && event.phase === 'upcoming' && event.startsAt && <span className="muted small">Начнётся {timeUntil(event.startsAt)}</span>}
         <SeatsBar event={event} />
       </div>
       <div className="ticket__stub">{body}</div>
@@ -271,7 +293,6 @@ function ManagePanel({ event, onChange }) {
 
 export default function EventPage() {
   const { id } = useParams();
-  const navigate = useNavigate();
   const location = useLocation();
   const { isAuthenticated, isAdmin, user } = useAuth();
   const { notify } = useNotifications();
@@ -333,10 +354,11 @@ export default function EventPage() {
 
   return (
     <div className="event-page container">
-      <button type="button" className="back-link" onClick={() => navigate(-1)}><ArrowLeft size={16} /> Назад</button>
+      <nav className="crumbs" aria-label="Путь">
+        <Link to="/events">Афиша</Link> <span aria-hidden="true">/</span> <Link to={`/events?type=${event.type}`}>{{ conference: 'Конференции', webinar: 'Вебинары', meeting: 'Встречи' }[event.type]}</Link>
+      </nav>
 
-      <header className="event-head card">
-        <DateBlock date={event.startsAt} tz={tz} size="lg" />
+      <header className={`event-head event-head--${event.type}`}>
         <div className="event-head__text">
           <p className="event-row__kicker">
             <span className={`type type--${event.type}`}>{TYPE_LABELS[event.type]}</span>
@@ -358,7 +380,7 @@ export default function EventPage() {
               ) : <span>Дата не назначена</span>}
             </li>
             <li>{event.location?.online ? <Video size={16} /> : <MapPin size={16} />}<span>{placeOf(event)}</span></li>
-            <li><User size={16} /><span>{event.organizer?.name || 'EventHub'}</span></li>
+            <li><User size={16} /><span>{event.organizer?.name || 'MeetGrid'}</span></li>
           </ul>
         </div>
       </header>
@@ -419,7 +441,7 @@ export default function EventPage() {
       {similar?.length > 0 && (
         <section className="section">
           <div className="section__head"><h2>Похожие мероприятия</h2></div>
-          <div className="agenda">{similar.map((e) => <EventRow key={e.id} event={e} />)}</div>
+          <div className="ev-grid">{similar.map((e) => <EventRow key={e.id} event={e} />)}</div>
         </section>
       )}
     </div>

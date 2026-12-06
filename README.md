@@ -1,46 +1,39 @@
-# EventHub — конференции, вебинары и встречи с регистрацией и напоминаниями
+# MeetGrid — конференции, вебинары и встречи с регистрацией и напоминаниями
 
-Курсовая работа по дисциплине «Интернет-технологии и веб-программирование» (БГУИР), тема №11. Название рабочее.
+MeetGrid – веб-сервис для организации мероприятий. Организатор публикует конференции, вебинары и встречи, участники записываются на них, получают напоминания и приходят по QR-билету.
 
-## Что это
+## Возможности
 
-Веб-приложение для проведения мероприятий. Гость смотрит каталог. Участник регистрируется (при нехватке мест встает в лист ожидания), получает напоминания и уведомления, читает объявления и пишет в чат мероприятия, получает QR-билет и добавляет мероприятие в свой календарь (файл .ics). Войти на компьютере можно, отсканировав QR-код телефоном, где вход уже выполнен. Организатор создает, публикует, переносит и отменяет мероприятия, настраивает форму регистрации, отмечает посещение сканером QR-билетов с живым счетчиком пришедших и выгружает участников в CSV. Администратор управляет пользователями, категориями и всеми мероприятиями.
+- Каталог мероприятий с фильтрами: гость смотрит афишу без входа.
+- Регистрация с вопросами формы; при нехватке мест участник встает в лист ожидания.
+- Напоминания и уведомления в приложении и по почте, объявления организатора, чат мероприятия в реальном времени.
+- QR-билет, чек-ин организатором со сканера, добавление мероприятия в календарь (файл .ics), вход на компьютере по QR-коду с телефона.
+- Три роли: участник, организатор, администратор; кабинет организатора и консоль администратора.
+- Светлая и тёмная темы, адаптивный интерфейс.
 
 Вне объема: отзывы, оплата. Письма отправляются при восстановлении пароля и как напоминания о мероприятии (отключаются в профиле, см. [docs/email-reminders.md](docs/email-reminders.md)).
 
-## Стек и схема
+## Стек
 
-- **Клиент:** React 19, React Router 7, Context API + useReducer, axios, Socket.IO client, Vite.
-- **Сервер:** Node.js 22, Express 4, Socket.IO, Zod, JWT, bcrypt, Swagger UI.
-- **Базы:** PostgreSQL 16 (Sequelize 6, миграции Umzug) и MongoDB 7 (Mongoose 9) одновременно; Redis 7 (node-redis, `@socket.io/redis-adapter`, `rate-limit-redis`) – для нескольких экземпляров сервера.
-- **QR:** `qrcode` (SVG на сервере), `jsqr` и BarcodeDetector (распознавание в браузере).
-- **Инфраструктура:** Docker Compose, nginx, Jest + Supertest, GitHub Actions.
+- **Клиент:** React 19, React Router 7, Vite, axios, Socket.IO client.
+- **Сервер:** Node.js 22, Express 4, Socket.IO, Zod, JWT, bcrypt, helmet, Swagger UI.
+- **Базы:** PostgreSQL 16 (Sequelize 6, миграции Umzug), MongoDB 7 (Mongoose, только чат), Redis 7.
+- **Инфраструктура:** Docker Compose, nginx, GitHub Actions, Jest + Supertest, Playwright.
 
-```mermaid
-flowchart LR
-    C["Клиент<br/>React SPA"] -- "REST /api/v1<br/>Socket.IO" --> S["Сервер<br/>Express + Socket.IO"]
-    S -- Sequelize --> P[("PostgreSQL<br/>все данные и права")]
-    S -- Mongoose --> M[("MongoDB<br/>сообщения чата")]
-    S -- node-redis --> R[("Redis<br/>события между экземплярами,<br/>лимиты, QR-сессии")]
-```
+## Архитектура
 
-| Данные | База |
-|---|---|
-| Пользователи, роли, мероприятия, регистрации, лист ожидания, вопросы и ответы, напоминания, уведомления, избранное, объявления, токены | PostgreSQL (13 таблиц) |
-| Права доступа к чату | вычисляются по PostgreSQL |
-| Сообщения чата мероприятий | MongoDB, коллекция `chat_messages` |
+Клиент – одностраничное приложение на React, оно обращается к серверу по REST (`/api/v1`) и Socket.IO. Сервер на Express разделен на слои: маршруты, валидация, контроллеры, сервисы, модели. Все данные и права доступа хранятся в PostgreSQL, сообщения чата – в MongoDB, а Redis связывает несколько экземпляров сервера (события Socket.IO, общие лимиты запросов, сессии входа по QR).
 
-Без MongoDB приложение работает, а чат показывает «временно недоступен». Без Redis работает один экземпляр сервера (вход по QR выключен). Роли хранилищ, поведение при отказах и выбор блокировки фоновых задач – [docs/architecture.md](docs/architecture.md); диаграммы – [docs/diagrams/](docs/diagrams/).
+Без MongoDB приложение работает, а чат показывает «временно недоступен»; без Redis работает один экземпляр сервера. Роли хранилищ, поведение при отказах и выбор блокировки фоновых задач – в [docs/architecture.md](docs/architecture.md); диаграммы – в [docs/diagrams/](docs/diagrams/).
 
-## Запуск через Docker
+## Запуск через Docker Compose
 
 Нужны Docker Desktop (или Docker Engine с Compose).
 
 ```bash
 git clone https://github.com/Asteliaa/event-management.git
 cd event-management
-git checkout coursework/mongo-chat
-cp .env.example .env              # задать POSTGRES_PASSWORD, MONGO_PASSWORD, JWT_SECRET, TICKET_SECRET, SEED_ADMIN_PASSWORD
+cp .env.example .env              # задать POSTGRES_PASSWORD, MONGO_PASSWORD, JWT_SECRET, TICKET_SECRET, SEED_ADMIN_PASSWORD, SEED_DEMO_PASSWORD
 docker compose up --build -d      # сначала сервис migrate применяет миграции, затем стартуют два экземпляра backend
 docker compose exec backend npm run seed    # демо-данные (только в пустые базы)
 ```
@@ -76,54 +69,56 @@ npm run dev                       # клиент http://localhost:5173
 
 **Связь клиента и сервера в разработке.** Клиент обращается к относительным адресам `/api/v1` и `/socket.io`, а dev-сервер Vite (`client/vite.config.js`) проксирует их на `http://localhost:5000` (другой адрес – переменная `VITE_PROXY_TARGET`; для Socket.IO включен `ws: true`). Браузер видит один источник, поэтому CORS на сервере не ослаблен: он по-прежнему пропускает только адреса из `CLIENT_URL`. В публичной сборке адрес API задает `VITE_API_URL` (в Docker за nginx – тот же относительный `/api/v1`).
 
-Если своей MongoDB нет: `docker run -d --name eventhub-mongo -p 127.0.0.1:27017:27017 mongo:7`.
+Если своей MongoDB нет: `docker run -d --name meetgrid-mongo -p 127.0.0.1:27017:27017 mongo:7`.
 
 ### Письма (восстановление пароля и напоминания)
 
 В разработке письма перехватывает Mailpit и показывает на http://localhost:8025, наружу они не уходят. Напоминания о мероприятиях уходят письмом тем же SMTP через отдельный проход планировщика (параметры `EMAIL_REMINDERS_*` в `.env.example`, подробности – [docs/email-reminders.md](docs/email-reminders.md)); без `SMTP_HOST` письма не отправляются.
 
 - С Docker Compose: `SMTP_HOST=mailpit docker compose --profile mail up -d`.
-- Без Compose: `docker run --rm -d --name eventhub-mailpit -p 127.0.0.1:1025:1025 -p 127.0.0.1:8025:8025 axllent/mailpit:v1.27.1`, в `.env`: `SMTP_HOST=127.0.0.1`, `SMTP_PORT=1025`, `APP_URL=http://localhost:5173`.
+- Без Compose: `docker run --rm -d --name meetgrid-mailpit -p 127.0.0.1:1025:1025 -p 127.0.0.1:8025:8025 axllent/mailpit:v1.27.1`, в `.env`: `SMTP_HOST=127.0.0.1`, `SMTP_PORT=1025`, `APP_URL=http://localhost:5173`.
 
-## Учетные записи демо-данных
+## Демо-роли
 
-Все данные вымышленные.
+После `npm run seed` создаются вымышленные учетные записи. Пароли не хранятся в репозитории: они задаются переменными окружения `SEED_ADMIN_PASSWORD` (администратор) и `SEED_DEMO_PASSWORD` (организатор и участники) при запуске seed. В production обе переменные обязательны.
 
-| Роль | Email | Пароль |
-|---|---|---|
-| Администратор | `admin@demo.meetgrid.local` | значение `SEED_ADMIN_PASSWORD` (в `.env.example` – `admin12345`) |
-| Организатор | `organizer@demo.meetgrid.local` | `user12345` |
-| Участники | `anna@`, `ivan@`, `olga@demo.meetgrid.local` | `user12345` |
+| Роль | Email |
+|---|---|
+| Администратор | `admin@demo.meetgrid.local` |
+| Организатор | `organizer@demo.meetgrid.local` |
+| Участники | `anna@`, `ivan@`, `olga@demo.meetgrid.local` |
 
 ## Тесты
 
 Тестам нужны отдельные пустые базы с именами на `_test`: перед прогоном они очищаются.
 
 ```bash
-docker run --rm -d --name eventhub-test-db -e POSTGRES_USER=eventhub -e POSTGRES_PASSWORD=test_only \
+docker run --rm -d --name meetgrid-test-db -e POSTGRES_USER=eventhub -e POSTGRES_PASSWORD=test_only \
   -e POSTGRES_DB=eventhub_test -p 127.0.0.1:5434:5432 postgres:16-alpine
-docker run --rm -d --name eventhub-test-mongo -p 127.0.0.1:27018:27017 mongo:7
-docker run --rm -d --name eventhub-test-redis -p 127.0.0.1:6380:6379 redis:7-alpine
+docker run --rm -d --name meetgrid-test-mongo -p 127.0.0.1:27018:27017 mongo:7
+docker run --rm -d --name meetgrid-test-redis -p 127.0.0.1:6380:6379 redis:7-alpine
 
 TEST_DATABASE_URL=postgres://eventhub:test_only@127.0.0.1:5434/eventhub_test \
-TEST_MONGO_URI=mongodb://127.0.0.1:27018/eventhub_chat_test \nTEST_REDIS_URL=redis://127.0.0.1:6380 npm test
+TEST_MONGO_URI=mongodb://127.0.0.1:27018/eventhub_chat_test \
+TEST_REDIS_URL=redis://127.0.0.1:6380 npm test
 
-docker stop eventhub-test-db eventhub-test-mongo eventhub-test-redis
+docker stop meetgrid-test-db meetgrid-test-mongo meetgrid-test-redis
 
-cd client && npm test && npm run lint && npm run build
+npm run test:client      # тесты клиента
+npm run build            # сборка клиента
 ```
 
-Без `TEST_REDIS_URL` тесты Redis (адаптер, общие лимиты, вход по QR) пропускаются, остальные идут. В PowerShell переменные задаются отдельно (`$env:TEST_DATABASE_URL = '...'`), затем `npm test`; можно также записать их в `.env`. Журналы прогонов – в [docs/state/test-runs/](docs/state/test-runs/).
+Без `TEST_REDIS_URL` тесты Redis (адаптер, общие лимиты, вход по QR) пропускаются, остальные идут. В PowerShell переменные задаются отдельно (`$env:TEST_DATABASE_URL = '...'`), затем `npm test`; можно также записать их в `.env`.
 
 ### Сквозные тесты и смоук-тест
 
 ```bash
 # стек запущен (docker compose up или npm start + cd client && npm run dev), демо-данные загружены
-cd e2e && npm ci && npx playwright install chromium
-E2E_DEMO_PASSWORD=user12345 E2E_ADMIN_PASSWORD='<пароль администратора из seed>' npx playwright test
+cd e2e && npm ci && npx playwright install chromium && cd ..
+E2E_DEMO_PASSWORD='<SEED_DEMO_PASSWORD>' E2E_ADMIN_PASSWORD='<SEED_ADMIN_PASSWORD>' npm run e2e
 
 # 50 одновременных записей на мероприятие с 20 местами
-SMOKE_ORGANIZER_PASSWORD=user12345 node scripts/smoke-registrations.js
+SMOKE_ORGANIZER_PASSWORD='<SEED_DEMO_PASSWORD>' node scripts/smoke-registrations.js
 ```
 
 Скриншоты экранов (светлая и тёмная темы, 1280 и 390 пикселей) – в [docs/screenshots/](docs/screenshots/).
@@ -153,18 +148,10 @@ docs/                документация
 | [docs/architecture.md](docs/architecture.md) | компоненты и работа двух баз |
 | [docs/er.md](docs/er.md) | ER-диаграмма, таблицы, коллекция MongoDB |
 | [docs/api.md](docs/api.md), [docs/openapi.yaml](docs/openapi.yaml) | REST API и события Socket.IO |
-| [docs/deploy.md](docs/deploy.md) | развертывание (пока не выполнялось) |
-| [docs/state/](docs/state/README.md) | что реализовано, проверено и принято |
+| [docs/deploy.md](docs/deploy.md), [docs/deploy-railway.md](docs/deploy-railway.md) | развертывание |
+| [docs/ci-cd.md](docs/ci-cd.md) | CI и деплой |
+| [docs/state/](docs/state/README.md) | что реализовано и проверено |
 
-## Карта веток
+## Ветки
 
-| Ветка | Что в ней |
-|---|---|
-| `coursework/mongo-chat` | **текущая курсовая** |
-| `coursework/scale` | финальный состав до слияния в `coursework/mongo-chat`: Redis, два экземпляра, QR-билеты, календарь, вход по QR, материалы записки |
-| `coursework/postgres` | снимок на контрольной точке К3: только PostgreSQL |
-| `docs/coursework-state` | устаревшая документация на 20.11; актуальная – `docs/state/` в текущей ветке |
-| `lab21` … `lab28` | лабораторные ЛР1–ЛР8, из которых выросла курсовая |
-| `pz21` | практическое задание |
-| `main` | указатель по лабораторным; курсовая в него не слита |
-| `claude/project-thread-*` | исторические версии (MongoDB, эксперименты с дизайном) |
+Интеграционная ветка – `develop`. Каждый этап ведется в своей ветке от свежего `develop` и вливается в нее через pull request с merge-коммитом. Подробнее – [docs/state/06-history-and-branches.md](docs/state/06-history-and-branches.md).

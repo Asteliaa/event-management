@@ -3,7 +3,7 @@
 // В публичной сборке адрес API берется из VITE_API_URL, как и раньше
 export function resolveApiUrl(env = import.meta.env ?? {}) {
   if (env.VITE_API_URL) return env.VITE_API_URL;
-  return env.DEV ? '/api/v1' : 'http://localhost:3000/api/v1';
+  return env.DEV ? '/api/v1' : 'http://localhost:5000/api/v1';
 }
 
 // Адрес Socket.IO: VITE_SOCKET_URL, иначе источник адреса API (для относительного адреса – страница клиента, ее проксирует Vite)

@@ -12,11 +12,11 @@
 
 | Учетная запись | Роль | Пароль |
 |---|---|---|
-| admin@demo.eventhub.local | администратор | значение `SEED_ADMIN_PASSWORD` |
-| organizer@demo.eventhub.local | организатор | user12345 |
-| anna@demo.eventhub.local, ivan@…, olga@… | участники | user12345 |
+| admin@demo.meetgrid.local | администратор | значение `SEED_ADMIN_PASSWORD` |
+| organizer@demo.meetgrid.local | организатор | user12345 |
+| anna@demo.meetgrid.local, ivan@…, olga@… | участники | user12345 |
 
-- «День открытых дверей EventHub (сегодня)» – начинается в день запуска seed, окно чек-ина открыто;
+- «День открытых дверей MeetGrid (сегодня)» – начинается в день запуска seed, окно чек-ина открыто;
   зарегистрированы Анна, Иван и Ольга; в чате шесть сообщений.
 - «Разбор резюме один на один» – мест 2, оба заняты, Ольга в листе ожидания.
 - «Конференция разработчиков DevDay 2026» – чат с историей.
@@ -79,7 +79,7 @@
   },
   "body": {
     "name": "Мария Новикова",
-    "email": "maria.1796498737713@demo.eventhub.local",
+    "email": "maria.1796498737713@demo.meetgrid.local",
     "password": "Maria12345"
   }
 }
@@ -102,7 +102,7 @@
       "emailReminders": true,
       "id": "7",
       "name": "Мария Новикова",
-      "email": "maria.1796498737713@demo.eventhub.local",
+      "email": "maria.1796498737713@demo.meetgrid.local",
       "updatedAt": "2026-12-05T19:25:37.863Z",
       "createdAt": "2026-12-05T19:25:37.863Z"
     },
@@ -123,7 +123,7 @@
     "Content-Type": "application/json"
   },
   "body": {
-    "email": "anna@demo.eventhub.local",
+    "email": "anna@demo.meetgrid.local",
     "password": "user12345"
   }
 }
@@ -142,7 +142,7 @@
     "user": {
       "id": "3",
       "name": "Анна Петрова",
-      "email": "anna@demo.eventhub.local",
+      "email": "anna@demo.meetgrid.local",
       "role": "user",
       "city": "Минск",
       "blocked": false,
@@ -182,7 +182,7 @@
   "body": {
     "id": "3",
     "name": "Анна Петрова",
-    "email": "anna@demo.eventhub.local",
+    "email": "anna@demo.meetgrid.local",
     "role": "user",
     "city": "Минск",
     "blocked": false,
@@ -327,7 +327,7 @@
   },
   "body": {
     "id": "16",
-    "title": "День открытых дверей EventHub (сегодня)",
+    "title": "День открытых дверей MeetGrid (сегодня)",
     "description": "Демо. Мероприятие идет сегодня: на нем показывается вход по QR-билетам, живой счетчик пришедших и чат.",
     "type": "meeting",
     "status": "published",
@@ -756,7 +756,7 @@
     "registration": "18",
     "event": {
       "id": "16",
-      "title": "День открытых дверей EventHub (сегодня)",
+      "title": "День открытых дверей MeetGrid (сегодня)",
       "startsAt": "2026-12-05T18:54:29.149Z",
       "endsAt": "2026-12-05T23:24:29.149Z",
       "timezone": "Europe/Minsk"
@@ -880,7 +880,7 @@
   "body": {
     "event": {
       "id": "16",
-      "title": "День открытых дверей EventHub (сегодня)",
+      "title": "День открытых дверей MeetGrid (сегодня)",
       "startsAt": "2026-12-05T18:54:29.149Z",
       "endsAt": "2026-12-05T23:24:29.149Z",
       "status": "published"
@@ -926,15 +926,15 @@ content-disposition: attachment; filename="event-16.ics"
 
 BEGIN:VCALENDAR
 VERSION:2.0
-PRODID:-//EventHub//Курсовая работа//RU
+PRODID:-//MeetGrid//RU
 CALSCALE:GREGORIAN
 METHOD:PUBLISH
 BEGIN:VEVENT
-UID:event-16@eventhub
+UID:event-16@meetgrid
 DTSTAMP:20261205T192538Z
 DTSTART:20261205T185429Z
 DTEND:20261205T232429Z
-SUMMARY:День открытых дверей EventHub (сегодня)
+SUMMARY:День открытых дверей MeetGrid (сегодня)
 DESCRIPTION:Демо. Мероприятие идет сегодня: на 
  нем показывается вход по QR-билетам\, живо
  й счетчик пришедших и чат.\n\nКарточка мер
@@ -944,7 +944,7 @@ LOCATION:Минск\, Кальварийская ул.\, 1\, холл
 BEGIN:VALARM
 ACTION:DISPLAY
 TRIGGER:-P1D
-DESCRIPTION:Завтра: День открытых дверей EventHub (
+DESCRIPTION:Завтра: День открытых дверей MeetGrid (
  сегодня)
 END:VALARM
 END:VEVENT
@@ -1151,7 +1151,7 @@ END:VCALENDAR
   },
   "body": {
     "name": "ИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИ",
-    "email": "long.1796498737713@demo.eventhub.local",
+    "email": "long.1796498737713@demo.meetgrid.local",
     "password": "Maria12345"
   }
 }
@@ -1311,7 +1311,7 @@ END:VCALENDAR
     "Content-Type": "application/json"
   },
   "body": {
-    "email": "anna@demo.eventhub.local",
+    "email": "anna@demo.meetgrid.local",
     "password": "wrong-pass"
   }
 }

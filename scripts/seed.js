@@ -1,6 +1,6 @@
 // Демонстрационные данные EventHub: npm run seed
 //
-// Все записи вымышленные и помечены как демо: учетные записи в домене demo.eventhub.local,
+// Все записи вымышленные и помечены как демо: учетные записи в домене demo.meetgrid.local,
 // в описаниях категорий – пометка «Демо». Реальные персональные данные не используются.
 //
 // Безопасность: скрипт заполняет только пустые базы. Чтобы пересоздать демо-данные там,
@@ -26,7 +26,7 @@ const registrationService = require('../src/services/registration.service');
 const waitlistService = require('../src/services/waitlist.service');
 const announcementService = require('../src/services/announcement.service');
 
-const DEMO_DOMAIN = 'demo.eventhub.local';
+const DEMO_DOMAIN = 'demo.meetgrid.local';
 const ADMIN_EMAIL = process.env.SEED_ADMIN_EMAIL || `admin@${DEMO_DOMAIN}`;
 const DEMO_ADMIN_PASSWORD = 'admin12345';
 const USER_PASSWORD = 'user12345';
@@ -304,7 +304,7 @@ async function seed({ ifEmpty = false } = {}) {
     const minskMidnight = new Date(Math.floor((Date.now() + 3 * 3600e3) / 864e5) * 864e5 - 3 * 3600e3);
     const todayStart = new Date(Math.max(Date.now() - 30 * 60e3, minskMidnight.getTime()));
     const today = await Event.create({
-        title: 'День открытых дверей EventHub (сегодня)', type: 'meeting', status: 'published', publishedAt: new Date(),
+        title: 'День открытых дверей MeetGrid (сегодня)', type: 'meeting', status: 'published', publishedAt: new Date(),
         timezone: 'Europe/Minsk', startsAt: todayStart, endsAt: new Date(Date.now() + 4 * 3600e3), capacity: 50,
         description: 'Демо. Мероприятие идет сегодня: на нем показывается вход по QR-билетам, живой счетчик пришедших и чат.',
         categoryId: it.id, organizerId: organizer.id, ...Event.locationToColumns({ city: 'Минск', venue: 'Кальварийская ул., 1, холл' }),

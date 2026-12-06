@@ -1,10 +1,10 @@
 openapi: 3.0.3
 info:
-  title: EventHub API
+  title: MeetGrid API
   version: 2.6.0
   description: |
     REST API веб-приложения для организации конференций, вебинаров и встреч
-    с регистрацией участников и напоминаниями (курсовая работа, тема №11).
+    с регистрацией участников и напоминаниями.
 
     Все ответы с ошибкой имеют единый формат `{ "error": { "status", "code", "message", "details" } }`.
     Списки с пагинацией возвращают `{ "data": [...], "meta": { "page", "limit", "total", "pages" } }`.
@@ -98,7 +98,7 @@ components:
       properties:
         id: { type: string }
         name: { type: string, example: Анна Петрова }
-        email: { type: string, nullable: true, example: anna@demo.eventhub.local, description: пустой у удаленного (обезличенного) аккаунта }
+        email: { type: string, nullable: true, example: anna@demo.meetgrid.local, description: пустой у удаленного (обезличенного) аккаунта }
         role: { type: string, enum: [user, organizer, admin] }
         city: { type: string, example: Минск }
         blocked: { type: boolean }
@@ -516,8 +516,8 @@ paths:
               type: object
               required: [email, password]
               properties:
-                email: { type: string, example: admin@demo.eventhub.local }
-                password: { type: string, example: admin12345 }
+                email: { type: string, example: admin@demo.meetgrid.local }
+                password: { type: string, example: change_me }
       responses:
         '200':
           description: 'OK; reactivated = true – вход восстановил аккаунт, деактивированный самим пользователем'
@@ -808,7 +808,7 @@ paths:
       tags: [Events]
       summary: Файл iCalendar по RFC 5545 – только опубликованное мероприятие, без ссылки подключения
       description: >-
-        UID event-<id>@eventhub (повторный импорт обновляет событие), время в UTC, DESCRIPTION со ссылкой на карточку,
+        UID event-<id>@meetgrid (повторный импорт обновляет событие), время в UTC, DESCRIPTION со ссылкой на карточку,
         LOCATION только у офлайн-мероприятий, напоминание VALARM за сутки; строки до 75 байт, окончания CRLF.
       responses:
         '200': { description: Файл .ics, content: { text/calendar: { schema: { type: string } } } }

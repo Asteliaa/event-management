@@ -19,8 +19,8 @@ const q = (sql) => sequelize.query(sql);
 
 const seedStageA = async () => {
     await q(`INSERT INTO users (name, email, password_hash) VALUES
-        ('Анна', 'anna@demo.eventhub.local', 'x'), ('Иван', 'ivan@demo.eventhub.local', 'x')`);
-    await q(`INSERT INTO users (name, email, password_hash, blocked) VALUES ('Петр', 'petr@demo.eventhub.local', 'x', true)`);
+        ('Анна', 'anna@demo.meetgrid.local', 'x'), ('Иван', 'ivan@demo.meetgrid.local', 'x')`);
+    await q(`INSERT INTO users (name, email, password_hash, blocked) VALUES ('Петр', 'petr@demo.meetgrid.local', 'x', true)`);
     await q(`INSERT INTO events (title, type, starts_at, capacity, seats_taken) VALUES
         ('Конференция', 'conference', now() + interval '10 days', 10, 4),
         ('Вебинар', 'webinar', now() + interval '5 days', NULL, 0)`);
@@ -92,7 +92,7 @@ describe('Миграция посещения (завершение функци
     const ATT = '20261113000001-attendance-and-cancel-reason.js';
     it('статус attended переносится в отметку посещения, откат возвращает его', async () => {
         await migrator.down({ to: ATT });
-        await q(`INSERT INTO users (name, email, password_hash) VALUES ('Анна', 'anna@demo.eventhub.local', 'x')`);
+        await q(`INSERT INTO users (name, email, password_hash) VALUES ('Анна', 'anna@demo.meetgrid.local', 'x')`);
         await q(`INSERT INTO events (title, type, status, timezone, starts_at, ends_at) VALUES
             ('Прошедшее', 'meeting', 'published', 'Europe/Minsk', now() - interval '2 days', now() - interval '1 day')`);
         const [[{ id: userId }]] = await q('SELECT id FROM users');
@@ -117,7 +117,7 @@ describe('Миграция листа ожидания (К2)', () => {
     it('применяется на существующих данных без изменений, ограничения действуют, откат удаляет только новое', async () => {
         await migrator.down({ to: K2 });
         expect(await select(`SELECT to_regclass('waitlist_entries') AS t`)).toEqual([{ t: null }]);
-        await q(`INSERT INTO users (name, email, password_hash) VALUES ('Анна', 'anna@demo.eventhub.local', 'x'), ('Иван', 'ivan@demo.eventhub.local', 'x')`);
+        await q(`INSERT INTO users (name, email, password_hash) VALUES ('Анна', 'anna@demo.meetgrid.local', 'x'), ('Иван', 'ivan@demo.meetgrid.local', 'x')`);
         await q(`INSERT INTO events (title, type, status, timezone, starts_at, ends_at, capacity, seats_taken) VALUES
             ('Семинар', 'meeting', 'published', 'Europe/Minsk', now() + interval '5 days', now() + interval '6 days', 1, 1)`);
         await q(`INSERT INTO registrations (event_id, user_id) VALUES (1, 1)`);
@@ -149,7 +149,7 @@ describe('Миграция объявлений (К3)', () => {
     it('применяется на данных К2 без изменений, ограничения действуют, откат удаляет только новое', async () => {
         await migrator.down({ to: K3 });
         expect(await select(`SELECT to_regclass('announcements') AS t`)).toEqual([{ t: null }]);
-        await q(`INSERT INTO users (name, email, password_hash) VALUES ('Анна', 'anna@demo.eventhub.local', 'x'), ('Иван', 'ivan@demo.eventhub.local', 'x')`);
+        await q(`INSERT INTO users (name, email, password_hash) VALUES ('Анна', 'anna@demo.meetgrid.local', 'x'), ('Иван', 'ivan@demo.meetgrid.local', 'x')`);
         await q(`INSERT INTO events (title, type, status, timezone, starts_at, ends_at, capacity, seats_taken) VALUES
             ('Семинар', 'meeting', 'published', 'Europe/Minsk', now() + interval '5 days', now() + interval '6 days', 1, 1)`);
         await q(`INSERT INTO registrations (event_id, user_id) VALUES (1, 1)`);
@@ -200,7 +200,7 @@ describe('Миграция удаления таблицы messages', () => {
         expect(await select(`SELECT indexname FROM pg_indexes WHERE tablename = 'messages' ORDER BY indexname`))
             .toEqual([{ indexname: 'messages_event_created_idx' }, { indexname: 'messages_pkey' }]);
         // ограничения прежней схемы действуют: пустой текст и несуществующее мероприятие отклоняются
-        await q(`INSERT INTO users (name, email, password_hash) VALUES ('Анна', 'anna@demo.eventhub.local', 'x')`);
+        await q(`INSERT INTO users (name, email, password_hash) VALUES ('Анна', 'anna@demo.meetgrid.local', 'x')`);
         await q(`INSERT INTO events (title, type, status, timezone, starts_at, ends_at) VALUES
             ('Событие', 'meeting', 'published', 'Europe/Minsk', now() + interval '5 days', now() + interval '6 days')`);
         await q(`INSERT INTO messages (event_id, user_id, author, text) VALUES (1, 1, 'Анна', 'Привет')`);
@@ -226,7 +226,7 @@ describe('Миграция email-напоминаний', () => {
         expect(await columns('notifications')).not.toEqual(expect.arrayContaining(['email_sent_at']));
         expect(await columns('users')).not.toContain('email_reminders');
         expect(await select(`SELECT to_regclass('public.notifications_email_pending_idx') AS i`)).toEqual([{ i: null }]);
-        await q(`INSERT INTO users (name, email, password_hash) VALUES ('Анна', 'anna@demo.eventhub.local', 'x')`);
+        await q(`INSERT INTO users (name, email, password_hash) VALUES ('Анна', 'anna@demo.meetgrid.local', 'x')`);
         await q(`INSERT INTO notifications (user_id, type, dedup_key) VALUES (1, 'reminder', 'r:1')`);
 
         await migrator.up();

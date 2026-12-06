@@ -31,7 +31,7 @@ describe('calendar.ics', () => {
         expect(lines[0]).toBe('BEGIN:VCALENDAR');
         expect(lines).toEqual(expect.arrayContaining([
             'VERSION:2.0', 'BEGIN:VEVENT', 'END:VEVENT', 'END:VCALENDAR',
-            `UID:event-${event.id}@eventhub`,
+            `UID:event-${event.id}@meetgrid`,
             'DTSTART:20300310T073000Z', 'DTEND:20300310T150000Z',
             'SUMMARY:Конференция DevDay',
             'LOCATION:Минск\\, Кальварийская 1',

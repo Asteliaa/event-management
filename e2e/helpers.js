@@ -1,9 +1,9 @@
 // Помощники сквозных тестов: вход и подготовка данных через API (пароли берутся из окружения, не из кода)
 const { request } = require('@playwright/test');
 
-const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL || 'admin@demo.eventhub.local';
+const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL || 'admin@demo.meetgrid.local';
 const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD;
-const ORGANIZER_EMAIL = process.env.E2E_ORGANIZER_EMAIL || 'organizer@demo.eventhub.local';
+const ORGANIZER_EMAIL = process.env.E2E_ORGANIZER_EMAIL || 'organizer@demo.meetgrid.local';
 const DEMO_PASSWORD = process.env.E2E_DEMO_PASSWORD;
 const BASE = process.env.E2E_BASE_URL || 'http://localhost:5173';
 const API = `${BASE}/api/v1`;

@@ -16,7 +16,7 @@
 
 ## Когда скрипт подключается
 
-Скрипт подключается только в production-сборке и только если при сборке задан `VITE_PLAUSIBLE_DOMAIN` (домен сайта в Plausible, `eventhub-app.up.railway.app`). В остальных случаях скрипта нет, `track` ничего не делает, и запросов к Plausible нет:
+Скрипт подключается только в production-сборке и только если при сборке задан `VITE_PLAUSIBLE_DOMAIN` (домен сайта в Plausible, `meetgrid.up.railway.app`). В остальных случаях скрипта нет, `track` ничего не делает, и запросов к Plausible нет:
 
 - `npm run dev` (режим разработки);
 - тесты клиента и сборка в CI (переменная не задана);
@@ -24,7 +24,7 @@
 
 Скрипт с атрибутом `data-domain` (`https://plausible.io/js/script.js`) – сниппет Plausible, который привязан к домену сайта. Перед ним ставится очередь `window.plausible`, поэтому события, отправленные до загрузки скрипта, не теряются. В новом интерфейсе Plausible показывает и вариант сниппета с идентификатором сайта (`pa-….js`), но он доступен только из личного кабинета. Скрипт с `data-domain` сервер Plausible по-прежнему отдает, проверено 05.12.2026.
 
-Проверено в собранном клиенте (`vite build` с `VITE_PLAUSIBLE_DOMAIN`, `vite preview`). В странице один скрипт с `data-domain="eventhub-app.up.railway.app"`, `window.plausible` загружен. Переход `history.pushState` на `/events` дал второй просмотр страницы. На localhost Plausible события не отправляет и пишет в консоль `Ignoring Event: localhost`. Ручная отправка просмотров не нужна.
+Проверено в собранном клиенте (`vite build` с `VITE_PLAUSIBLE_DOMAIN`, `vite preview`). В странице один скрипт с `data-domain="meetgrid.up.railway.app"`, `window.plausible` загружен. Переход `history.pushState` на `/events` дал второй просмотр страницы. На localhost Plausible события не отправляет и пишет в консоль `Ignoring Event: localhost`. Ручная отправка просмотров не нужна.
 
 CSP. Страницу клиента отдает nginx без заголовка Content-Security-Policy. CSP helmet действует на ответы backend, и в нем `https://plausible.io` разрешен в `script-src` и `connect-src`.
 
@@ -50,6 +50,6 @@ CSP. Страницу клиента отдает nginx без заголовк�
 
 Пошагово – [deploy-railway.md](deploy-railway.md), шаг «Plausible». Кратко:
 
-1. Plausible → сайт `eventhub-app.up.railway.app` → **Site Settings** → **Goals** → **+ Add goal** → **Custom event**. Создать четыре цели с точными именами: `View Event`, `Register`, `Open Ticket`, `Check In`. Пока цель не создана, событие не видно на дашборде.
+1. Plausible → сайт `meetgrid.up.railway.app` → **Site Settings** → **Goals** → **+ Add goal** → **Custom event**. Создать четыре цели с точными именами: `View Event`, `Register`, `Open Ticket`, `Check In`. Пока цель не создана, событие не видно на дашборде.
 2. **Site Settings** → **Funnels** → **Add funnel**: название «Путь участника», шаги в порядке `View Event`, `Register`, `Open Ticket`, `Check In`.
 3. Свойства `eventId`, `type` и `waitlist` видны на дашборде в разделе **Properties** у каждой цели.

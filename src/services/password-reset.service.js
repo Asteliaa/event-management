@@ -3,6 +3,7 @@ const bcrypt = require('bcrypt');
 const { QueryTypes } = require('sequelize');
 const { sequelize, User } = require('../models');
 const config = require('../config');
+const brand = require('../config/brand');
 const ApiError = require('../utils/ApiError');
 const mail = require('./mail.service');
 const notify = require('../socket/notify');
@@ -34,11 +35,11 @@ const revokeAll = (userId, transaction) => sequelize.query(
 
 const resetMessage = (user, token) => ({
     to: user.email,
-    subject: 'EventHub: восстановление пароля',
+    subject: `${brand.name}: восстановление пароля`,
     text: [
         `Здравствуйте, ${user.name}!`,
         '',
-        'Кто-то (возможно, вы) запросил сброс пароля для вашей учетной записи EventHub.',
+        `Кто-то (возможно, вы) запросил сброс пароля для вашей учетной записи ${brand.name}.`,
         `Чтобы задать новый пароль, откройте ссылку в течение ${config.passwordReset.ttlMinutes} минут:`,
         // токен – во фрагменте (#): браузер не отправляет его на сервер и в заголовке Referer
         `${config.appUrl}/reset-password#token=${token}`,
@@ -49,11 +50,11 @@ const resetMessage = (user, token) => ({
 
 const changedMessage = (user) => ({
     to: user.email,
-    subject: 'EventHub: пароль изменен',
+    subject: `${brand.name}: пароль изменен`,
     text: [
         `Здравствуйте, ${user.name}!`,
         '',
-        'Пароль вашей учетной записи EventHub был изменен через восстановление доступа.',
+        `Пароль вашей учетной записи ${brand.name} был изменен через восстановление доступа.`,
         'Все сеансы на других устройствах завершены.',
         '',
         'Если это были не вы, срочно восстановите доступ еще раз и обратитесь к администратору.'

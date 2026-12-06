@@ -62,7 +62,7 @@ npm install
 cp .env.example .env              # DATABASE_URL, MONGO_URI, JWT_SECRET, TICKET_SECRET; REDIS_URL – по желанию
 npm run db:migrate                # status – состояние, down – откат последней миграции
 npm run seed                      # демо-данные
-npm run dev                       # сервер http://localhost:3000
+npm run dev                       # сервер http://localhost:5000
 ```
 
 Во втором терминале:
@@ -74,7 +74,7 @@ cp .env.example .env              # VITE_API_URL=/api/v1
 npm run dev                       # клиент http://localhost:5173
 ```
 
-**Связь клиента и сервера в разработке.** Клиент обращается к относительным адресам `/api/v1` и `/socket.io`, а dev-сервер Vite (`client/vite.config.js`) проксирует их на `http://localhost:3000` (другой адрес – переменная `VITE_PROXY_TARGET`; для Socket.IO включен `ws: true`). Браузер видит один источник, поэтому CORS на сервере не ослаблен: он по-прежнему пропускает только адреса из `CLIENT_URL`. В публичной сборке адрес API задает `VITE_API_URL` (в Docker за nginx – тот же относительный `/api/v1`).
+**Связь клиента и сервера в разработке.** Клиент обращается к относительным адресам `/api/v1` и `/socket.io`, а dev-сервер Vite (`client/vite.config.js`) проксирует их на `http://localhost:5000` (другой адрес – переменная `VITE_PROXY_TARGET`; для Socket.IO включен `ws: true`). Браузер видит один источник, поэтому CORS на сервере не ослаблен: он по-прежнему пропускает только адреса из `CLIENT_URL`. В публичной сборке адрес API задает `VITE_API_URL` (в Docker за nginx – тот же относительный `/api/v1`).
 
 Если своей MongoDB нет: `docker run -d --name eventhub-mongo -p 127.0.0.1:27017:27017 mongo:7`.
 
@@ -91,9 +91,9 @@ npm run dev                       # клиент http://localhost:5173
 
 | Роль | Email | Пароль |
 |---|---|---|
-| Администратор | `admin@demo.eventhub.local` | значение `SEED_ADMIN_PASSWORD` (в `.env.example` – `admin12345`) |
-| Организатор | `organizer@demo.eventhub.local` | `user12345` |
-| Участники | `anna@`, `ivan@`, `olga@demo.eventhub.local` | `user12345` |
+| Администратор | `admin@demo.meetgrid.local` | значение `SEED_ADMIN_PASSWORD` (в `.env.example` – `admin12345`) |
+| Организатор | `organizer@demo.meetgrid.local` | `user12345` |
+| Участники | `anna@`, `ivan@`, `olga@demo.meetgrid.local` | `user12345` |
 
 ## Тесты
 

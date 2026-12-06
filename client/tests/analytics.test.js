@@ -15,7 +15,7 @@ const fakeDocument = () => {
   };
 };
 
-const PROD = { PROD: true, VITE_PLAUSIBLE_DOMAIN: 'eventhub-app.up.railway.app' };
+const PROD = { PROD: true, VITE_PLAUSIBLE_DOMAIN: 'meetgrid.up.railway.app' };
 
 test('без VITE_PLAUSIBLE_DOMAIN скрипт не подключается, track ничего не делает', () => {
   for (const env of [{ PROD: true }, { PROD: true, VITE_PLAUSIBLE_DOMAIN: '  ' }, {}]) {
@@ -31,8 +31,8 @@ test('без VITE_PLAUSIBLE_DOMAIN скрипт не подключается, t
 test('в режиме разработки и в тестах скрипт не подключается даже с доменом', () => {
   const doc = fakeDocument();
   const win = {};
-  assert.equal(plausibleDomain({ DEV: true, PROD: false, VITE_PLAUSIBLE_DOMAIN: 'eventhub-app.up.railway.app' }), '');
-  assert.equal(loadPlausible({ env: { DEV: true, VITE_PLAUSIBLE_DOMAIN: 'eventhub-app.up.railway.app' }, doc, win }), false);
+  assert.equal(plausibleDomain({ DEV: true, PROD: false, VITE_PLAUSIBLE_DOMAIN: 'meetgrid.up.railway.app' }), '');
+  assert.equal(loadPlausible({ env: { DEV: true, VITE_PLAUSIBLE_DOMAIN: 'meetgrid.up.railway.app' }, doc, win }), false);
   assert.equal(doc.scripts.length, 0);
   // в node --test import.meta.env не задан: значение по умолчанию тоже выключает аналитику
   assert.equal(plausibleDomain(), '');
@@ -47,7 +47,7 @@ test('production с доменом: один скрипт Plausible с data-doma
   const [script] = doc.scripts;
   assert.equal(script.src, PLAUSIBLE_SRC);
   assert.equal(script.defer, true);
-  assert.equal(script.attrs['data-domain'], 'eventhub-app.up.railway.app');
+  assert.equal(script.attrs['data-domain'], 'meetgrid.up.railway.app');
   // скрипт еще не загружен: событие попадает в очередь window.plausible.q
   assert.equal(track('Open Ticket', { eventId: 7 }, win), true);
   assert.deepEqual([...win.plausible.q[0]], ['Open Ticket', { props: { eventId: '7' } }]);

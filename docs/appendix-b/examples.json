@@ -14,7 +14,7 @@
         },
         "body": {
           "name": "Мария Новикова",
-          "email": "maria.1796498737713@demo.eventhub.local",
+          "email": "maria.1796498737713@demo.meetgrid.local",
           "password": "Maria12345"
         }
       },
@@ -32,7 +32,7 @@
             "emailReminders": true,
             "id": "7",
             "name": "Мария Новикова",
-            "email": "maria.1796498737713@demo.eventhub.local",
+            "email": "maria.1796498737713@demo.meetgrid.local",
             "updatedAt": "2026-12-05T19:25:37.863Z",
             "createdAt": "2026-12-05T19:25:37.863Z"
           },
@@ -51,7 +51,7 @@
           "Content-Type": "application/json"
         },
         "body": {
-          "email": "anna@demo.eventhub.local",
+          "email": "anna@demo.meetgrid.local",
           "password": "user12345"
         }
       },
@@ -65,7 +65,7 @@
           "user": {
             "id": "3",
             "name": "Анна Петрова",
-            "email": "anna@demo.eventhub.local",
+            "email": "anna@demo.meetgrid.local",
             "role": "user",
             "city": "Минск",
             "blocked": false,
@@ -98,7 +98,7 @@
         "body": {
           "id": "3",
           "name": "Анна Петрова",
-          "email": "anna@demo.eventhub.local",
+          "email": "anna@demo.meetgrid.local",
           "role": "user",
           "city": "Минск",
           "blocked": false,
@@ -231,7 +231,7 @@
         },
         "body": {
           "id": "16",
-          "title": "День открытых дверей EventHub (сегодня)",
+          "title": "День открытых дверей MeetGrid (сегодня)",
           "description": "Демо. Мероприятие идет сегодня: на нем показывается вход по QR-билетам, живой счетчик пришедших и чат.",
           "type": "meeting",
           "status": "published",
@@ -611,7 +611,7 @@
           "registration": "18",
           "event": {
             "id": "16",
-            "title": "День открытых дверей EventHub (сегодня)",
+            "title": "День открытых дверей MeetGrid (сегодня)",
             "startsAt": "2026-12-05T18:54:29.149Z",
             "endsAt": "2026-12-05T23:24:29.149Z",
             "timezone": "Europe/Minsk"
@@ -714,7 +714,7 @@
         "body": {
           "event": {
             "id": "16",
-            "title": "День открытых дверей EventHub (сегодня)",
+            "title": "День открытых дверей MeetGrid (сегодня)",
             "startsAt": "2026-12-05T18:54:29.149Z",
             "endsAt": "2026-12-05T23:24:29.149Z",
             "status": "published"
@@ -754,7 +754,7 @@
           "x-instance": "d9dc22de4673",
           "content-disposition": "attachment; filename=\"event-16.ics\""
         },
-        "body": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//EventHub//Курсовая работа//RU\r\nCALSCALE:GREGORIAN\r\nMETHOD:PUBLISH\r\nBEGIN:VEVENT\r\nUID:event-16@eventhub\r\nDTSTAMP:20261205T192538Z\r\nDTSTART:20261205T185429Z\r\nDTEND:20261205T232429Z\r\nSUMMARY:День открытых дверей EventHub (сегодня)\r\nDESCRIPTION:Демо. Мероприятие идет сегодня: на \r\n нем показывается вход по QR-билетам\\, живо\r\n й счетчик пришедших и чат.\\n\\nКарточка мер\r\n оприятия: http://localhost:8088/events/16\r\nURL:http://localhost:8088/events/16\r\nLOCATION:Минск\\, Кальварийская ул.\\, 1\\, холл\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nTRIGGER:-P1D\r\nDESCRIPTION:Завтра: День открытых дверей EventHub (\r\n сегодня)\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+        "body": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//MeetGrid//RU\r\nCALSCALE:GREGORIAN\r\nMETHOD:PUBLISH\r\nBEGIN:VEVENT\r\nUID:event-16@meetgrid\r\nDTSTAMP:20261205T192538Z\r\nDTSTART:20261205T185429Z\r\nDTEND:20261205T232429Z\r\nSUMMARY:День открытых дверей MeetGrid (сегодня)\r\nDESCRIPTION:Демо. Мероприятие идет сегодня: на \r\n нем показывается вход по QR-билетам\\, живо\r\n й счетчик пришедших и чат.\\n\\nКарточка мер\r\n оприятия: http://localhost:8088/events/16\r\nURL:http://localhost:8088/events/16\r\nLOCATION:Минск\\, Кальварийская ул.\\, 1\\, холл\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nTRIGGER:-P1D\r\nDESCRIPTION:Завтра: День открытых дверей MeetGrid (\r\n сегодня)\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
       }
     },
     {
@@ -929,7 +929,7 @@
         },
         "body": {
           "name": "ИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИИ",
-          "email": "long.1796498737713@demo.eventhub.local",
+          "email": "long.1796498737713@demo.meetgrid.local",
           "password": "Maria12345"
         }
       },
@@ -1060,7 +1060,7 @@
           "Content-Type": "application/json"
         },
         "body": {
-          "email": "anna@demo.eventhub.local",
+          "email": "anna@demo.meetgrid.local",
           "password": "wrong-pass"
         }
       },

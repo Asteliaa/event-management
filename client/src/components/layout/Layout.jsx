@@ -7,8 +7,6 @@ import { Spinner } from '../ui/index.jsx';
 import { Logo } from '../ui/Star.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 
-const GITHUB_URL = 'https://github.com/Asteliaa/event-management';
-
 // Общий каркас всех страниц: шапка, содержимое текущего маршрута (Outlet), подвал,
 // на телефоне – нижняя панель «Афиша / Билеты / Профиль»
 export default function Layout() {
@@ -36,7 +34,6 @@ export default function Layout() {
           <nav aria-label="MeetGrid">
             <b>MeetGrid</b>
             <Link to="/about">О сервисе</Link>
-            <a href={GITHUB_URL} target="_blank" rel="noreferrer">Исходный код на GitHub</a>
           </nav>
         </div>
         <div className="footer__bottom">

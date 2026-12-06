@@ -18,7 +18,8 @@ const createShutdown = ({ server, io, stopJobs = [], closers = [], timeoutMs, ex
     await Promise.allSettled(closers.map((close) => close()))
   }
 
-  return (signal) => {
+  // code – код выхода при успешном завершении: 0 для сигнала, 1 при завершении из-за необработанной ошибки
+  return (signal, code = 0) => {
     if (closing) return closing
     log(`Получен ${signal}: корректное завершение (не дольше ${timeoutMs} мс)`)
     let timer
@@ -33,7 +34,7 @@ const createShutdown = ({ server, io, stopJobs = [], closers = [], timeoutMs, ex
         exit(1)
       } else {
         log('Завершение выполнено')
-        exit(0)
+        exit(code)
       }
       return result
     })

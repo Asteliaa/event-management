@@ -70,4 +70,15 @@ const resetEmailLimiter = rateLimit({
   handler: tooMany('Письмо на этот адрес уже отправлялось несколько раз, повторите через час')
 })
 
-module.exports = { authLimiter, loginLimiter, resetIpLimiter, resetEmailLimiter }
+// Общий лимит всех запросов к /api/v1 с одного IP (защита от переполнения); строгие лимиты выше действуют дополнительно
+const apiLimiter = rateLimit({
+  store: store('api'),
+  windowMs: config.rateLimit.windowMs,
+  limit: config.rateLimit.apiMax,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  skip,
+  handler: tooMany('Слишком много запросов, повторите позже')
+})
+
+module.exports = { apiLimiter, authLimiter, loginLimiter, resetIpLimiter, resetEmailLimiter }

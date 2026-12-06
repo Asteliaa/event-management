@@ -1,4 +1,4 @@
-const { z, recordId, pageQuery, booleanString } = require('./common')
+const { z, recordId, pageQuery, booleanString, httpsUrl } = require('./common')
 const { Event } = require('../models')
 const question = require('./question')
 
@@ -6,7 +6,7 @@ const location = z.object({
   city: z.string().trim().max(80).optional(),
   venue: z.string().trim().max(150).optional(),
   online: z.boolean().optional(),
-  url: z.string().trim().url('Некорректная ссылка').or(z.literal('')).optional()
+  url: httpsUrl().or(z.literal('')).optional()
 })
 
 const timezone = z.string().trim().refine(Event.isValidTimeZone, 'Неизвестный часовой пояс (нужен IANA, например Europe/Minsk)')
@@ -25,7 +25,7 @@ const base = {
   organizer: recordId.optional(),
   startsAt: z.coerce.date({ message: 'Некорректная дата начала' }).nullable().optional(),
   endsAt: z.coerce.date().nullable().optional(),
-  coverUrl: z.string().trim().url('Некорректная ссылка на обложку').or(z.literal('')).optional(),
+  coverUrl: httpsUrl('Некорректная ссылка на обложку: нужен адрес https://').or(z.literal('')).optional(),
   capacity: z.number().int().min(1).max(100000).nullable().optional(),
   location: location.optional(),
   tags: z.array(z.string().trim().toLowerCase().min(1).max(30)).max(10).optional()

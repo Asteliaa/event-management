@@ -65,6 +65,24 @@ describe('POST /auth/login', () => {
     expect(a.body.error.message).toBe(b.body.error.message)
   })
 
+  it('bcrypt.compare вызывается и для неизвестного email (время ответа не выдает существование аккаунта)', async () => {
+    const bcrypt = require('bcrypt')
+    await createUser({ email: 'ivan@test.local' })
+    const compare = jest.spyOn(bcrypt, 'compare')
+    try {
+      await request(app).post(`${api}/login`).send({ email: 'ivan@test.local', password: 'wrong123' })
+      expect(compare).toHaveBeenCalledTimes(1)
+      compare.mockClear()
+      const res = await request(app).post(`${api}/login`).send({ email: 'nobody@test.local', password: 'wrong123' })
+      expect(res.status).toBe(401)
+      expect(compare).toHaveBeenCalledTimes(1)
+      // сравнение идет с настоящим bcrypt-хешем той же стоимости, а не с произвольной строкой
+      expect(compare.mock.calls[0][1]).toMatch(/^\$2[aby]\$10\$/)
+    } finally {
+      compare.mockRestore()
+    }
+  })
+
   it('403 для заблокированного пользователя', async () => {
     await createUser({ email: 'blocked@test.local', blocked: true })
     const res = await request(app).post(`${api}/login`).send({ email: 'blocked@test.local', password: 'secret123' })

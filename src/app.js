@@ -10,12 +10,13 @@ const brand = require('./config/brand')
 const config = require('./config')
 const logger = require('./logger')
 const apiRouter = require('./routes')
+const { apiLimiter } = require('./middleware/rateLimit')
 const { notFound, errorHandler } = require('./middleware/errorHandler')
 
 const app = express()
 
 // За обратным прокси (nginx, Railway) IP клиента берется из X-Forwarded-For – нужно для rate limit
-app.set('trust proxy', 1)
+app.set('trust proxy', config.trustProxy)
 
 // Безопасность: заголовки HTTP (helmet), CORS только для адресов клиента.
 // CSP helmet действует на ответы backend (API, документация Swagger). Страницу клиента отдает nginx без CSP;
@@ -48,7 +49,7 @@ const openapi = YAML.parse(fs.readFileSync(path.join(__dirname, '..', 'docs', 'o
 app.get('/api/openapi.json', (req, res) => res.json(openapi))
 app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openapi, { customSiteTitle: `${brand.name} API` }))
 
-app.use('/api/v1', apiRouter)
+app.use('/api/v1', apiLimiter, apiRouter)
 // проверки состояния: /health – процесс жив (healthcheck Docker), /ready – состояние PostgreSQL, MongoDB и Redis
 const { health, ready } = require('./controllers/health.controller')
 app.get('/health', health)

@@ -148,6 +148,29 @@
 - В `ReminderPanel`, `ConsoleLayout` и `Dashboard` текущее время фиксируется при открытии экрана, а не при каждой отрисовке; на практике разницы нет.
 - Для разработки neostandard нужен Node.js 22.13 и выше (в `.nvmrc` и CI уже 22).
 
+## Этап 7б: безопасность (06.12.2026, ветка `fix/security`)
+
+**Сделано** (каждая находка аудита: сначала падающий тест, затем исправление, отдельный коммит).
+
+- **Ссылки мероприятия (В-1, С-4, рефакторинг №5).** `httpsUrl` в `src/validators/common.js`: только `https:`, до 2048 символов, без пробелов и управляющих символов, схема без учёта регистра. Применён к `location.url` и `coverUrl`; `normalizeHttpsUrl` объявлений проверяет схему тем же `isHttpsUrl` (остальные его строгие правила остались). `http:` не допускается нигде: в seed и тестах `http://`-ссылок мероприятий нет. На клиенте одна `safeHref` в `client/src/utils/safeHref.js`, используется для трансляции (`EventPage`), обложки (`EventCover`) и ссылок объявлений. Старые недопустимые значения в базе показываются текстом, миграции данных нет. Тесты: `tests/events.test.js` (javascript:, JaVaScRiPt:, data:, http:, пробелы, длина, update), `client/tests/announcements.test.js`.
+- **Email в сокет-событиях (В-2).** В `users:online`, `user:connected`, `user:disconnected`, `room:joined`, `room:left`, `chat:typing` отдаются только `{ id, name }`; роль клиент не читает, убрана. Из журнала сокета убран email (теперь id пользователя). Тест: `tests/socket.test.js` («Приватность в событиях»).
+- **Заголовки SPA (С-3).** В `client/nginx/default.conf.template` CSP, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` (камера только для `self`). Заголовки стоят только в `location /` и `/assets/` (в каждом повторены, так как `add_header` в location заменяет унаследованные): ответы backend, в том числе Swagger `/api/docs`, идут со своим CSP от helmet и не получают второй. Inline-скрипт темы вынесен в `client/public/theme-init.js`. Тест: `tests/spa-headers.test.js`.
+- **Общий лимит запросов (С-1).** `apiLimiter` на `/api/v1`, `API_RATE_LIMIT` (по умолчанию 300 за 15 минут на IP), хранилище `FallbackStore` (Redis с запасом в памяти). Строгие лимиты входа и регистрации не менялись. В Compose и в CI e2e значение поднято/пробрасывается. Добавлена `TRUST_PROXY` (по умолчанию 1, на Railway нужно 2, см. `docs/deploy-railway.md`). Тест: `tests/api-rate-limit.test.js`.
+- **Ошибки процесса (С-2).** `src/processErrors.js`: `unhandledRejection` и `uncaughtException` пишутся через логгер и завершают процесс через `createShutdown` с кодом 1 (до старта сервера выход сразу). В обработчиках `event:leave`, `disconnecting` и в фоновой задаче подключения сокета добавлены `try/catch` с журналом. Остальные обработчики (`event:join`, `chat:message`, `disconnect`) уже были с `try/catch`. Тесты: `tests/process-errors.test.js`, `tests/socket.test.js`.
+- **Время входа (Н-1).** Для неизвестного email пароль сравнивается с фиктивным bcrypt-хешем той же стоимости. Тест: вызов `bcrypt.compare` в обоих случаях (`tests/auth.test.js`).
+
+**Проверка.** Сервер: 33 набора, все тесты проходят; клиент 34 теста; eslint чист. e2e (6 сценариев) пройдены на реальном nginx 1.27 с клиентом, собранным как в `client/Dockerfile` (`VITE_API_URL=/api/v1`), с backend на хосте; сканер включает камеру, чат работает, в консоли браузера нарушений CSP нет. Собрать образы целиком в Docker в этой среде не вышло (нет доступа `npm ci` из сборки), поэтому образ nginx собран из готовой статики и шаблона из репозитория.
+
+**Итоговый CSP:** `default-src 'self'; script-src 'self' https://plausible.io; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data:; connect-src 'self' wss: https://plausible.io; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`.
+
+**Важно следующим этапам и владельцу.**
+
+- На Railway задать у backend `TRUST_PROXY=2`, иначе общий лимит будет считать всех посетителей как один адрес (за backend два прокси: граница Railway и nginx). Это же касается лимита входа «IP + email».
+- Этап 6: после переноса шрифтов в проект убрать `https://fonts.googleapis.com` и `https://fonts.gstatic.com` из `style-src` и `font-src` (и `preconnect` в `index.html`). Если появятся inline-стили через `style=`, `'unsafe-inline'` в `style-src` остаётся нужным.
+- Загрузку Plausible и Google Fonts в этой среде проверить нельзя (нет внешней сети): в CSP они разрешены по заданию. Проверить в браузере после деплоя.
+- Направление развития (не делалось, меняет API): токен из `localStorage` в httpOnly-cookie (Н-9).
+- Живой Swagger (`/api/docs`) отдаётся со своим CSP backend; проверен заголовок, не интерфейс.
+
 ### Этап 5: вёрстка на телефонах (ветка `fix/mobile-layout`)
 
 **Сделано.** Цвета, шрифты и состав экранов не менялись. Все новые правила лежат в `client/src/styles/mobile.css`.

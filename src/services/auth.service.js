@@ -32,10 +32,15 @@ const register = async ({ name, email, password }) => {
   return { user: user.toJSON(), token: signToken(user) }
 }
 
+// Фиктивный хеш той же стоимости: для неизвестного email пароль сравнивается с ним, и время ответа
+// не отличается от случая «неверный пароль» (иначе по времени можно перебирать существующие адреса)
+const DUMMY_HASH = bcrypt.hashSync('нет-такого-пользователя', config.bcryptRounds)
+
 const login = async ({ email, password }) => {
   const user = await User.scope('withPassword').findOne({ where: { email } })
   // одинаковый ответ для неизвестного email и неверного пароля: нельзя перебрать адреса
-  const valid = user && await bcrypt.compare(password, user.passwordHash)
+  const matches = await bcrypt.compare(password, user ? user.passwordHash : DUMMY_HASH)
+  const valid = Boolean(user) && matches
   if (!valid || user.status === 'deleted') throw ApiError.unauthorized('Неверный email или пароль')
   if (user.blocked) throw ApiError.forbidden('Учетная запись заблокирована')
   if (user.status === 'deactivated') {

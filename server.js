@@ -14,6 +14,9 @@ const chatReconcile = require('./src/jobs/chatReconcile')
 const { createShutdown } = require('./src/shutdown')
 const { listen } = require('./src/listen')
 const logger = require('./src/logger')
+const { installProcessHandlers } = require('./src/processErrors')
+
+let shutdownHandler = null
 
 const start = async () => {
   if (!config.jwt.secret) throw new Error('Не задана переменная окружения JWT_SECRET')
@@ -35,7 +38,7 @@ const start = async () => {
   logger.info(`Сервер ${config.instanceId}: http://localhost:${config.port}/api/v1, документация: http://localhost:${config.port}/api/docs`)
 
   // Корректное завершение по сигналу (docker stop, Ctrl+C) – src/shutdown.js
-  const shutdown = createShutdown({
+  const shutdown = shutdownHandler = createShutdown({
     server,
     io,
     stopJobs,
@@ -47,6 +50,7 @@ const start = async () => {
 }
 
 if (require.main === module) {
+  installProcessHandlers({ getShutdown: () => shutdownHandler })
   start().catch((err) => {
     logger.error('Ошибка запуска', { error: err.message })
     process.exit(1)

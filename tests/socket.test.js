@@ -7,6 +7,7 @@ const app = require('../src/app')
 const createSocketServer = require('../src/socket')
 const scheduler = require('../src/jobs/reminderScheduler')
 const ChatMessage = require('../src/models/ChatMessage')
+const logger = require('../src/logger')
 
 useTestDB()
 
@@ -68,6 +69,77 @@ describe('Пользователи онлайн', () => {
     const disconnected = waitFor(a, 'user:disconnected')
     i.close()
     expect(await disconnected).toMatchObject({ name: 'Иван' })
+  })
+})
+
+describe('Приватность в событиях', () => {
+  it('второй пользователь не получает email и роль первого ни в одном событии', async () => {
+    const anna = await createUser({ name: 'Анна', email: 'anna.private@test.local' })
+    const ivan = await createUser({ name: 'Иван', email: 'ivan.private@test.local' })
+    const organizer = await createOrganizer()
+    const event = await createEvent({ organizer: organizer.id })
+    await registerUser(event, anna)
+    await registerUser(event, ivan)
+
+    const received = []
+    const i = await connectAs(ivan)
+    i.onAny((name, payload) => received.push({ name, payload }))
+    await join(i, event)
+    const a = await connectAs(anna)
+    const joined = waitFor(i, 'room:joined')
+    const typing = waitFor(i, 'chat:typing')
+    const left = waitFor(i, 'room:left')
+    const disconnected = waitFor(i, 'user:disconnected')
+    await join(a, event)
+    expect(await joined).toMatchObject({ user: { name: 'Анна' } })
+    a.emit('chat:typing', { eventId: event.id, isTyping: true })
+    expect(await typing).toMatchObject({ user: { name: 'Анна' } })
+    await a.emitWithAck('event:leave', { eventId: event.id })
+    expect(await left).toMatchObject({ user: { name: 'Анна' } })
+    a.close()
+    await disconnected
+    await new Promise((resolve) => setTimeout(resolve, 100))
+
+    const names = received.map((r) => r.name)
+    expect(names).toEqual(expect.arrayContaining(['user:connected', 'users:online', 'room:joined', 'room:left', 'user:disconnected', 'chat:typing']))
+    const dump = JSON.stringify(received)
+    expect(dump).not.toContain('anna.private@test.local')
+    expect(dump).not.toContain('"email"')
+    expect(dump).not.toContain('"role"')
+    for (const r of received.filter((x) => x.name === 'users:online')) {
+      for (const u of r.payload) expect(Object.keys(u).sort()).toEqual(['id', 'name'])
+    }
+  })
+})
+
+describe('Ошибки в обработчиках сокета', () => {
+  afterEach(() => jest.restoreAllMocks())
+
+  it('event:leave: сбой не роняет процесс, ошибка записывается в журнал, клиент получает ack', async () => {
+    const user = await createUser()
+    const organizer = await createOrganizer()
+    const event = await createEvent({ organizer: organizer.id })
+    await registerUser(event, user)
+    const s = await connectAs(user)
+    await join(s, event)
+    const error = jest.spyOn(logger, 'error').mockImplementation(() => {})
+    jest.spyOn(io, 'to').mockImplementationOnce(() => { throw new Error('сбой рассылки') })
+    expect(await s.emitWithAck('event:leave', { eventId: event.id })).toMatchObject({ ok: false })
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('event:leave'), expect.objectContaining({ error: 'сбой рассылки' }))
+  })
+
+  it('disconnecting: сбой рассылки записывается в журнал', async () => {
+    const user = await createUser()
+    const organizer = await createOrganizer()
+    const event = await createEvent({ organizer: organizer.id })
+    await registerUser(event, user)
+    const s = await connectAs(user)
+    await join(s, event)
+    const error = jest.spyOn(logger, 'error').mockImplementation(() => {})
+    jest.spyOn(io, 'to').mockImplementation(() => { throw new Error('сбой при отключении') })
+    s.close()
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('disconnecting'), expect.objectContaining({ error: 'сбой при отключении' }))
   })
 })
 

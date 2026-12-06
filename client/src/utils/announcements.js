@@ -48,7 +48,6 @@ export function validateDraft (draft) {
 }
 
 // Ссылка открывается, только если это https-адрес (сервер сохраняет только такие; проверка – на случай подмены ответа)
-export const safeHref = (url) => (typeof url === 'string' && /^https:\/\//i.test(url) ? url : null)
 
 // Можно ли еще публиковать и изменять: опубликовано и не прошло 30 дней после окончания
 export function canWrite (event, now = Date.now()) {

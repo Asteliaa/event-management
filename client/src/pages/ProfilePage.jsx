@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router';
-import { BellRing, CalendarCheck, CalendarDays, Check, Heart, Hourglass, Settings, Trash2 } from 'lucide-react';
+import ThemeSwitch from '../components/ui/ThemeSwitch.jsx';
+import { BellRing, CalendarCheck, CalendarDays, Check, Heart, Hourglass, LogOut, Settings, Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useNotifications } from '../context/NotificationContext.jsx';
 import { useFetch } from '../hooks/useFetch.js';
@@ -23,15 +24,17 @@ const TABS = [
 
 // Личный кабинет: вложенные маршруты /profile/* отображаются в <Outlet />
 export default function ProfileLayout() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
   return (
     <div className="container page">
-      <header className="profile-head">
+      <header className="page-hero profile-head">
         <span className="avatar avatar--lg">{user.name.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase()}</span>
-        <div>
+        <div className="profile-head__text">
           <h1>{user.name}</h1>
-          <p className="muted">{[user.email, user.city, user.role === 'admin' && 'администратор', user.role === 'organizer' && 'организатор'].filter(Boolean).join(', ')}</p>
+          <p>{[user.email, user.city, user.role === 'admin' && 'администратор', user.role === 'organizer' && 'организатор'].filter(Boolean).join(', ')}</p>
         </div>
+        <button type="button" className="btn btn--white" onClick={() => { logout(); navigate('/'); }}><LogOut size={18} /> Выйти</button>
       </header>
       <nav className="tabs" aria-label="Разделы кабинета">
         {TABS.map(({ to, label, icon: Icon, end }) => (
@@ -368,6 +371,11 @@ export function ProfileSettings() {
 
   return (
     <div className="grid grid--2">
+      <section className="card panel">
+        <h3 className="panel__title">Оформление</h3>
+        <p className="muted">По умолчанию тема совпадает с системной. QR-код всегда показывается на белой подложке.</p>
+        <ThemeSwitch />
+      </section>
       <form className="card panel form" onSubmit={saveProfile}>
         <h3 className="panel__title">Профиль</h3>
         <Field label="Имя" error={errors.name}>

@@ -100,6 +100,8 @@ services:
       # общий Redis: Socket.IO между экземплярами и общие лимиты запросов
       REDIS_URL: redis://redis:6379
       SHUTDOWN_TIMEOUT_MS: 10000
+      # общий лимит запросов к /api/v1 с одного IP за 15 минут (для смоука и нагрузочной проверки можно поднять в .env)
+      API_RATE_LIMIT: ${API_RATE_LIMIT:-300}
       CLIENT_URL: ${CLIENT_URL:-http://localhost}
       SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@demo.meetgrid.local}
       SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:?задайте SEED_ADMIN_PASSWORD в .env}

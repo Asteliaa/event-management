@@ -162,3 +162,4 @@
 - Dependabot заработает после смены ветки по умолчанию на `develop`.
 - В корне репозитория лежат отслеженные файлы `*.whl` (dnspython, pymongo, pymongo_inmemory): мусор не по этапу 4, перенести в `_to_delete/` на этапе 8.
 - Railway всё ещё собирает `coursework/mongo-chat`: переключение на `develop` и Wait for CI делает владелец при деплое.
+- Найдено и исправлено в этапе 4: после этапа 3 сборка образа backend падала (`npm ci --omit=dev` запускал `prepare`, а `scripts/install-hooks.js` на этом слое Dockerfile ещё не скопирован). В `Dockerfile` добавлен `--ignore-scripts`. Это сломало бы деплой на Railway; задача `docker` в CI теперь это ловит.

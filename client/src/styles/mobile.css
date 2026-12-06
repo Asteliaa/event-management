@@ -79,6 +79,17 @@
   .console__link { flex: none; height: 44px; white-space: nowrap; }
 }
 
+/* ---------- Шапка: кнопка «Создать аккаунт» и значки должны помещаться и на 360 px с настоящими шрифтами ---------- */
+@media (max-width: 720px) {
+  .header__inner { min-width: 0; }
+  .header__actions { gap: var(--sp-1); min-width: 0; }
+  .header__actions .btn { padding: 0 var(--sp-3); }
+}
+@media (max-width: 380px) {
+  .header .logo__name { font-size: 1.125rem; }
+  .header__inner { gap: var(--sp-1); padding-left: var(--sp-3); }
+}
+
 /* ---------- Зоны нажатия не меньше 44×44 px: растёт область, а не вид ---------- */
 @media (max-width: 720px) {
   .logo, .footer__brand { min-height: 44px; }

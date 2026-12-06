@@ -21,6 +21,7 @@ export function SocketProvider ({ children }) {
     // Только транспорт websocket: за nginx работают два экземпляра backend с балансировкой по кругу,
     // а long-polling требует, чтобы все запросы одной сессии попадали в один экземпляр (docs/architecture.md)
     const s = io(SOCKET_URL, { auth: { token }, transports: ['websocket'], reconnectionAttempts: 10 })
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- соединение создаётся в эффекте (внешняя система), его экземпляр отдаётся потребителям
     setSocket(s)
     s.on('connect', () => setConnected(true))
     s.on('disconnect', () => setConnected(false))
@@ -37,5 +38,5 @@ export function SocketProvider ({ children }) {
   return <SocketContext.Provider value={{ socket, connected, online }}>{children}</SocketContext.Provider>
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
+// eslint-disable-next-line react-refresh/only-export-components -- хук контекста лежит рядом с провайдером
 export const useSocket = () => useContext(SocketContext)

@@ -10,10 +10,13 @@ export function FavoritesProvider ({ children }) {
   const [ids, setIds] = useState(() => new Set())
 
   useEffect(() => {
-    if (!isAuthenticated) { setIds(new Set()); return undefined }
+    if (!isAuthenticated) return undefined
     let alive = true
     authApi.favorites().then((list) => alive && setIds(new Set(list.map((e) => e.id)))).catch(() => {})
-    return () => { alive = false }
+    return () => {
+      alive = false
+      setIds(new Set())
+    }
   }, [isAuthenticated])
 
   const toggle = useCallback(async (id) => {
@@ -30,5 +33,5 @@ export function FavoritesProvider ({ children }) {
   return <FavoritesContext.Provider value={value}>{children}</FavoritesContext.Provider>
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
+// eslint-disable-next-line react-refresh/only-export-components -- хук контекста лежит рядом с провайдером
 export const useFavorites = () => useContext(FavoritesContext)

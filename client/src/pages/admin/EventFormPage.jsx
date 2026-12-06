@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { Save, Send } from 'lucide-react'
 import { useFetch } from '../../hooks/useFetch.js'
@@ -82,9 +82,12 @@ export default function EventFormPage () {
   const { data: categories } = useFetch(() => categoriesApi.list(), [])
   const existing = useFetch((signal) => (isEdit ? eventsApi.get(id, signal) : Promise.resolve(null)), [id])
 
-  useEffect(() => {
-    if (existing.data) setForm(toForm(existing.data))
-  }, [existing.data])
+  // форма заполняется данными мероприятия, когда они загрузились (корректировка состояния во время отрисовки)
+  const [loadedFrom, setLoadedFrom] = useState(null)
+  if (existing.data && existing.data !== loadedFrom) {
+    setLoadedFrom(existing.data)
+    setForm(toForm(existing.data))
+  }
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }))
 

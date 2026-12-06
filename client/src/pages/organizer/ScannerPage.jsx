@@ -83,7 +83,13 @@ export default function ScannerPage () {
       setLoadError(getErrorMessage(err))
     }
   }, [id])
-  useEffect(() => { load() }, [load])
+  useEffect(() => {
+    let alive = true
+    eventsApi.checkInSummary(id)
+      .then((data) => { if (alive) { setSummary(data); setLoadError(null) } })
+      .catch((err) => { if (alive) setLoadError(getErrorMessage(err)) })
+    return () => { alive = false }
+  }, [id])
 
   // Живой счетчик: отметки с других сканеров и экземпляров приходят событием checkin:new
   useEffect(() => {

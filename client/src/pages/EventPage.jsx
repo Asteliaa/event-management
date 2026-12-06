@@ -24,7 +24,7 @@ import {
   EVENT_STATUS_LABELS, PHASE_LABELS, TYPE_LABELS, eventDayMonth, eventWeekdayTime, formatEventMoment, formatInBrowserZone, placeOf, sameOffset, timeUntil,
 } from '../utils/format.js';
 
-function RegistrationPanel({ event, onChange, onReload }) {
+export function RegistrationPanel({ event, onChange, onReload }) {
   const { isAuthenticated } = useAuth();
   const { notify } = useNotifications();
   const location = useLocation();

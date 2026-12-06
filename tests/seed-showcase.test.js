@@ -32,7 +32,7 @@ describe('seed для скриншотов', () => {
         expect(events.some((e) => e.locationOnline)).toBe(true);
         expect(events.some((e) => !e.locationOnline && e.locationCity)).toBe(true);
         // третий участник (olga@ в демо-данных) не записан на открытую конференцию и полное мероприятие:
-        // на защите он регистрируется и встает в лист ожидания вживую (docs/defense.md)
+        // при показе он регистрируется и встает в лист ожидания вживую
         const third = (await require('../src/models').User.findAll({ where: { role: 'user' }, order: [['id', 'ASC']] }))[2];
         const fullEvent = events.find((e) => e.title.startsWith('Портфолио-ревью'));
         const openEvent = events.find((e) => e.title.startsWith('Frontend Conf'));

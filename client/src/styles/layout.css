@@ -274,7 +274,6 @@ a.tile:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover); tex
 .kpi { min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: var(--sp-5); border-radius: var(--radius-card); }
 .kpi__label { color: var(--muted); }
 .kpi__value { order: 1; font-size: 2rem; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
-.kpi__sub { order: 2; font-size: var(--fs-xs); color: var(--muted); }
 .kpi__label { order: 0; }
 .panel__title { font-size: 1.0625rem; }
 .bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-3); }

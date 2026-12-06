@@ -29,10 +29,10 @@ export default function Dashboard() {
   const { totals } = data;
 
   const kpis = [
-    { label: 'Мероприятий', value: totals.events, sub: `${totals.upcoming} предстоящих` },
+    { label: 'Мероприятий', value: totals.events },
     { label: 'Пользователей', value: totals.users },
-    { label: 'Регистраций', value: totals.registrations, sub: `${totals.cancelledRegistrations} отменено` },
-    { label: 'Напоминаний', value: totals.remindersSent, sub: 'отправлено' },
+    { label: 'Регистраций', value: totals.registrations },
+    { label: 'Напоминаний', value: totals.remindersSent },
   ];
 
   // последние 14 дней, включая дни без регистраций
@@ -50,11 +50,10 @@ export default function Dashboard() {
         <Link to="/admin/events/new" className="btn btn--primary"><Plus size={18} /> Новое мероприятие</Link>
       </div>
       <div className="kpis">
-        {kpis.map(({ label, value, sub }) => (
+        {kpis.map(({ label, value }) => (
           <div key={label} className="card kpi">
             <span className="kpi__label">{label}</span>
             <span className="kpi__value">{value.toLocaleString('ru-RU')}</span>
-            {sub && <span className="kpi__sub">{sub}</span>}
           </div>
         ))}
       </div>

@@ -105,7 +105,7 @@ export function NotificationProvider ({ children }) {
   return <NotificationContext.Provider value={value}>{children}</NotificationContext.Provider>
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
+// eslint-disable-next-line react-refresh/only-export-components -- хук контекста лежит рядом с провайдером
 export function useNotifications () {
   const ctx = useContext(NotificationContext)
   if (!ctx) throw new Error('useNotifications используется вне NotificationProvider')

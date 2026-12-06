@@ -39,5 +39,5 @@ export function ThemeProvider ({ children }) {
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
+// eslint-disable-next-line react-refresh/only-export-components -- хук контекста лежит рядом с провайдером
 export const useTheme = () => useContext(ThemeContext)

@@ -42,7 +42,7 @@ export function AuthProvider ({ children }) {
     authApi.me()
       .then((user) => dispatch({ type: 'USER_LOADED', user }))
       .catch(logout)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- проверка сессии выполняется один раз при запуске
   }, [])
 
   // Перехватчик axios сообщает об истекшем токене
@@ -81,7 +81,7 @@ export function AuthProvider ({ children }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
+// eslint-disable-next-line react-refresh/only-export-components -- хук контекста лежит рядом с провайдером
 export function useAuth () {
   const ctx = useContext(AuthContext)
   if (!ctx) throw new Error('useAuth используется вне AuthProvider')

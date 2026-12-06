@@ -10,13 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Golos+Text:wght@400;500;600&display=swap" />
     <title>MeetGrid — афиша мероприятий с билетами и напоминаниями</title>
-    <script>
-      // тема применяется до загрузки React, чтобы не было вспышки светлого фона
-      try {
-        const t = localStorage.getItem('eventhub:theme');
-        document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-      } catch (e) {}
-    </script>
+    <script src="/theme-init.js"></script>
   </head>
   <body>
     <div id="root"></div>

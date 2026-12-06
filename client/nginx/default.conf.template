@@ -25,6 +25,14 @@ server {
 
     set $backend http://${BACKEND_UPSTREAM};
 
+    # Заголовки безопасности SPA. Добавляются только к index.html и статике (location / и /assets/):
+    # ответы backend (API, Swagger на /api/docs) идут со своими заголовками helmet. add_header в location
+    # заменяет унаследованные, поэтому набор повторен в обоих location через переменные.
+    # Google Fonts в CSP временно: после переноса шрифтов в проект (этап 6) их источники убираются.
+    # Камера нужна сканеру билетов (getUserMedia), остальное запрещено.
+    set $csp "default-src 'self'; script-src 'self' https://plausible.io; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data:; connect-src 'self' wss: https://plausible.io; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
+    set $permissions "camera=(self), microphone=(), geolocation=(), payment=()";
+
     gzip on;
     gzip_types text/plain text/css application/javascript application/json image/svg+xml;
 
@@ -65,10 +73,18 @@ server {
     location /assets/ {
         expires 30d;
         add_header Cache-Control "public, immutable";
+        add_header Content-Security-Policy $csp always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+        add_header Permissions-Policy $permissions always;
     }
 
     # SPA: неизвестные пути отдаются index.html
     location / {
+        add_header Content-Security-Policy $csp always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+        add_header Permissions-Policy $permissions always;
         try_files $uri $uri/ /index.html;
     }
 }

@@ -52,7 +52,7 @@ export function TypeBadge({ type }) {
 }
 
 // Сердечко «в избранное»: у гостя ведёт на вход
-export function FavoriteButton({ eventId, title }) {
+function FavoriteButton({ eventId, title }) {
   const { ids, toggle, enabled } = useFavorites();
   const on = ids.has(eventId);
   if (!enabled) {

@@ -9,7 +9,7 @@ export const QUESTION_KIND_LABELS = { text: 'Короткий текст', choic
 const emptyValue = (q) => (q.kind === 'checkbox' ? false : '');
 
 // Совместимо ли значение с вопросом (тот же вид, вариант существует)
-export function isCompatible(question, value) {
+function isCompatible(question, value) {
   if (value === undefined || value === null) return false;
   if (question.kind === 'checkbox') return typeof value === 'boolean';
   if (typeof value !== 'string') return false;

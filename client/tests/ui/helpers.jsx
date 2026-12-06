@@ -1,6 +1,5 @@
 import { MemoryRouter } from 'react-router';
 import { render } from '@testing-library/react';
-import { vi } from 'vitest';
 
 export const baseEvent = {
   id: 7, title: 'Конференция DevDay', type: 'conference', status: 'published', phase: 'upcoming',
@@ -11,5 +10,3 @@ export const baseEvent = {
 };
 
 export const renderRouted = (ui, route = '/') => render(<MemoryRouter initialEntries={[route]}>{ui}</MemoryRouter>);
-
-export const notifyMock = vi.fn();

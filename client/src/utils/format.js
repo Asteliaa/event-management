@@ -182,14 +182,6 @@ function formatOffsetName(iso, tz) {
   return part ? part.value : tz;
 }
 
-// Значение для <input type="datetime-local"> в локальном времени
-export function toLocalInput(d) {
-  if (!d) return '';
-  const date = new Date(d);
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
 export function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

@@ -4,6 +4,7 @@
 // Создаёт 50 временных учётных записей @example.test и одно мероприятие «Смоук-тест»; в production запускать
 // только с согласия владельца (мероприятие потом отменить), лимит входа и регистрации (20 за 15 минут с одного IP)
 // на стенде нужно поднять через AUTH_RATE_LIMIT.
+const { randomBytes } = require('crypto');
 const BASE = (process.env.SMOKE_BASE_URL || 'http://localhost:5000').replace(/\/$/, '');
 const API = `${BASE}/api/v1`;
 const ORG_EMAIL = process.env.SMOKE_ORGANIZER_EMAIL || 'organizer@demo.eventhub.local';
@@ -37,7 +38,7 @@ async function call(method, path, token, body) {
     const tag = Date.now().toString(36);
     const tokens = [];
     for (let i = 0; i < USERS; i += 1) {
-        const r = await call('POST', '/auth/register', null, { name: `Смоук ${i + 1}`, email: `smoke${tag}${i}@example.test`, password: `Smoke-${tag}-${i}-Aa1` });
+        const r = await call('POST', '/auth/register', null, { name: `Смоук ${i + 1}`, email: `smoke${tag}${i}@example.test`, password: randomBytes(12).toString("base64url").concat("Aa1") });
         if (r.status >= 300) throw new Error(`регистрация пользователя ${i + 1}: ${r.status}`);
         tokens.push(r.data.token);
     }

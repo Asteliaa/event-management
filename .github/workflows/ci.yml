@@ -123,10 +123,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Временные ключи и пароли стенда
         run: |
-          for v in JWT_SECRET TICKET_SECRET; do
-            val="$(openssl rand -hex 32)"; echo "::add-mask::$val"; echo "$v=$val" >> "$GITHUB_ENV"
-          done
-          admin="A1-$(openssl rand -hex 12)"; echo "::add-mask::$admin"
+          for v in JWT_SECRET TICKET_SECRET; do echo "$v=$(openssl rand -hex 32)" >> "$GITHUB_ENV"; done
+          admin="A1-$(openssl rand -hex 12)"
           echo "SEED_ADMIN_PASSWORD=$admin" >> "$GITHUB_ENV"
           echo "E2E_ADMIN_PASSWORD=$admin" >> "$GITHUB_ENV"
           echo "E2E_DEMO_PASSWORD=$(grep -oP "USER_PASSWORD = '\K[^']+" scripts/seed.js)" >> "$GITHUB_ENV"

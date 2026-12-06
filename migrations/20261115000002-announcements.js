@@ -7,13 +7,13 @@
 // Существующие данные не меняются; откат удаляет только новое.
 
 const OLD_TYPES = ['reminder', 'event_rescheduled', 'event_location_changed', 'event_cancelled', 'registration_cancelled',
-    'waitlist_promoted', 'waitlist_closed'];
-const NEW_TYPES = [...OLD_TYPES, 'announcement'];
-const list = (types) => types.map((t) => `'${t}'`).join(', ');
+  'waitlist_promoted', 'waitlist_closed']
+const NEW_TYPES = [...OLD_TYPES, 'announcement']
+const list = (types) => types.map((t) => `'${t}'`).join(', ')
 
 const up = async ({ context: queryInterface }) => {
-    const q = (sql) => queryInterface.sequelize.query(sql);
-    await q(`CREATE TABLE announcements (
+  const q = (sql) => queryInterface.sequelize.query(sql)
+  await q(`CREATE TABLE announcements (
         id bigserial PRIMARY KEY,
         event_id bigint NOT NULL REFERENCES events (id) ON DELETE CASCADE,
         author_id bigint NOT NULL REFERENCES users (id),
@@ -34,21 +34,21 @@ const up = async ({ context: queryInterface }) => {
                 AND jsonb_array_length(links) <= 5 AND (kind <> 'materials' OR jsonb_array_length(links) >= 1))
             OR (deleted_at IS NOT NULL AND title = '' AND body = '' AND links = '[]'::jsonb)),
         CONSTRAINT announcements_deleted_check CHECK ((deleted_at IS NULL) = (deleted_by IS NULL))
-    )`);
-    await q('CREATE INDEX announcements_event_idx ON announcements (event_id, created_at DESC, id DESC) WHERE deleted_at IS NULL');
-    // частотный лимит считает все созданные, включая удаленные
-    await q('CREATE INDEX announcements_event_created_idx ON announcements (event_id, created_at)');
+    )`)
+  await q('CREATE INDEX announcements_event_idx ON announcements (event_id, created_at DESC, id DESC) WHERE deleted_at IS NULL')
+  // частотный лимит считает все созданные, включая удаленные
+  await q('CREATE INDEX announcements_event_created_idx ON announcements (event_id, created_at)')
 
-    await q('ALTER TABLE notifications DROP CONSTRAINT notifications_type_check');
-    await q(`ALTER TABLE notifications ADD CONSTRAINT notifications_type_check CHECK (type IN (${list(NEW_TYPES)}))`);
-};
+  await q('ALTER TABLE notifications DROP CONSTRAINT notifications_type_check')
+  await q(`ALTER TABLE notifications ADD CONSTRAINT notifications_type_check CHECK (type IN (${list(NEW_TYPES)}))`)
+}
 
 const down = async ({ context: queryInterface }) => {
-    const q = (sql) => queryInterface.sequelize.query(sql);
-    await q(`DELETE FROM notifications WHERE type = 'announcement'`);
-    await q('ALTER TABLE notifications DROP CONSTRAINT notifications_type_check');
-    await q(`ALTER TABLE notifications ADD CONSTRAINT notifications_type_check CHECK (type IN (${list(OLD_TYPES)}))`);
-    await q('DROP TABLE announcements');
-};
+  const q = (sql) => queryInterface.sequelize.query(sql)
+  await q('DELETE FROM notifications WHERE type = \'announcement\'')
+  await q('ALTER TABLE notifications DROP CONSTRAINT notifications_type_check')
+  await q(`ALTER TABLE notifications ADD CONSTRAINT notifications_type_check CHECK (type IN (${list(OLD_TYPES)}))`)
+  await q('DROP TABLE announcements')
+}
 
-module.exports = { up, down };
+module.exports = { up, down }

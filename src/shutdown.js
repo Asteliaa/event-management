@@ -7,37 +7,37 @@
 // 4) закрываются соединения с PostgreSQL, MongoDB и Redis.
 // Все шаги ограничены по времени timeoutMs: если что-то зависло, процесс завершается с кодом 1
 const createShutdown = ({ server, io, stopJobs = [], closers = [], timeoutMs, exit = process.exit, log = console.log }) => {
-    let closing = null;
+  let closing = null
 
-    const run = async () => {
-        server.close();
-        if (typeof server.closeIdleConnections === 'function') server.closeIdleConnections();
-        await Promise.allSettled(stopJobs.map((stop) => stop()));
-        if (io) await new Promise((resolve) => { io.close(() => resolve()); });
-        await Promise.allSettled(closers.map((close) => close()));
-    };
+  const run = async () => {
+    server.close()
+    if (typeof server.closeIdleConnections === 'function') server.closeIdleConnections()
+    await Promise.allSettled(stopJobs.map((stop) => stop()))
+    if (io) await new Promise((resolve) => { io.close(() => resolve()) })
+    await Promise.allSettled(closers.map((close) => close()))
+  }
 
-    return (signal) => {
-        if (closing) return closing;
-        log(`Получен ${signal}: корректное завершение (не дольше ${timeoutMs} мс)`);
-        let timer;
-        const timeout = new Promise((resolve) => {
-            timer = setTimeout(() => resolve('timeout'), timeoutMs);
-            timer.unref();
-        });
-        closing = Promise.race([run().then(() => 'done'), timeout]).then((result) => {
-            clearTimeout(timer);
-            if (result === 'timeout') {
-                console.error('Завершение не уложилось во время ожидания: процесс завершается принудительно');
-                exit(1);
-            } else {
-                log('Завершение выполнено');
-                exit(0);
-            }
-            return result;
-        });
-        return closing;
-    };
-};
+  return (signal) => {
+    if (closing) return closing
+    log(`Получен ${signal}: корректное завершение (не дольше ${timeoutMs} мс)`)
+    let timer
+    const timeout = new Promise((resolve) => {
+      timer = setTimeout(() => resolve('timeout'), timeoutMs)
+      timer.unref()
+    })
+    closing = Promise.race([run().then(() => 'done'), timeout]).then((result) => {
+      clearTimeout(timer)
+      if (result === 'timeout') {
+        console.error('Завершение не уложилось во время ожидания: процесс завершается принудительно')
+        exit(1)
+      } else {
+        log('Завершение выполнено')
+        exit(0)
+      }
+      return result
+    })
+    return closing
+  }
+}
 
-module.exports = { createShutdown };
+module.exports = { createShutdown }

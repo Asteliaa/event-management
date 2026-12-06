@@ -10,16 +10,16 @@
 // Существующие данные не меняются; откат удаляет только новое.
 
 const up = async ({ context: queryInterface }) => {
-    const q = (sql) => queryInterface.sequelize.query(sql);
-    await q(`ALTER TABLE events
+  const q = (sql) => queryInterface.sequelize.query(sql)
+  await q(`ALTER TABLE events
         ADD COLUMN form_version integer NOT NULL DEFAULT 1 CHECK (form_version >= 1),
-        ADD COLUMN form_locked_at timestamptz`);
-    // у мероприятий, где уже есть регистрации, форма считается зафиксированной с первой из них
-    await q(`UPDATE events e SET form_locked_at = r.first
+        ADD COLUMN form_locked_at timestamptz`)
+  // у мероприятий, где уже есть регистрации, форма считается зафиксированной с первой из них
+  await q(`UPDATE events e SET form_locked_at = r.first
              FROM (SELECT event_id, min(created_at) AS first FROM registrations GROUP BY event_id) r
-             WHERE r.event_id = e.id`);
+             WHERE r.event_id = e.id`)
 
-    await q(`CREATE TABLE registration_questions (
+  await q(`CREATE TABLE registration_questions (
         id bigserial PRIMARY KEY,
         event_id bigint NOT NULL REFERENCES events (id) ON DELETE CASCADE,
         position smallint NOT NULL DEFAULT 0,
@@ -37,13 +37,13 @@ const up = async ({ context: queryInterface }) => {
             OR (kind <> 'choice' AND jsonb_array_length(options) = 0)),
         -- (id, event_id) – цель составного внешнего ключа из ответов
         CONSTRAINT registration_questions_id_event_key UNIQUE (id, event_id)
-    )`);
-    await q('CREATE INDEX registration_questions_event_idx ON registration_questions (event_id, position, id)');
+    )`)
+  await q('CREATE INDEX registration_questions_event_idx ON registration_questions (event_id, position, id)')
 
-    // (id, event_id) регистрации – чтобы ответ нельзя было привязать к вопросу другого мероприятия
-    await q('ALTER TABLE registrations ADD CONSTRAINT registrations_id_event_key UNIQUE (id, event_id)');
+  // (id, event_id) регистрации – чтобы ответ нельзя было привязать к вопросу другого мероприятия
+  await q('ALTER TABLE registrations ADD CONSTRAINT registrations_id_event_key UNIQUE (id, event_id)')
 
-    await q(`CREATE TABLE registration_answers (
+  await q(`CREATE TABLE registration_answers (
         id bigserial PRIMARY KEY,
         registration_id bigint NOT NULL,
         event_id bigint NOT NULL,
@@ -60,16 +60,16 @@ const up = async ({ context: queryInterface }) => {
         CONSTRAINT registration_answers_unique UNIQUE (registration_id, question_id),
         CONSTRAINT registration_answers_one_value CHECK (num_nonnulls(text_value, option_id, checked) = 1),
         CONSTRAINT registration_answers_text_check CHECK (text_value IS NULL OR char_length(btrim(text_value)) >= 1)
-    )`);
-    await q('CREATE INDEX registration_answers_question_idx ON registration_answers (question_id)');
-};
+    )`)
+  await q('CREATE INDEX registration_answers_question_idx ON registration_answers (question_id)')
+}
 
 const down = async ({ context: queryInterface }) => {
-    const q = (sql) => queryInterface.sequelize.query(sql);
-    await q('DROP TABLE registration_answers');
-    await q('ALTER TABLE registrations DROP CONSTRAINT registrations_id_event_key');
-    await q('DROP TABLE registration_questions');
-    await q('ALTER TABLE events DROP COLUMN form_locked_at, DROP COLUMN form_version');
-};
+  const q = (sql) => queryInterface.sequelize.query(sql)
+  await q('DROP TABLE registration_answers')
+  await q('ALTER TABLE registrations DROP CONSTRAINT registrations_id_event_key')
+  await q('DROP TABLE registration_questions')
+  await q('ALTER TABLE events DROP COLUMN form_locked_at, DROP COLUMN form_version')
+}
 
-module.exports = { up, down };
+module.exports = { up, down }

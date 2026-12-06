@@ -82,12 +82,10 @@ describe('Корректное завершение', () => {
   it('зависший шаг: по истечении времени процесс завершается с кодом 1', async () => {
     const server = await listen()
     const exit = jest.fn()
-    const spy = jest.spyOn(console, 'error').mockImplementation(() => {})
     const shutdown = createShutdown({
       server, io: null, stopJobs: [() => new Promise(() => {})], closers: [], timeoutMs: 100, exit, log: () => {}
     })
     expect(await shutdown('SIGTERM')).toBe('timeout')
     expect(exit).toHaveBeenCalledWith(1)
-    spy.mockRestore()
   })
 })

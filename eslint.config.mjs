@@ -15,12 +15,16 @@ export default [
     }
   },
   {
+    files: ['**/*.mjs'],
+    languageOptions: { sourceType: 'module' }
+  },
+  {
     files: ['tests/**/*.js'],
     languageOptions: { globals: { ...globals.jest } }
   },
   {
     // сам логгер и служебные скрипты (миграции, сид, CLI) пишут в консоль осознанно
-    files: ['src/logger.js', 'scripts/**/*.js', 'e2e/**/*.js'],
+    files: ['src/logger.js', 'scripts/**/*.js', 'e2e/**/*.js', 'docs/diagrams/*.js'],
     rules: { 'no-console': 'off' }
   }
 ]

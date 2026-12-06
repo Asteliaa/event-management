@@ -10,7 +10,7 @@ const EVENT_STATUSES = ['draft', 'published', 'cancelled']
 // Действующий IANA-пояс: проверка через Intl (например, Europe/Minsk, Asia/Tokyo)
 const isValidTimeZone = (tz) => {
   try {
-    new Intl.DateTimeFormat('en-US', { timeZone: tz })
+    Intl.DateTimeFormat('en-US', { timeZone: tz })
     return typeof tz === 'string' && tz.length > 0
   } catch {
     return false

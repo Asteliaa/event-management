@@ -1,14 +1,15 @@
-// Демонстрационные данные EventHub: npm run seed
+// Демонстрационные данные MeetGrid: npm run seed
 //
-// Все записи вымышленные и помечены как демо: учетные записи в домене demo.eventhub.local,
+// Все записи вымышленные и помечены как демо: учетные записи в домене demo.meetgrid.local,
 // в описаниях категорий – пометка «Демо». Реальные персональные данные не используются.
 //
 // Безопасность: скрипт заполняет только пустые базы. Чтобы пересоздать демо-данные там,
 // где уже есть записи, нужен явный флаг: npm run seed -- --reset (все таблицы PostgreSQL и коллекция
 // chat_messages в MongoDB будут очищены). При деплое (scripts/deploy-prepare.js) seed вызывается в режиме ifEmpty:
 // если данные уже есть, он ничего не меняет и завершается без ошибки.
-// Пароль администратора – SEED_ADMIN_PASSWORD. В production (NODE_ENV=production) он обязателен и не может совпадать
-// с демо-паролем из репозитория: на публичном сайте вход администратора с этим паролем не должен работать.
+// Пароль администратора – SEED_ADMIN_PASSWORD, пароль организатора и участников – SEED_DEMO_PASSWORD. В production
+// (NODE_ENV=production) обе переменные обязательны, не короче 12 символов и не совпадают с паролями для разработки:
+// на публичном сайте вход с паролем из репозитория не должен работать.
 // Нужны обе базы: DATABASE_URL (PostgreSQL) и MONGO_URI (MongoDB, сообщения чата). Если MongoDB недоступна,
 // скрипт останавливается до изменения PostgreSQL: иначе после --reset (id мероприятий начинаются заново)
 // в MongoDB остались бы сообщения прежних мероприятий.
@@ -26,21 +27,29 @@ const registrationService = require('../src/services/registration.service');
 const waitlistService = require('../src/services/waitlist.service');
 const announcementService = require('../src/services/announcement.service');
 
-const DEMO_DOMAIN = 'demo.eventhub.local';
+const DEMO_DOMAIN = 'demo.meetgrid.local';
 const ADMIN_EMAIL = process.env.SEED_ADMIN_EMAIL || `admin@${DEMO_DOMAIN}`;
+// Пароли для локальной разработки и тестов: используются только при NODE_ENV не production и без переменных.
+// В production оба пароля берутся только из переменных окружения
 const DEMO_ADMIN_PASSWORD = 'admin12345';
-const USER_PASSWORD = 'user12345';
+const DEMO_USER_PASSWORD = 'user12345';
+const MIN_PASSWORD_LENGTH = 12;
 
-// Пароль администратора: из SEED_ADMIN_PASSWORD, демо-пароль – только вне production
-const adminPassword = (env = process.env) => {
-    const password = env.SEED_ADMIN_PASSWORD;
+// Пароль из переменной: вне production без нее – запасной пароль для разработки, в production – обязательна
+const seedPassword = (env, name, fallback) => {
+    const password = env[name];
     if (env.NODE_ENV === 'production') {
-        if (!password) throw new Error('В production задайте SEED_ADMIN_PASSWORD: демо-пароль администратора не используется');
-        if (password === DEMO_ADMIN_PASSWORD) throw new Error('SEED_ADMIN_PASSWORD совпадает с демо-паролем из репозитория: задайте другой');
-        if (password.length < 12) throw new Error('SEED_ADMIN_PASSWORD короче 12 символов');
+        if (!password) throw new Error(`В production задайте ${name}: пароль демо-учетных записей берется только из переменной окружения`);
+        if (password === fallback) throw new Error(`${name} совпадает с паролем для разработки: задайте другой`);
+        if (password.length < MIN_PASSWORD_LENGTH) throw new Error(`${name} короче ${MIN_PASSWORD_LENGTH} символов`);
     }
-    return password || DEMO_ADMIN_PASSWORD;
+    return password || fallback;
 };
+
+// Пароль администратора: SEED_ADMIN_PASSWORD
+const adminPassword = (env = process.env) => seedPassword(env, 'SEED_ADMIN_PASSWORD', DEMO_ADMIN_PASSWORD);
+// Пароль организатора и участников: SEED_DEMO_PASSWORD
+const demoPassword = (env = process.env) => seedPassword(env, 'SEED_DEMO_PASSWORD', DEMO_USER_PASSWORD);
 const TABLES = ['announcements', 'waitlist_answers', 'waitlist_entries', 'registration_answers', 'registration_questions', 'notifications', 'favorites', 'reminders', 'registrations', 'events', 'categories', 'users'];
 
 // Дата относительно текущей: через days дней в hour:00 по UTC+3.
@@ -84,6 +93,7 @@ async function ensureEmptyOrReset({ ifEmpty = false } = {}) {
 async function seed({ ifEmpty = false } = {}) {
     // пароль проверяется до подключения к базам: в production без надежного пароля seed не начинается
     const password = adminPassword();
+    const userPassword = demoPassword();
     console.log(`PostgreSQL: ${describeTarget()}; MongoDB: ${mongo.describeTarget()}`);
     await connect();
     await mongo.connect();
@@ -97,10 +107,10 @@ async function seed({ ifEmpty = false } = {}) {
     const hash = (p) => bcrypt.hash(p, config.bcryptRounds);
     const admin = await User.create({ name: 'Администратор', email: ADMIN_EMAIL, passwordHash: await hash(password), role: 'admin', city: 'Минск' });
     const [organizer, anna, ivan, olga] = await User.bulkCreate([
-        { name: 'Мария Организатор', email: `organizer@${DEMO_DOMAIN}`, passwordHash: await hash(USER_PASSWORD), role: 'organizer', city: 'Минск' },
-        { name: 'Анна Петрова', email: `anna@${DEMO_DOMAIN}`, passwordHash: await hash(USER_PASSWORD), city: 'Минск' },
-        { name: 'Иван Сидоров', email: `ivan@${DEMO_DOMAIN}`, passwordHash: await hash(USER_PASSWORD), city: 'Гродно' },
-        { name: 'Ольга Ковалёва', email: `olga@${DEMO_DOMAIN}`, passwordHash: await hash(USER_PASSWORD), city: 'Брест' }
+        { name: 'Мария Организатор', email: `organizer@${DEMO_DOMAIN}`, passwordHash: await hash(userPassword), role: 'organizer', city: 'Минск' },
+        { name: 'Анна Петрова', email: `anna@${DEMO_DOMAIN}`, passwordHash: await hash(userPassword), city: 'Минск' },
+        { name: 'Иван Сидоров', email: `ivan@${DEMO_DOMAIN}`, passwordHash: await hash(userPassword), city: 'Гродно' },
+        { name: 'Ольга Ковалёва', email: `olga@${DEMO_DOMAIN}`, passwordHash: await hash(userPassword), city: 'Брест' }
     ], { returning: true });
 
     const categoryData = [
@@ -304,7 +314,7 @@ async function seed({ ifEmpty = false } = {}) {
     const minskMidnight = new Date(Math.floor((Date.now() + 3 * 3600e3) / 864e5) * 864e5 - 3 * 3600e3);
     const todayStart = new Date(Math.max(Date.now() - 30 * 60e3, minskMidnight.getTime()));
     const today = await Event.create({
-        title: 'День открытых дверей EventHub (сегодня)', type: 'meeting', status: 'published', publishedAt: new Date(),
+        title: 'День открытых дверей MeetGrid (сегодня)', type: 'meeting', status: 'published', publishedAt: new Date(),
         timezone: 'Europe/Minsk', startsAt: todayStart, endsAt: new Date(Date.now() + 4 * 3600e3), capacity: 50,
         description: 'Демо. Мероприятие идет сегодня: на нем показывается вход по QR-билетам, живой счетчик пришедших и чат.',
         categoryId: it.id, organizerId: organizer.id, ...Event.locationToColumns({ city: 'Минск', venue: 'Кальварийская ул., 1, холл' }),
@@ -341,13 +351,13 @@ async function seed({ ifEmpty = false } = {}) {
         + `напоминаний ${await Reminder.count()}, в листе ожидания ${await WaitlistEntry.count({ where: { status: 'waiting' } })}, объявлений ${await Announcement.count()}, `
         + `сообщений чата (MongoDB) ${await ChatMessage.countDocuments()}`);
     console.log(`Администратор: ${admin.email}; организатор: organizer@${DEMO_DOMAIN}; `
-        + `пользователи: anna@, ivan@, olga@${DEMO_DOMAIN} (пароль ${USER_PASSWORD})`);
+        + `пользователи: anna@, ivan@, olga@${DEMO_DOMAIN} (пароль из SEED_DEMO_PASSWORD)`);
     console.log(`Сценарии защиты: чек-ин – «${today.title}» (id ${today.id}), лист ожидания – «${full.title}» (id ${full.id}), `
         + `чат с историей – «${today.title}» и «${events[0].title}»`);
     return { skipped: false };
 }
 
-module.exports = { seed, adminPassword, DEMO_ADMIN_PASSWORD };
+module.exports = { seed, adminPassword, demoPassword, DEMO_ADMIN_PASSWORD, DEMO_USER_PASSWORD };
 
 if (require.main === module) {
     seed()

@@ -1,8 +1,0 @@
-===== Дата: 2026-12-05 23:42 +0100 | ветка: coursework/mongo-chat | база: ecd1404 + изменения пункта «backend: ::, X-Instance из RAILWAY_REPLICA_ID, CSP» | Node v24.20.0
-Команда: npm test (TEST_DATABASE_URL, TEST_MONGO_URI, TEST_REDIS_URL – временные контейнеры Docker)
-
-All files                    |   94.28 |    83.29 |   94.18 |   96.74 |                                 
-Test Suites: 26 passed, 26 total
-Tests:       376 passed, 376 total
-Snapshots:   0 total
-Time:        110.768 s

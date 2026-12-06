@@ -6,7 +6,7 @@
 //
 // Скрипт можно запускать сколько угодно раз: мероприятие ищется по названию у того же организатора,
 // и существующее не изменяется. Новые создаются, уже созданные пропускаются, остальные данные не трогаются.
-// Нужен организатор (organizer@demo.eventhub.local из npm run seed или любой пользователь с ролью organizer/admin).
+// Нужен организатор (organizer@demo.meetgrid.local из npm run seed или любой пользователь с ролью organizer/admin).
 // Участники регистраций – пользователи с ролью user (демо: anna@, ivan@, olga@); если их нет, регистраций не будет
 const { Op } = require('sequelize');
 const { connect } = require('../src/db');
@@ -18,7 +18,7 @@ const registrationService = require('../src/services/registration.service');
 const waitlistService = require('../src/services/waitlist.service');
 const announcementService = require('../src/services/announcement.service');
 
-const DEMO_DOMAIN = 'demo.eventhub.local';
+const DEMO_DOMAIN = 'demo.meetgrid.local';
 const TZ = 'Europe/Minsk';
 
 // Момент через days дней в hour:minute по Минску (UTC+3)
@@ -50,7 +50,7 @@ const showcaseEvents = () => {
                 + 'Восемь докладчиков из продуктовых компаний, круглый стол о найме и вечерняя afterparty для участников.',
             location: { city: 'Минск', venue: 'Prime Hall, пр. Победителей, 65' },
             tags: ['frontend', 'react', 'web-performance'],
-            // третий демо-участник (olga@) не записан: на защите он регистрируется вживую (docs/defense.md)
+            // третий демо-участник (olga@) не записан: при показе он регистрируется вживую
             state: { participants: 2 }
         },
         {

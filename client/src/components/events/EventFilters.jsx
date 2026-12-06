@@ -3,7 +3,7 @@ import { useFetch } from '../../hooks/useFetch.js';
 import { categoriesApi, eventsApi } from '../../api/index.js';
 import { TYPE_LABELS } from '../../utils/format.js';
 
-export const PERIODS = [
+const PERIODS = [
   { value: '', label: 'Любой период' },
   { value: 'week', label: 'Эта неделя' },
   { value: 'next-week', label: 'Следующая неделя' },

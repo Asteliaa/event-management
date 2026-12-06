@@ -70,8 +70,9 @@ services:
       DATABASE_URL: postgres://${POSTGRES_USER:-eventhub}:${POSTGRES_PASSWORD:?задайте POSTGRES_PASSWORD в .env}@postgres:5432/${POSTGRES_DB:-eventhub}
       JWT_SECRET: ${JWT_SECRET:?задайте JWT_SECRET в .env}
       MONGO_URI: mongodb://${MONGO_USER:-eventhub}:${MONGO_PASSWORD:?задайте MONGO_PASSWORD в .env}@mongo:27017/${MONGO_DB:-eventhub_chat}?authSource=admin
-      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@demo.eventhub.local}
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@demo.meetgrid.local}
       SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:?задайте SEED_ADMIN_PASSWORD в .env}
+      SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:?задайте SEED_DEMO_PASSWORD в .env}
     depends_on:
       postgres:
         condition: service_healthy
@@ -100,8 +101,9 @@ services:
       REDIS_URL: redis://redis:6379
       SHUTDOWN_TIMEOUT_MS: 10000
       CLIENT_URL: ${CLIENT_URL:-http://localhost}
-      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@demo.eventhub.local}
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@demo.meetgrid.local}
       SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:?задайте SEED_ADMIN_PASSWORD в .env}
+      SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:?задайте SEED_DEMO_PASSWORD в .env}
       # адрес клиента для ссылок в письмах (доверенная конфигурация, не заголовок Host)
       APP_URL: ${APP_URL:-http://localhost}
       # SMTP для писем восстановления пароля. Пусто – письма не отправляются.
@@ -111,7 +113,7 @@ services:
       SMTP_SECURE: ${SMTP_SECURE:-false}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
-      MAIL_FROM: ${MAIL_FROM:-EventHub <no-reply@eventhub.local>}
+      MAIL_FROM: ${MAIL_FROM:-MeetGrid <no-reply@meetgrid.up.railway.app>}
     depends_on:
       migrate:
         condition: service_completed_successfully   # схема уже применена

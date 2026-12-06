@@ -11,7 +11,13 @@ test('без флага подсказка не рендерится', () => {
 });
 
 test('с флагом true подсказка есть', () => {
-  assert.match(demoAccountsHint({ VITE_SHOW_DEMO_ACCOUNTS: 'true' }), /admin@demo\.eventhub\.local/);
+  assert.match(demoAccountsHint({ VITE_SHOW_DEMO_ACCOUNTS: 'true' }), /admin@demo\.meetgrid\.local/);
+});
+
+test('подсказка не содержит паролей', () => {
+  const hint = demoAccountsHint({ VITE_SHOW_DEMO_ACCOUNTS: 'true' });
+  assert.doesNotMatch(hint, /user12345|admin12345/);
+  assert.doesNotMatch(hint, /пароль\s+\S*\d{4}/i);
 });
 
 test('вне Vite (нет import.meta.env) подсказка выключена', () => {

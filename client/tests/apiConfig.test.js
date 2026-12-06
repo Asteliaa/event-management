@@ -11,13 +11,13 @@ test('dev: клиент ходит на относительный адрес, V
 
 test('prod: адрес берется из VITE_API_URL, без него прежний запасной адрес', () => {
   assert.equal(resolveApiUrl({ VITE_API_URL: 'https://eventhub-api.example.com/api/v1' }), 'https://eventhub-api.example.com/api/v1');
-  assert.equal(resolveApiUrl({}), 'http://localhost:3000/api/v1');
+  assert.equal(resolveApiUrl({}), 'http://localhost:5000/api/v1');
 });
 
 test('Socket.IO: относительный адрес API – источник страницы, полный – источник сервера, VITE_SOCKET_URL приоритетнее', () => {
   assert.equal(resolveSocketUrl('/api/v1', 'http://localhost:5173', {}), 'http://localhost:5173');
   assert.equal(resolveSocketUrl('https://api.example.com/api/v1', 'https://app.example.com', {}), 'https://api.example.com');
-  assert.equal(resolveSocketUrl('/api/v1', 'http://localhost:5173', { VITE_SOCKET_URL: 'http://localhost:3000' }), 'http://localhost:3000');
+  assert.equal(resolveSocketUrl('/api/v1', 'http://localhost:5173', { VITE_SOCKET_URL: 'http://localhost:5000' }), 'http://localhost:5000');
 });
 
 test('Vite проксирует /api и Socket.IO (ws: true) на сервер', () => {

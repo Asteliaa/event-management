@@ -1,8 +1,0 @@
-===== Дата: 2026-12-05 23:46 +0100 | ветка: coursework/mongo-chat | база: 989db13 + изменения пункта «seed для скриншотов» | Node v24.20.0
-Команда: npm test (TEST_DATABASE_URL, TEST_MONGO_URI, TEST_REDIS_URL – временные контейнеры Docker)
-
-All files                    |   94.28 |    83.35 |   94.18 |   96.74 |                                
-Test Suites: 27 passed, 27 total
-Tests:       380 passed, 380 total
-Snapshots:   0 total
-Time:        111.115 s, estimated 112 s

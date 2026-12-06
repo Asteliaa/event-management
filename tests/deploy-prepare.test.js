@@ -5,7 +5,7 @@ const { useTestDB, createUser } = require('./helpers');
 const { User, Event, Registration } = require('../src/models');
 const ChatMessage = require('../src/models/ChatMessage');
 const { prepare } = require('../scripts/deploy-prepare');
-const { adminPassword, DEMO_ADMIN_PASSWORD } = require('../scripts/seed');
+const { adminPassword, demoPassword, DEMO_ADMIN_PASSWORD, DEMO_USER_PASSWORD } = require('../scripts/seed');
 
 useTestDB();
 
@@ -64,10 +64,24 @@ describe('пароль администратора в seed', () => {
         expect(adminPassword({ SEED_ADMIN_PASSWORD: 'local-pass' })).toBe('local-pass');
     });
 
-    it('production: без переменной, с демо-паролем или коротким паролем – ошибка', () => {
+    it('production: без переменной, с паролем для разработки или коротким паролем – ошибка', () => {
         expect(() => adminPassword({ NODE_ENV: 'production' })).toThrow(/SEED_ADMIN_PASSWORD/);
-        expect(() => adminPassword({ NODE_ENV: 'production', SEED_ADMIN_PASSWORD: DEMO_ADMIN_PASSWORD })).toThrow(/демо-паролем/);
+        expect(() => adminPassword({ NODE_ENV: 'production', SEED_ADMIN_PASSWORD: DEMO_ADMIN_PASSWORD })).toThrow(/для разработки/);
         expect(() => adminPassword({ NODE_ENV: 'production', SEED_ADMIN_PASSWORD: 'short' })).toThrow(/12 символов/);
         expect(adminPassword({ NODE_ENV: 'production', SEED_ADMIN_PASSWORD: 'long-enough-password' })).toBe('long-enough-password');
+    });
+});
+
+describe('пароль демо-учетных записей в seed', () => {
+    it('вне production: из SEED_DEMO_PASSWORD, без нее – пароль для разработки', () => {
+        expect(demoPassword({ NODE_ENV: 'development' })).toBe(DEMO_USER_PASSWORD);
+        expect(demoPassword({ SEED_DEMO_PASSWORD: 'local-pass' })).toBe('local-pass');
+    });
+
+    it('production: без переменной, с паролем для разработки или коротким – понятная ошибка', () => {
+        expect(() => demoPassword({ NODE_ENV: 'production' })).toThrow(/SEED_DEMO_PASSWORD/);
+        expect(() => demoPassword({ NODE_ENV: 'production', SEED_DEMO_PASSWORD: DEMO_USER_PASSWORD })).toThrow(/для разработки/);
+        expect(() => demoPassword({ NODE_ENV: 'production', SEED_DEMO_PASSWORD: 'short' })).toThrow(/12 символов/);
+        expect(demoPassword({ NODE_ENV: 'production', SEED_DEMO_PASSWORD: 'long-enough-password' })).toBe('long-enough-password');
     });
 });

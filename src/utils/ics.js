@@ -7,9 +7,10 @@
 // - VALARM – напоминание за сутки до начала;
 // - текст экранируется (\\ ; , и перевод строки), длинные строки переносятся по 75 байт (п. 3.1 RFC 5545)
 const config = require('../config');
+const brand = require('../config/brand');
 
 const CRLF = '\r\n';
-const DOMAIN = 'eventhub';
+const DOMAIN = brand.icsUidDomain;
 
 // 20261210T150000Z
 const utc = (date) => new Date(date).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
@@ -55,7 +56,7 @@ const eventToIcs = (event, now = new Date()) => {
     const lines = [
         'BEGIN:VCALENDAR',
         'VERSION:2.0',
-        'PRODID:-//EventHub//Курсовая работа//RU',
+        `PRODID:${brand.icsProdId}`,
         'CALSCALE:GREGORIAN',
         'METHOD:PUBLISH',
         'BEGIN:VEVENT',

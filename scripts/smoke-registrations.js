@@ -7,7 +7,7 @@
 const { randomBytes } = require('crypto');
 const BASE = (process.env.SMOKE_BASE_URL || 'http://localhost:5000').replace(/\/$/, '');
 const API = `${BASE}/api/v1`;
-const ORG_EMAIL = process.env.SMOKE_ORGANIZER_EMAIL || 'organizer@demo.eventhub.local';
+const ORG_EMAIL = process.env.SMOKE_ORGANIZER_EMAIL || 'organizer@demo.meetgrid.local';
 const ORG_PASSWORD = process.env.SMOKE_ORGANIZER_PASSWORD;
 const USERS = Number(process.env.SMOKE_USERS) || 50;
 const CAPACITY = Number(process.env.SMOKE_CAPACITY) || 20;

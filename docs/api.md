@@ -1,8 +1,8 @@
-# API EventHub
+# API MeetGrid
 
 ## REST API v1
 
-Полная документация: `http://localhost:3000/api/docs` ([openapi.yaml](openapi.yaml)). Ошибки – единый формат `{ "error": { status, code, message, details } }`.
+Полная документация: `http://localhost:5000/api/docs` ([openapi.yaml](openapi.yaml)). Ошибки – единый формат `{ "error": { status, code, message, details } }`.
 
 | Метод | URL | Описание | Доступ |
 |---|---|---|---|

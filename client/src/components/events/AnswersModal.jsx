@@ -5,7 +5,7 @@ import { Field, Modal } from '../ui/index.jsx';
 import { TEXT_MAX, initialValues, mergeValues, toAnswers, validateValues } from '../../utils/answers.js';
 
 // Поля вопросов регистрационной формы (К1)
-export function QuestionFields({ questions, values, onChange, errors }) {
+function QuestionFields({ questions, values, onChange, errors }) {
   const set = (id, value) => onChange({ ...values, [id]: value });
   return questions.map((q) => {
     const error = errors[`answers.${q.id}`];

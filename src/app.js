@@ -6,13 +6,14 @@ const cors = require('cors');
 const morgan = require('morgan');
 const YAML = require('yaml');
 const swaggerUi = require('swagger-ui-express');
+const brand = require('./config/brand');
 const config = require('./config');
 const apiRouter = require('./routes');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
 
-// За обратным прокси (nginx, Render) IP клиента берется из X-Forwarded-For – нужно для rate limit
+// За обратным прокси (nginx, Railway) IP клиента берется из X-Forwarded-For – нужно для rate limit
 app.set('trust proxy', 1);
 
 // Безопасность: заголовки HTTP (helmet), CORS только для адресов клиента.
@@ -35,10 +36,10 @@ app.use(cors({ origin: config.clientUrl, exposedHeaders: ['Location', 'RateLimit
 app.use(express.json({ limit: '100kb' }));
 if (!config.isTest) app.use(morgan(config.isProd ? 'combined' : 'dev'));
 
-// Документация API (OpenAPI 3) – http://localhost:3000/api/docs
+// Документация API (OpenAPI 3) – http://localhost:5000/api/docs
 const openapi = YAML.parse(fs.readFileSync(path.join(__dirname, '..', 'docs', 'openapi.yaml'), 'utf8'));
 app.get('/api/openapi.json', (req, res) => res.json(openapi));
-app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openapi, { customSiteTitle: 'EventHub API' }));
+app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openapi, { customSiteTitle: `${brand.name} API` }));
 
 app.use('/api/v1', apiRouter);
 // проверки состояния: /health – процесс жив (healthcheck Docker), /ready – состояние PostgreSQL, MongoDB и Redis

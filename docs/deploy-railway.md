@@ -1,7 +1,7 @@
 # Развертывание на Railway (тариф Hobby)
 
-Публичный адрес: **https://eventhub-app.up.railway.app**. Ветка деплоя: `coursework/mongo-chat`.
-Запасной вариант (Render + Neon + MongoDB Atlas + Netlify) описан в [deploy.md](deploy.md) и `render.yaml`.
+Публичный адрес: **https://meetgrid.up.railway.app**. Ветка деплоя: `develop`.
+Общие сведения о базах, переменных и демо-данных – в [deploy.md](deploy.md).
 
 ## Схема
 
@@ -9,7 +9,7 @@
 
 | Сервис | Источник | Публичный адрес | Конфигурация |
 |---|---|---|---|
-| **web** | `client/Dockerfile`: nginx отдает статику и проксирует `/api` и `/socket.io` на backend по приватной сети | eventhub-app.up.railway.app | `client/railway.json` |
+| **web** | `client/Dockerfile`: nginx отдает статику и проксирует `/api` и `/socket.io` на backend по приватной сети | meetgrid.up.railway.app | `client/railway.json` |
 | **backend** | корневой `Dockerfile`, 2 реплики | нет, только приватная сеть | `railway.json` |
 | **Postgres** | шаблон Railway PostgreSQL | нет | – |
 | **MongoDB** | шаблон Railway MongoDB, только сообщения чата | нет | – |
@@ -44,12 +44,12 @@ Railway → меню рабочего пространства → **Usage** →
 1. **New Project** → **Deploy from GitHub repo** → `Asteliaa/event-management`. Если Railway попросит доступ к репозиторию, разрешите его в GitHub (Configure GitHub App).
 2. Railway создаст сервис из репозитория. Откройте его → **Settings**:
    - **Service Name**: `backend`. От этого имени зависят ссылки `${{backend.…}}` в переменных web;
-   - **Source** → **Branch**: `coursework/mongo-chat`;
+   - **Source** → **Branch**: `develop`;
    - **Root Directory** оставить пустым (корень репозитория);
    - файл `railway.json` в корне Railway подхватит сам. В разделе **Deploy** должны быть видны Pre-deploy Command `npm run deploy:prepare`, Healthcheck Path `/health` и Replicas 2.
 3. Второй сервис из того же репозитория: на холсте проекта **+ Create** (или **+ New**) → **GitHub Repo** → `Asteliaa/event-management` → **Settings**:
    - **Service Name**: `web`;
-   - **Source** → **Branch**: `coursework/mongo-chat`;
+   - **Source** → **Branch**: `develop`;
    - **Source** → **Root Directory**: `client`;
    - **Config-as-code** → **Railway Config File**: `/client/railway.json`. Путь к файлу конфигурации отсчитывается от корня репозитория, а не от Root Directory. Если поле уже заполнено этим путем, ничего не менять.
 4. Базы данных: **+ Create** → **Database** → **Add PostgreSQL**, затем так же **Add MongoDB** и **Add Redis**. Имена сервисов оставить по умолчанию: `Postgres`, `MongoDB`, `Redis`. Если имена другие, поменяйте их в ссылках ниже.
@@ -67,11 +67,11 @@ TICKET_SECRET=${{secret(64)}}
 SEED_ON_DEPLOY=true
 NODE_ENV=production
 PORT=5000
-CLIENT_URL=https://eventhub-app.up.railway.app
-APP_URL=https://eventhub-app.up.railway.app
+CLIENT_URL=https://meetgrid.up.railway.app
+APP_URL=https://meetgrid.up.railway.app
 ```
 
-`SEED_ADMIN_PASSWORD` введите отдельной переменной сами: не меньше 12 символов и не `admin12345`. Пароль не пишите в чат, репозиторий или журналы. Без него или с демо-паролем `deploy:prepare` остановится с ошибкой, и деплой не пройдет.
+`SEED_ADMIN_PASSWORD` (администратор) и `SEED_DEMO_PASSWORD` (демо-организатор и демо-участники) введите отдельными переменными сами: не меньше 12 символов. Пароли не пишите в чат, репозиторий или журналы. Без обеих переменных seed в production завершается с ошибкой. Без него или с демо-паролем `deploy:prepare` остановится с ошибкой, и деплой не пройдет.
 
 Чем инструкция отличается от задания (имена сверены с `src/config/index.js` и шаблонами Railway):
 
@@ -90,7 +90,7 @@ web → **Variables**:
 
 ```
 BACKEND_UPSTREAM=${{backend.RAILWAY_PRIVATE_DOMAIN}}:${{backend.PORT}}
-VITE_PLAUSIBLE_DOMAIN=eventhub-app.up.railway.app
+VITE_PLAUSIBLE_DOMAIN=meetgrid.up.railway.app
 ```
 
 `VITE_PLAUSIBLE_DOMAIN` нужна на этапе сборки: Vite встраивает ее в JavaScript-бандл. Railway передает переменные сервиса в `docker build` только как объявленные `ARG`. В `client/Dockerfile` объявлены `ARG VITE_PLAUSIBLE_DOMAIN`, `ARG VITE_API_URL` (по умолчанию `/api/v1`) и `ARG VITE_SHOW_DEMO_ACCOUNTS` (по умолчанию `false`), поэтому задавать в Railway нужно только `VITE_PLAUSIBLE_DOMAIN`. После изменения VITE-переменной нужна новая сборка: **Deployments** → **Redeploy**. Socket.IO подключается к тому же адресу, что и страница: `/socket.io` проксирует nginx.
@@ -99,21 +99,21 @@ VITE_PLAUSIBLE_DOMAIN=eventhub-app.up.railway.app
 
 ### 5. Домен
 
-web → **Settings** → **Networking** → **Public Networking** → **Generate Domain**. Затем нажмите карандаш рядом с созданным адресом и введите `eventhub-app`, чтобы получилось `eventhub-app.up.railway.app`. Порт Railway определит сам (тот, что слушает nginx). Если он спросит порт, укажите значение переменной `PORT` сервиса web.
+web → **Settings** → **Networking** → **Public Networking** → **Generate Domain**. Затем нажмите карандаш рядом с созданным адресом и введите `eventhub-app`, чтобы получилось `meetgrid.up.railway.app`. Порт Railway определит сам (тот, что слушает nginx). Если он спросит порт, укажите значение переменной `PORT` сервиса web.
 
-Если интерфейс не дает поменять поддомен у сгенерированного адреса, удалите адрес и добавьте его через **+ Custom Domain** с именем `eventhub-app.up.railway.app`. Если и это не принимается, сообщите полученный адрес: его нужно будет поменять в Plausible, `CLIENT_URL`, `APP_URL` и `VITE_PLAUSIBLE_DOMAIN`.
+Если интерфейс не дает поменять поддомен у сгенерированного адреса, удалите адрес и добавьте его через **+ Custom Domain** с именем `meetgrid.up.railway.app`. Если и это не принимается, сообщите полученный адрес: его нужно будет поменять в Plausible, `CLIENT_URL`, `APP_URL` и `VITE_PLAUSIBLE_DOMAIN`.
 
 У backend и у баз **Generate Domain** не нажимать: публичного адреса у них нет.
 
 ### 6. Wait for CI (непрерывная поставка)
 
-backend → **Settings** → **Source** → включить **Wait for CI**. То же у web. Теперь после push в `coursework/mongo-chat` деплой ждет, пока GitHub Actions выполнит все проверки ([ci-cd.md](ci-cd.md)). Если проверки красные, деплой пропускается и в работе остается прежняя версия.
+backend → **Settings** → **Source** → включить **Wait for CI**. То же у web. Теперь после push в `develop` деплой ждет, пока GitHub Actions выполнит все проверки ([ci-cd.md](ci-cd.md)). Если проверки красные, деплой пропускается и в работе остается прежняя версия.
 
 ### 7. Первый деплой
 
 1. На холсте проекта нажмите **Deploy** (или **Apply changes**), чтобы применить все переменные.
 2. backend → **Deployments** → последний деплой → **View logs**. В журнале pre-deploy должны появиться строки `Миграции применены: …`, `Готово (демо-данные): …` и `Мероприятия для скриншотов: создано 10`, затем `Сервер <id реплики>: …` у двух реплик.
-3. web собирается параллельно. После его деплоя откройте https://eventhub-app.up.railway.app.
+3. web собирается параллельно. После его деплоя откройте https://meetgrid.up.railway.app.
 4. Напишите «задеплоено»: я проверю сайт по публичному адресу (часть 4 задания).
 
 ### 8. После первого успешного деплоя
@@ -122,7 +122,7 @@ backend → **Variables** → `SEED_ON_DEPLOY` = `false` → **Deploy**. Seed и
 
 ### 9. Plausible
 
-Сайт `eventhub-app.up.railway.app` уже добавлен в Plausible.
+Сайт `meetgrid.up.railway.app` уже добавлен в Plausible.
 
 1. Plausible → сайт → **Site Settings** → **Goals** → **+ Add goal** → **Custom event** → имя события. Повторить четыре раза, имена вводить точно, с учетом регистра и пробела:
    `View Event`, `Register`, `Open Ticket`, `Check In`.
@@ -140,12 +140,12 @@ backend → **Variables** → `SEED_ON_DEPLOY` = `false` → **Deploy**. Seed и
 | Откат на предыдущую версию | сервис → **Deployments** → предыдущий успешный деплой → **⋮** → **Rollback** |
 | Почему деплой не начался | **Deployments**: статус WAITING – ждет GitHub Actions, SKIPPED – проверки красные ([ci-cd.md](ci-cd.md)) |
 | Расходы | **Usage** рабочего пространства |
-| Состояние хранилищ | `https://eventhub-app.up.railway.app/api/v1/ready` – `db`, `mongo`, `redis`: `up` |
+| Состояние хранилищ | `https://meetgrid.up.railway.app/api/v1/ready` – `db`, `mongo`, `redis`: `up` |
 | Какая реплика ответила | заголовок ответа `X-Instance` |
 
-### 11. Резервная копия перед защитой
+### 11. Резервная копия
 
-Копию храните на своем компьютере **вне папки репозитория** (например, `D:\Backups\eventhub\`): в дампах есть хеши паролей и данные пользователей.
+Копию храните на своем компьютере **вне папки репозитория** (например, `D:\Backups\meetgrid\`): в дампах есть хеши паролей и данные пользователей.
 
 Вариант А – Railway CLI (`npm i -g @railway/cli`, затем `railway login` и `railway link` в любой папке, выбрать проект):
 
@@ -175,12 +175,12 @@ Remove-Item Env:PGURL, Env:MONGOURL
 
 ## Проверка после деплоя (выполняю я)
 
-Журнал проверки – `docs/state/test-runs/…_railway.txt`. Что проверяется: `/api/v1/health` и `/api/v1/ready`, HTTPS и заголовки helmet, входы участником, организатором и администратором, демо-учетные записи на странице входа скрыты, каталог, карточка, регистрация, лист ожидания, чат в двух окнах, уведомление о новом мероприятии, `.ics`, вход по QR, `X-Instance` у нескольких запросов, Plausible. Чек-ин камерой с телефона проходите вы по сценарию ниже.
+Что проверяется: `/api/v1/health` и `/api/v1/ready`, HTTPS и заголовки helmet, входы участником, организатором и администратором, демо-учетные записи на странице входа скрыты, каталог, карточка, регистрация, лист ожидания, чат в двух окнах, уведомление о новом мероприятии, `.ics`, вход по QR, `X-Instance` у нескольких запросов, Plausible. Чек-ин камерой с телефона проходите вы по сценарию ниже.
 
 ### Сценарий: чек-ин камерой с телефона
 
-1. На компьютере войдите участником `anna@demo.eventhub.local` (пароль участников из README) → **Профиль** → регистрация на «День открытых дверей EventHub (сегодня)» → **Мой билет**. Откроется QR-код на весь экран.
-2. На телефоне откройте https://eventhub-app.up.railway.app и войдите организатором `organizer@demo.eventhub.local` → **Мои мероприятия** → у «День открытых дверей EventHub (сегодня)» значок сканера.
+1. На компьютере войдите участником `anna@demo.meetgrid.local` (пароль участников из README) → **Профиль** → регистрация на «День открытых дверей MeetGrid (сегодня)» → **Мой билет**. Откроется QR-код на весь экран.
+2. На телефоне откройте https://meetgrid.up.railway.app и войдите организатором `organizer@demo.meetgrid.local` → **Мои мероприятия** → у «День открытых дверей MeetGrid (сегодня)» значок сканера.
 3. **Включить камеру** → разрешите доступ к камере (сайт работает по HTTPS, иначе браузер камеру не даст).
 4. Наведите камеру на QR-код на экране компьютера. Ожидается «Впущен: Анна Петрова. Пришло 1 из 3», счетчик на экране сканера увеличится.
 5. Наведите камеру на тот же код еще раз. Ожидается сообщение, что участник уже отмечен, и время отметки. Счетчик не меняется.

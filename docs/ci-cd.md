@@ -30,15 +30,15 @@
 
 ### Dependabot
 
-Файл `.github/dependabot.yml`: раз в неделю для npm сервера, npm клиента, Dockerfile и GitHub Actions. Обновления minor и patch объединены в один запрос. Целевая ветка `coursework/mongo-chat`.
+Файл `.github/dependabot.yml`: раз в неделю для npm сервера, npm клиента, Dockerfile и GitHub Actions. Обновления minor и patch объединены в один запрос. Целевая ветка `develop`.
 
-GitHub читает `dependabot.yml` только из ветки по умолчанию (`main`). Пока файл есть только в `coursework/mongo-chat`, запросы на обновление не создаются. Чтобы включить Dependabot, файл нужно перенести в `main`.
+GitHub читает `dependabot.yml` только из ветки по умолчанию (`main`). Пока файл есть только в `develop`, запросы на обновление не создаются. Чтобы включить Dependabot, файл нужно перенести в `main`.
 
 ## Непрерывная поставка (Railway)
 
-Сервисы `backend` и `web` в Railway связаны с веткой `coursework/mongo-chat` (docs/deploy-railway.md). У обоих включен флаг **Wait for CI**:
+Сервисы `backend` и `web` в Railway связаны с веткой `develop` (docs/deploy-railway.md). У обоих включен флаг **Wait for CI**:
 
-1. push в `coursework/mongo-chat`;
+1. push в `develop`;
 2. Railway видит новый коммит, и деплой ждет в состоянии WAITING;
 3. GitHub Actions выполняет все четыре job;
 4. все зеленые – Railway собирает образ, у backend выполняет `npm run deploy:prepare` (миграции, seed при `SEED_ON_DEPLOY=true`), ждет ответа `/health` и переключает трафик;
@@ -48,4 +48,3 @@ GitHub читает `dependabot.yml` только из ветки по умол�
 
 ## Журнал прогонов
 
-Ссылки на прогоны GitHub Actions записываются в `docs/state/test-runs/` (файлы `*_ci.txt`).

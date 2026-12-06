@@ -83,7 +83,7 @@ function onConnection (io, socket) {
   const { user } = socket.data
   const shown = publicUser(user)
   const personal = rooms.user(user.id)
-  log(`Socket подключен: ${socket.id} (${user.email})`)
+  log(`Socket подключен: ${socket.id} (пользователь ${user.id})`)
   // какой экземпляр backend обслуживает это соединение (для проверки балансировки)
   socket.emit('server:instance', { instance: config.instanceId });
 
@@ -212,7 +212,7 @@ function onConnection (io, socket) {
   })
 
   socket.on('disconnect', async (reason) => {
-    log(`Socket отключен: ${socket.id} (${user.email}), причина: ${reason}`)
+    log(`Socket отключен: ${socket.id} (пользователь ${user.id}), причина: ${reason}`)
     try {
       // Пользователь ушел, если у него не осталось открытых вкладок ни на одном экземпляре
       if ((await fetchSockets(io, personal)).length === 0) io.emit('user:disconnected', shown)

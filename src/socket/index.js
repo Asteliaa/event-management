@@ -95,7 +95,7 @@ function onConnection (io, socket) {
     if (user.role === 'admin') socket.join(rooms.admins)
     if (firstTab) socket.broadcast.emit('user:connected', shown)
     await broadcastOnline(io)
-  })().catch(() => {})
+  })().catch((err) => logger.error('Сокет: сбой при подключении', { error: err.message }))
 
   // Вход в комнату мероприятия: права проверяются по PostgreSQL (участник, организатор, администратор);
   // ответ содержит историю чата из MongoDB, список участников и признак «только чтение».
@@ -137,8 +137,13 @@ function onConnection (io, socket) {
   })
 
   socket.on('event:leave', async ({ eventId } = {}, ack) => {
-    await leaveEventRoom(io, socket, eventId)
-    reply(ack, { ok: true })
+    try {
+      await leaveEventRoom(io, socket, eventId)
+      reply(ack, { ok: true })
+    } catch (err) {
+      logger.error('Сокет: сбой в обработчике event:leave', { error: err.message })
+      reply(ack, { ok: false, error: 'Ошибка сервера' })
+    }
   })
 
   // Сообщение в чат мероприятия: проверка прав по PostgreSQL, сохранение в MongoDB, рассылка в комнату.
@@ -194,11 +199,15 @@ function onConnection (io, socket) {
     // Копия списка: после первого await сокет уже выйдет из комнат
     const eventRooms = [...socket.rooms].filter((room) => room.startsWith('event:'))
     for (const room of eventRooms) {
-      io.to(room).emit('room:left', {
-        eventId: room.slice('event:'.length),
-        user: shown,
-        members: await roomMembers(io, room, socket.id)
-      })
+      try {
+        io.to(room).emit('room:left', {
+          eventId: room.slice('event:'.length),
+          user: shown,
+          members: await roomMembers(io, room, socket.id)
+        })
+      } catch (err) {
+        logger.error('Сокет: сбой в обработчике disconnecting', { error: err.message, room })
+      }
     }
   })
 

@@ -12,7 +12,7 @@ vi.mock('../../src/api/index.js', () => ({
   remindersApi: {},
 }))
 
-import { RegistrationPanel } from '../../src/pages/EventPage.jsx'
+import RegistrationPanel from '../../src/components/events/RegistrationPanel.jsx'
 import { baseEvent, renderRouted } from './helpers.jsx'
 
 const panel = (event) => renderRouted(<RegistrationPanel event={event} onChange={() => {}} onReload={() => {}} />)

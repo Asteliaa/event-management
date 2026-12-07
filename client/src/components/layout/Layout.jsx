@@ -37,8 +37,7 @@ export default function Layout () {
           </nav>
         </div>
         <div className='footer__bottom'>
-          <span>© 2026 MeetGrid</span>
-          <span>Без cookies, аналитика без персональных данных</span>
+          <span>© 2026 MeetGrid. Все права защищены.</span>
         </div>
       </footer>
       <nav className='tabbar' aria-label='Нижняя панель'>

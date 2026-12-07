@@ -8,12 +8,18 @@ import CatalogPage from './pages/CatalogPage.jsx'
 import EventPage from './pages/EventPage.jsx'
 import { LoginPage, RegisterPage } from './pages/AuthPages.jsx'
 import { ForgotPasswordPage, ResetPasswordPage } from './pages/PasswordRecoveryPages.jsx'
-import ProfileLayout, { MyFavorites, MyRegistrations, MyReminders, MyWaitlist, ProfileSettings } from './pages/ProfilePage.jsx'
+import ProfileLayout from './pages/ProfilePage.jsx'
 import { AboutPage, NotFoundPage } from './pages/MiscPages.jsx'
 import NotificationsPage from './pages/NotificationsPage.jsx'
 import TicketPage from './pages/tickets/TicketPage.jsx'
 import QrApprovePage from './pages/QrApprovePage.jsx'
 
+// Вкладки личного кабинета загружаются по требованию
+const MyRegistrations = lazy(() => import('./pages/profile/MyRegistrations.jsx'))
+const MyWaitlist = lazy(() => import('./pages/profile/MyWaitlist.jsx'))
+const MyFavorites = lazy(() => import('./pages/profile/MyFavorites.jsx'))
+const MyReminders = lazy(() => import('./pages/profile/MyReminders.jsx'))
+const ProfileSettings = lazy(() => import('./pages/profile/ProfileSettings.jsx'))
 // Страницы администратора загружаются отдельными частями сборки (code splitting)
 const Dashboard = lazy(() => import('./pages/admin/Dashboard.jsx'))
 const AdminEvents = lazy(() => import('./pages/admin/AdminEvents.jsx'))

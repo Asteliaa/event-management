@@ -245,3 +245,13 @@
 
 - Если этап 7б или 6 меняют поведение, описанное в ADR (CSP, лимиты, QR-вход, health и ready), поправить соответствующий ADR.
 - Диаграммы PNG в `docs/diagrams/` по-прежнему содержат старое название; схемы в `architecture.md` написаны на Mermaid и от них не зависят.
+
+### Этап 7а, часть 2: разбиение страниц (ветка `refactor/split-client-pages`)
+
+**Сделано.** Логика, API и маршруты не менялись.
+
+- `ProfilePage.jsx` (499 строк) стал каркасом кабинета на 37 строк. Вкладки лежат в `client/src/pages/profile/` (`MyRegistrations`, `MyWaitlist`, `MyFavorites`, `MyReminders`, `ProfileSettings`, `AccountActions`) и подключены в `App.jsx` через `lazy`, внутри каркаса есть свой `Suspense`, поэтому шапка кабинета не мигает при смене вкладки.
+- `EventPage.jsx` (449 строк) сократился до 140 строк. Выделены `EventHead`, `EventAbout`, `RegistrationPanel`, `ManagePanel` в `client/src/components/events/`. Чат, объявления и напоминания уже были отдельными компонентами.
+- Тест `registration.test.jsx` импортирует `RegistrationPanel` из нового места.
+- Проверка локально: lint, 21 тест клиента, сборка. E2E в среде без MongoDB не запускался, его проверяет CI.
+- `docs/roadmap.md`: пункт про разбиение отмечен выполненным.

@@ -4,7 +4,7 @@ const { diagram, link, clip, center } = require('./build')
 // ---------- 1. Диаграмма вариантов использования (UML 2.5) ----------
 function useCases () {
   const d = diagram('01-use-case', 'Диаграмма вариантов использования', 1000, 1320)
-  d.node({ type: 'frame', x: 170, y: 16, w: 810, h: 1290, label: '*Платформа мероприятий EventHub*', size: 15 })
+  d.node({ type: 'frame', x: 170, y: 16, w: 810, h: 1290, label: '*Платформа мероприятий MeetGrid*', size: 15 })
   const groups = [
     {
       actor: 'Гость',

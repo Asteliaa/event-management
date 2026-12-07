@@ -1,10 +1,10 @@
-<mxfile host="EventHub docs" type="device">
+<mxfile host="MeetGrid docs" type="device">
   <diagram id="01-use-case" name="Диаграмма вариантов использования">
     <mxGraphModel dx="1000" dy="1320" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1000" pageHeight="1320" math="0" shadow="0">
       <root>
         <mxCell id="0"/>
         <mxCell id="1" parent="0"/>
-        <mxCell id="c2" value="&lt;b&gt;Платформа мероприятий EventHub&lt;/b&gt;" style="rounded=0;verticalAlign=top;align=left;spacingLeft=8;html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=15;fillColor=#ffffff;strokeColor=#000000;fillColor=none;" vertex="1" parent="1"><mxGeometry x="170" y="16" width="810" height="1290" as="geometry"/></mxCell>
+        <mxCell id="c2" value="&lt;b&gt;Платформа мероприятий MeetGrid&lt;/b&gt;" style="rounded=0;verticalAlign=top;align=left;spacingLeft=8;html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=15;fillColor=#ffffff;strokeColor=#000000;fillColor=none;" vertex="1" parent="1"><mxGeometry x="170" y="16" width="810" height="1290" as="geometry"/></mxCell>
         <mxCell id="c3" value="Просматривать каталог&lt;br&gt;и карточки мероприятий" style="ellipse;html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="240" y="56" width="330" height="44" as="geometry"/></mxCell>
         <mxCell id="c4" value="Искать и фильтровать мероприятия" style="ellipse;html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="240" y="108" width="330" height="44" as="geometry"/></mxCell>
         <mxCell id="c5" value="Добавить мероприятие в календарь (.ics)" style="ellipse;html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="240" y="160" width="330" height="44" as="geometry"/></mxCell>

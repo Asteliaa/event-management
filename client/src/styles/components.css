@@ -139,7 +139,7 @@ a.event-row:hover { outline: 1px solid var(--border-strong); outline-offset: -1p
 @keyframes spin { to { transform: rotate(360deg); } }
 .state { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--sp-2); padding: var(--sp-12) var(--sp-4); color: var(--muted); }
 .state svg { color: var(--border-strong); margin-bottom: var(--sp-1); }
-.state h3 { color: var(--text); margin: 0; font-size: var(--fs-md); }
+.state h2, .state h3 { color: var(--text); margin: 0; font-size: var(--fs-md); }
 .state p { margin: 0 0 var(--sp-2); max-width: 32em; font-size: var(--fs-sm); }
 .state--error, .state--error svg { color: var(--danger); }
 .notice { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; margin: 0; padding: 12px var(--sp-4); border-radius: var(--radius-field); background: var(--surface-2); color: var(--ink); font-size: var(--fs-sm); }

@@ -30,7 +30,7 @@ export function EmptyState ({ icon: Icon = Inbox, title, text, children }) {
   return (
     <div className='state'>
       <Icon size={36} />
-      <h3>{title}</h3>
+      <h2>{title}</h2>
       {text && <p>{text}</p>}
       {children}
     </div>

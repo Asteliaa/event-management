@@ -244,7 +244,7 @@ function toDrawio (d) {
       }
     }
   }
-  return `<mxfile host="EventHub docs" type="device">\n  <diagram id="${d.name}" name="${esc(d.title)}">\n` +
+  return `<mxfile host="MeetGrid docs" type="device">\n  <diagram id="${d.name}" name="${esc(d.title)}">\n` +
         `    <mxGraphModel dx="${d.W}" dy="${d.H}" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="${d.W}" pageHeight="${d.H}" math="0" shadow="0">\n` +
         `      <root>\n        <mxCell id="0"/>\n        <mxCell id="1" parent="0"/>\n${cells.map((c) => `        ${c}`).join('\n')}\n      </root>\n    </mxGraphModel>\n  </diagram>\n</mxfile>\n`
 }
@@ -278,7 +278,7 @@ function setDpi (file, dpi) {
 
 function render (d) {
   // SVG – промежуточный файл, в репозиторий не попадает
-  const svgFile = path.join(os.tmpdir(), `eventhub-${d.name}.svg`)
+  const svgFile = path.join(os.tmpdir(), `meetgrid-${d.name}.svg`)
   const pngFile = path.join(OUT, `${d.name}.png`)
   fs.writeFileSync(path.join(OUT, `${d.name}.drawio`), toDrawio(d))
   fs.writeFileSync(svgFile, toSvg(d))

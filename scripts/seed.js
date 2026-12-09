@@ -21,6 +21,7 @@ const migrator = require('../src/db/migrator')
 const { sequelize, User, Category, Event, Registration, Reminder, Favorite, RegistrationQuestion, WaitlistEntry, Announcement } = require('../src/models')
 const mongo = require('../src/db/mongo')
 const ChatMessage = require('../src/models/ChatMessage')
+const { ROWS: CATALOG_ROWS } = require('./seed-events')
 const { slugify } = require('../src/services/category.service')
 const reminderService = require('../src/services/reminder.service')
 const registrationService = require('../src/services/registration.service')
@@ -424,6 +425,64 @@ async function seed ({ ifEmpty = false } = {}) {
   })
   await Registration.bulkCreate([anna, ivan, olga].map((u) => ({ userId: u.id, eventId: today.id })))
   await today.update({ seatsTaken: 3, formLockedAt: new Date() })
+
+  // Каталог из 84 будущих мероприятий (scripts/seed-events.js): все пять категорий, три формата, разные города
+  // и вместимость, будни вечером и выходные. Организатор чередуется (администратор / демо-организатор).
+  // Участники – демо-учетные записи participant01…participant40@ и anna@, ivan@, olga@; места заняты настоящими
+  // регистрациями, поэтому у части мероприятий почти не осталось мест, а у трех нет совсем (лист ожидания)
+  const categoryByKey = { it, biz, design, edu, career }
+  const participantHash = await hash(userPassword)
+  const participants = await User.bulkCreate(Array.from({ length: 40 }, (_, i) => {
+    const n = String(i + 1).padStart(2, '0')
+    return { name: `Участник ${n}`, email: `participant${n}@${DEMO_DOMAIN}`, passwordHash: participantHash, city: ['Минск', 'Гродно', 'Брест', 'Гомель', 'Витебск', 'Могилёв'][i % 6] }
+  }), { returning: true })
+  const pool = [anna, ivan, olga, ...participants]
+  const minskWeekday = (date) => new Date(date.getTime() + 3 * 3600e3).getUTCDay()
+  const catalog = await Event.bulkCreate(CATALOG_ROWS.map(([kind, cat, title, when, hour, hours, capacity, place, , tags, description], i) => {
+    // день: 2…90 от дня запуска, сдвинутый до ближайшего будня или выходного
+    let day = 2 + Math.floor(i * 1.05)
+    const wanted = (d) => (when === 'we' ? [0, 6].includes(minskWeekday(at(d, hour))) : ![0, 6].includes(minskWeekday(at(d, hour))))
+    while (!wanted(day)) day++
+    const online = place === 'o' || place.startsWith('h:')
+    const [city, venue] = place === 'o' ? [] : place.replace('h:', '').split('|')
+    return {
+      title,
+      type: { c: 'conference', w: 'webinar', m: 'meeting' }[kind],
+      status: 'published',
+      publishedAt: new Date(),
+      timezone: 'Europe/Minsk',
+      startsAt: at(day, hour),
+      endsAt: at(day, hour + hours),
+      capacity,
+      description,
+      categoryId: categoryByKey[cat].id,
+      organizerId: i % 2 === 0 ? admin.id : organizer.id,
+      tags,
+      ...Event.locationToColumns({ city, venue, online, url: online ? `https://meet.example.com/meetgrid-${i + 1}` : undefined })
+    }
+  }), { returning: true })
+  await sequelize.transaction(async (transaction) => {
+    const registrationRows = []
+    catalog.forEach((event, i) => {
+      const planned = CATALOG_ROWS[i][8] || Math.round(event.capacity * [0.1, 0.25, 0.4, 0.6][i % 4])
+      const count = Math.min(planned, event.capacity, pool.length)
+      for (let k = 0; k < count; k++) registrationRows.push({ userId: pool[(i * 7 + k) % pool.length].id, eventId: event.id })
+    })
+    const created = await Registration.bulkCreate(registrationRows, { transaction, returning: true })
+    // автоматические напоминания – у демо-учетных записей (anna@, ivan@, olga@); у остальных участников их нет
+    const eventById = new Map(catalog.map((e) => [e.id, e]))
+    const demoIds = new Set([anna.id, ivan.id, olga.id])
+    for (const registration of created.filter((r) => demoIds.has(r.userId))) {
+      await reminderService.createAuto(registration, eventById.get(registration.eventId), transaction)
+    }
+    await sequelize.query(
+            `UPDATE events e SET seats_taken = r.seats, form_locked_at = r.first
+             FROM (SELECT event_id, count(*)::int AS seats, min(created_at) AS first FROM registrations
+                   WHERE status <> 'cancelled' AND event_id IN (:ids) GROUP BY event_id) r
+             WHERE e.id = r.event_id`,
+            { transaction, replacements: { ids: catalog.map((e) => e.id) } }
+    )
+  })
 
   await Favorite.bulkCreate([{ userId: anna.id, eventId: events[3].id }, { userId: anna.id, eventId: events[5].id }])
 

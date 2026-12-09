@@ -14,6 +14,10 @@ export const EVENTS = {
   Register: ['eventId', 'waitlist'],
   'Open Ticket': ['eventId'],
   'Check In': ['eventId'],
+  // помощник Грид: текст сообщений в аналитику не передается
+  'Assistant Open': ['from'],
+  'Assistant Message': ['source', 'action', 'results'],
+  'Assistant Event Click': ['eventId'],
 }
 
 // Домен сайта или '' (аналитика выключена)

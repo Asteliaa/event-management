@@ -10,6 +10,14 @@
 | **Open Ticket** | открыт QR-билет; `eventId` | готовятся ли участники к входу |
 | **Check In** | успешный чек-ин у организатора; `eventId` | сколько зарегистрированных пришли |
 
+Помощник Грид добавляет три события, вне воронки; текст сообщений в аналитику не передается:
+
+| Данные | Как | Зачем |
+|---|---|---|
+| **Assistant Open** | открыт чат; свойство `from` (откуда: главная, каталог и т. п.) | как часто открывают помощника |
+| **Assistant Message** | получен ответ; `source` (`llm`/`rules`), `action` (`search`/`clarify`/`offtopic`), `results` (`0` или `1-3`) | как часто работает запасной режим, сколько запросов без результата |
+| **Assistant Event Click** | нажата карточка в чате; `eventId` | доходят ли подсказки до карточек мероприятий |
+
 Четыре события образуют воронку **View Event → Register → Open Ticket → Check In**: от интереса к мероприятию до фактического прихода.
 
 Персональных данных в аналитике нет. Обертка `track(name, props)` (`client/src/analytics/plausible.js`) пропускает только перечисленные свойства, остальные отбрасывает. Email, имя, id пользователя и токены не попадут в Plausible, даже если их передаст вызывающий код. Это проверяют тесты клиента (`client/tests/analytics.test.js`). Сам Plausible не ставит cookies и не хранит IP-адреса: посетитель различается по суточному хешу, который нельзя связать с человеком.
@@ -50,6 +58,6 @@ CSP. Страницу клиента отдает nginx без заголовк�
 
 Пошагово – [deploy-railway.md](deploy-railway.md), шаг «Plausible». Кратко:
 
-1. Plausible → сайт `meetgrid.up.railway.app` → **Site Settings** → **Goals** → **+ Add goal** → **Custom event**. Создать четыре цели с точными именами: `View Event`, `Register`, `Open Ticket`, `Check In`. Пока цель не создана, событие не видно на дашборде.
+1. Plausible → сайт `meetgrid.up.railway.app` → **Site Settings** → **Goals** → **+ Add goal** → **Custom event**. Создать четыре цели с точными именами: `View Event`, `Register`, `Open Ticket`, `Check In`; для помощника еще три: `Assistant Open`, `Assistant Message`, `Assistant Event Click`. Пока цель не создана, событие не видно на дашборде.
 2. **Site Settings** → **Funnels** → **Add funnel**: название «Путь участника», шаги в порядке `View Event`, `Register`, `Open Ticket`, `Check In`.
-3. Свойства `eventId`, `type` и `waitlist` видны на дашборде в разделе **Properties** у каждой цели.
+3. Свойства `eventId`, `type`, `waitlist`, `from`, `source`, `action` и `results` видны на дашборде в разделе **Properties** у каждой цели.

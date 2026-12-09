@@ -81,4 +81,25 @@ const apiLimiter = rateLimit({
   handler: tooMany('Слишком много запросов, повторите позже')
 })
 
-module.exports = { apiLimiter, authLimiter, loginLimiter, resetIpLimiter, resetEmailLimiter }
+// Помощник Грид: сообщений в минуту на IP и в сутки на пользователя (без входа – на IP)
+const assistantMinuteLimiter = rateLimit({
+  store: store('assistant-min'),
+  windowMs: 60 * 1000,
+  limit: () => config.ai.ratePerMinute,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  skip,
+  handler: tooMany('Слишком много сообщений помощнику, повторите через минуту')
+})
+const assistantDayLimiter = rateLimit({
+  store: store('assistant-day'),
+  windowMs: 24 * 60 * 60 * 1000,
+  limit: () => config.ai.ratePerDay,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  skip,
+  keyGenerator: (req) => (req.user ? `user:${req.user.id}` : `ip:${ipKeyGenerator(req.ip)}`),
+  handler: tooMany('На сегодня лимит сообщений помощнику исчерпан, попробуйте завтра')
+})
+
+module.exports = { assistantMinuteLimiter, assistantDayLimiter, apiLimiter, authLimiter, loginLimiter, resetIpLimiter, resetEmailLimiter }

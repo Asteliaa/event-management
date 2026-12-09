@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext.jsx'
 import { authApi, eventsApi, registrationsApi } from '../api/index.js'
 import EventRow, { EventRowSkeleton, TypeBadge } from '../components/events/EventCard.jsx'
 import { ErrorState } from '../components/ui/index.jsx'
+import GridIntro from '../components/assistant/GridIntro.jsx'
 import { HeroStar } from '../components/ui/Star.jsx'
 import { eventDayMonth, eventWeekdayTime, placeOf, seatsLeftText } from '../utils/format.js'
 
@@ -163,6 +164,8 @@ export default function HomePage () {
         <NextTile event={nearest} loading={soon.loading || week.loading} />
         <OnlineTile events={online.data?.data || []} />
       </section>
+
+      <GridIntro />
 
       <section className='section' aria-labelledby='soon-title'>
         <div className='section__head'>

@@ -84,6 +84,20 @@ const config = {
     // старше этого возраста уведомление письмом уже не рассылается
     maxAgeMs: Number(process.env.EMAIL_REMINDERS_MAX_AGE_MS) || 24 * 3600e3
   },
+  // Помощник Грид (docs/assistant.md): любой OpenAI-совместимый провайдер. Без AI_API_KEY работает режим правил.
+  // Название модели в коде не зашито: задается только переменной AI_MODEL
+  ai: {
+    get baseUrl () { return (process.env.AI_BASE_URL || 'https://api.groq.com/openai/v1').replace(/\/+$/, '') },
+    get model () { return process.env.AI_MODEL || '' },
+    get apiKey () { return process.env.AI_API_KEY || '' },
+    get jsonMode () { return process.env.AI_JSON_MODE !== 'false' },
+    // время ожидания ответа модели на один вызов, мс
+    timeoutMs: 4000,
+    // лимиты сообщений помощнику: в минуту на IP и в сутки на пользователя (без входа – на IP)
+    get ratePerMinute () { return Number(process.env.ASSISTANT_RATE_PER_MIN) || 10 },
+    get ratePerDay () { return Number(process.env.ASSISTANT_RATE_PER_DAY) || 100 },
+    cacheTtlSec: 600
+  },
   reminders: {
     // как часто планировщик проверяет наступившие напоминания
     intervalMs: Number(process.env.REMINDER_INTERVAL_MS) || 30_000,

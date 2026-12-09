@@ -68,7 +68,7 @@ test('события воронки уходят с правильными им�
     ['Open Ticket', { props: { eventId: '12' } }],
     ['Check In', { props: { eventId: '12' } }],
   ])
-  assert.deepEqual(Object.keys(EVENTS), ['View Event', 'Register', 'Open Ticket', 'Check In'])
+  assert.deepEqual(Object.keys(EVENTS), ['View Event', 'Register', 'Open Ticket', 'Check In', 'Assistant Open', 'Assistant Message', 'Assistant Event Click'])
 })
 
 test('в свойствах нет персональных данных: лишние поля отбрасываются', () => {
@@ -92,4 +92,11 @@ test('неизвестное событие и ошибка Plausible не ме�
   assert.equal(track('Signup', { eventId: 1 }, { plausible: (...a) => calls.push(a) }), false)
   assert.equal(calls.length, 0)
   assert.equal(track('Check In', { eventId: 1 }, { plausible: () => { throw new Error('сбой') } }), false)
+})
+
+test('события помощника: разрешены только source, action, results, from и eventId, текст сообщений отбрасывается', () => {
+  assert.deepEqual(EVENTS['Assistant Open'], ['from'])
+  assert.deepEqual(cleanProps('Assistant Message', { source: 'llm', action: 'search', results: '1-3', text: 'привет', message: 'привет' }), { source: 'llm', action: 'search', results: '1-3' })
+  assert.deepEqual(cleanProps('Assistant Event Click', { eventId: 5, text: 'привет' }), { eventId: '5' })
+  assert.deepEqual(cleanProps('Assistant Open', { from: 'home', query: 'привет' }), { from: 'home' })
 })

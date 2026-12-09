@@ -120,3 +120,8 @@ export const adminApi = {
   // удаление = обезличивание; 409 ORGANIZER_HAS_FUTURE_EVENTS, если есть будущие опубликованные мероприятия
   removeUser: (id) => api.delete(`/admin/users/${id}`),
 }
+
+// Помощник Грид: гостю доступен без входа; история диалога живет только в состоянии клиента
+export const assistantApi = {
+  chat: (body, signal) => api.post('/assistant/chat', body, { signal }).then(data),
+}

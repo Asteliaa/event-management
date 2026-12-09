@@ -1,5 +1,5 @@
 // Клиент модели: независимость от провайдера. Провайдер имитируется локальным HTTP-сервером
-process.env.AI_API_KEY = 'test-key-1234567890'
+process.env.AI_API_KEY = 'fake-key-for-tests'
 process.env.AI_MODEL = 'model-a'
 const http = require('node:http')
 const config = require('../src/config')
@@ -37,7 +37,7 @@ describe('Клиент модели', () => {
   beforeEach(() => {
     process.env.AI_JSON_MODE = 'true'
     process.env.AI_MODEL = 'model-a'
-    process.env.AI_API_KEY = 'test-key-1234567890'
+    process.env.AI_API_KEY = 'fake-key-for-tests'
   })
   afterEach(async () => {
     if (provider) await provider.close()
@@ -61,7 +61,7 @@ describe('Клиент модели', () => {
     const [r] = provider.requests
     expect(r.method).toBe('POST')
     expect(r.url).toBe('/v1/chat/completions')
-    expect(r.headers.authorization).toBe('Bearer test-key-1234567890')
+    expect(r.headers.authorization).toBe('Bearer fake-key-for-tests')
     expect(r.body).toEqual({
       model: 'model-a',
       messages: [{ role: 'system', content: 'S' }, { role: 'user', content: 'U' }],
@@ -154,7 +154,7 @@ describe('Клиент модели', () => {
     provider = await startProvider(({ res }) => answer(res, '', 401))
     process.env.AI_BASE_URL = provider.url
     const err = await call().catch((e) => e)
-    expect(JSON.stringify([err.message, err.reason, err.stack])).not.toContain('test-key-1234567890')
+    expect(JSON.stringify([err.message, err.reason, err.stack])).not.toContain('fake-key-for-tests')
   })
 })
 

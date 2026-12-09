@@ -5,6 +5,7 @@ import { useFetch } from '../hooks/useFetch.js'
 import { useDebounce } from '../hooks/useDebounce.js'
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
 import { eventsApi } from '../api/index.js'
+import AskGridButton from '../components/assistant/AskGridButton.jsx'
 import EventRow, { EventRowSkeleton } from '../components/events/EventCard.jsx'
 import EventFilters from '../components/events/EventFilters.jsx'
 import { periodRange } from '../utils/period.js'
@@ -46,7 +47,10 @@ export default function CatalogPage () {
       <section className='page-hero page-hero--catalog'>
         <div className='page-hero__row'>
           <h1 className='display-title'>Афиша</h1>
-          {data && <p aria-live='polite'>Найдено {data.meta.total} {plural(data.meta.total, ['мероприятие', 'мероприятия', 'мероприятий'])}</p>}
+          <div className='page-hero__tools'>
+            {data && <p aria-live='polite'>Найдено {data.meta.total} {plural(data.meta.total, ['мероприятие', 'мероприятия', 'мероприятий'])}</p>}
+            <AskGridButton />
+          </div>
         </div>
         <EventFilters
           values={values}

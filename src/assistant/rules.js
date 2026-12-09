@@ -188,8 +188,8 @@ const parseMessage = (rawText, ctx) => {
   else if (take(/днем|днём|в обед/)) Object.assign(filters, { timeFrom: '12:00', timeTo: '17:00' })
 
   // формат
-  if (take(/гибрид/)) filters.format = 'hybrid'
-  else if (take(/офлайн|оффлайн|offline|очно|вживую|живьем/)) filters.format = 'offline'
+  if (take(/гибрид\S*/)) filters.format = 'hybrid'
+  else if (take(/офлайн|оффлайн|offline|(?<![а-я])очно|вживую|живьем/)) filters.format = 'offline'
   else if (take(/онлайн|online|удаленн|дистанцион|zoom|зум/)) filters.format = 'online'
 
   // свободные места

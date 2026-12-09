@@ -58,6 +58,8 @@ const SEARCH_CASES = [
   ['figma', { categoryId: '3' }],
   ['интересные встречи по маркетингу', { categoryId: '2' }],
   ['react вечером в Варшаве', { categoryId: '1', timeFrom: '17:00', city: 'Варшава' }],
+  ['гибридные встречи', { format: 'hybrid' }],
+  ['чтобы точно попасть', { hasFreeSeats: true }],
   ['Что есть на выходных', WEEKEND],
   ['Онлайн по IT', { format: 'online', categoryId: '1' }],
   ['Где есть свободные места', { hasFreeSeats: true }],

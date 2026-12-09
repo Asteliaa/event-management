@@ -13,6 +13,7 @@ router.use('/announcements', require('./announcement.routes'))
 router.use('/reminders', require('./reminder.routes'))
 router.use('/notifications', require('./notification.routes'))
 router.use('/categories', require('./category.routes'))
+router.use('/assistant', require('./assistant.routes'))
 router.use('/admin', require('./admin.routes'))
 
 module.exports = router

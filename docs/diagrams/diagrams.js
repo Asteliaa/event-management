@@ -129,7 +129,7 @@ function architecture () {
   const n2 = [580, nginx.y + nginx.h]
   d.edge({ pts: [n1, [420, 270], [325, 270], [325, b1.y]], end: 'block' })
   d.edge({ pts: [n2, [580, 270], [675, 270], [675, b2.y]], end: 'block' })
-  d.node({ type: 'text', x: 676, y: 256, w: 170, h: 30, size: 12, align: 'left', label: 'HTTP и WebSocket (Socket.IO),\nпоочередно на экземпляры' });
+  d.node({ type: 'text', x: 676, y: 256, w: 170, h: 30, size: 12, align: 'left', label: 'HTTP и WebSocket (Socket.IO),\nпоочередно на экземпляры' })
   // внешний провайдер ИИ для помощника Грид; вызывает каждый экземпляр, без ключа работает запасной режим
   const ai = d.node({ type: 'box', x: 764, y: 16, w: 220, h: 62, color: 'purple', dashed: true, label: '*Провайдер ИИ (внешний)*\nOpenAI-совместимый API,\nнеобязателен', size: 12 })
   d.edge({ pts: [[810, 350], [874, 350], [874, ai.y + ai.h]], end: 'block', dashed: true, label: 'HTTPS, помощник Грид', lpos: [884, 200] });

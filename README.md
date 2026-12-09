@@ -147,6 +147,7 @@ docs/                документация
 | Документ | О чем |
 |---|---|
 | [docs/domain-rules.md](docs/domain-rules.md) | модули, роли и права, правила мероприятий, регистраций, объявлений, аккаунта |
+| [docs/assistant.md](docs/assistant.md) | помощник Грид: как устроен, провайдер и переменные, лимиты, оценка качества |
 | [docs/architecture.md](docs/architecture.md) | компоненты и работа двух баз |
 | [docs/er.md](docs/er.md) | ER-диаграмма, таблицы, коллекция MongoDB |
 | [docs/api.md](docs/api.md), [docs/openapi.yaml](docs/openapi.yaml) | REST API и события Socket.IO |

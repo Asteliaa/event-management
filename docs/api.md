@@ -42,6 +42,7 @@
 | PATCH / DELETE | /reminders/:id | Изменить, удалить | пользователь |
 | GET | /notifications, /notifications/unread-count | История уведомлений, число непрочитанных | пользователь |
 | PATCH / POST | /notifications/:id, /notifications/read-all | Отметка прочтения | пользователь |
+| POST | /assistant/chat | Помощник Грид: `messages` (до 6, по 1–300 символов), `tz`; ответ – `action` (`search`, `clarify`, `offtopic`), `reply`, `options`, `events` (до 3), `filters`, `relaxed`, `source` (`llm`, `rules`). Лимит 10 в минуту на IP и 100 в сутки на пользователя или IP; подробности – [assistant.md](assistant.md) | все |
 | GET | /categories | Категории | все |
 | POST / PATCH / DELETE | /categories[/:id] | Управление категориями | админ |
 | GET | /admin/stats | Статистика | админ |

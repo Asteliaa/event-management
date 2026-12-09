@@ -1,0 +1,57 @@
+/* Пингвин Грид. Анимации только transform и opacity, 150–400 мс. */
+.grid-mascot {
+  --g-black: #14151A;
+  --g-white: #FFFFFF;
+  --g-gray: #4B4E5C;
+  --g-line: transparent;
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+[data-theme='dark'] .grid-mascot { --g-line: #D9DBE5; }
+
+.grid-mascot .gm-black, .grid-mascot .gm-wing { fill: var(--g-black); stroke: var(--g-line); stroke-width: 1.2; stroke-linejoin: round; }
+.grid-mascot .gm-white { fill: var(--g-white); }
+.grid-mascot .gm-feet ellipse, .grid-mascot .gm-beak { fill: var(--g-gray); stroke: var(--g-line); stroke-width: 1; stroke-linejoin: round; }
+.grid-mascot .gm-eyes circle { fill: var(--g-black); }
+.grid-mascot .gm-ribbon { fill: none; stroke: var(--logo); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.grid-mascot .gm-badge > rect { fill: var(--logo); }
+.grid-mascot .gm-qr rect { fill: var(--g-white); }
+.grid-mascot .gm-dots circle { fill: var(--g-black); stroke: var(--g-line); stroke-width: 1; opacity: 0; }
+[data-theme='dark'] .grid-mascot .gm-dots circle { fill: var(--g-white); }
+
+/* Точки вращения: плечи и центр бейджа */
+.grid-mascot .gm-wing, .grid-mascot .gm-eyes, .grid-mascot .gm-face, .grid-mascot .gm-badge { transition: transform 300ms ease-out; }
+.grid-mascot .gm-wing--l { transform-origin: 40px 58px; }
+.grid-mascot .gm-wing--r { transform-origin: 70px 58px; }
+.grid-mascot .gm-eyes { transform-origin: 55px 37px; }
+.grid-mascot .gm-badge { transform-origin: 55px 66px; }
+
+/* Моргание */
+.grid-mascot.is-blink .gm-eyes { transform: scaleY(.1); transition-duration: 150ms; }
+
+/* greet: машет правым крылом */
+.grid-mascot--greet .gm-wing--r { transform: rotate(-125deg); animation: gm-wave 400ms ease-in-out 3 alternate; }
+@keyframes gm-wave { from { transform: rotate(-125deg); } to { transform: rotate(-150deg); } }
+
+/* thinking: смотрит в сторону, рядом три точки */
+.grid-mascot--thinking .gm-face { transform: translateX(3px); }
+.grid-mascot--thinking .gm-eyes { transform: translateX(2px); }
+.grid-mascot--thinking .gm-dots circle { animation: gm-dot 400ms ease-in-out infinite alternate; opacity: 1; }
+.grid-mascot--thinking .gm-dots circle:nth-child(2) { animation-delay: 130ms; }
+.grid-mascot--thinking .gm-dots circle:nth-child(3) { animation-delay: 260ms; }
+@keyframes gm-dot { from { opacity: .25; } to { opacity: 1; } }
+
+/* found: поднимает бейдж */
+.grid-mascot--found .gm-badge { transform: translateY(-10px) scale(1.25); }
+.grid-mascot--found .gm-wing--r { transform: rotate(35deg); }
+
+/* empty: разводит крыльями */
+.grid-mascot--empty .gm-wing--l { transform: rotate(40deg); }
+.grid-mascot--empty .gm-wing--r { transform: rotate(-40deg); }
+
+/* Без анимаций остаётся только смена позы */
+@media (prefers-reduced-motion: reduce) {
+  .grid-mascot * { transition: none !important; animation: none !important; }
+  .grid-mascot--thinking .gm-dots circle { opacity: 1; }
+}

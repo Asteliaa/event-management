@@ -11,6 +11,7 @@
     "deploy:prepare": "node scripts/deploy-prepare.js",
     "seed": "node scripts/seed.js",
     "seed:showcase": "node scripts/seed-showcase.js",
+    "assistant:eval": "node scripts/assistant-eval.js",
     "chat:reconcile": "node scripts/chat-reconcile.js",
     "test": "jest --coverage --runInBand",
     "test:client": "npm --prefix client test",

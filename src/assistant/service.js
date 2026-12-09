@@ -189,4 +189,4 @@ const createService = ({ llm = llmClient, now = () => new Date() } = {}) => {
   return { chat }
 }
 
-module.exports = { createService, ...createService() }
+module.exports = { createService, understandWithLlm, ...createService() }

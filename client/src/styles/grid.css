@@ -1,4 +1,4 @@
-/* Кот Грид. Анимации только transform и opacity, 150–400 мс. */
+/* Кот Грид (только голова). Анимации только transform и opacity, 150–400 мс. */
 .grid-mascot {
   --g-dark: #3F4250;
   --g-light: #ECEDF3;
@@ -15,58 +15,53 @@
 .grid-mascot .gm-eye { fill: var(--g-light); }
 .grid-mascot .gm-pupil, .grid-mascot .gm-nose { fill: var(--g-dark); }
 .grid-mascot .gm-mouth { fill: none; stroke: var(--g-dark); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
-.grid-mascot .gm-tail path { fill: none; stroke: var(--g-dark); stroke-width: 6; stroke-linecap: round; }
-.grid-mascot .gm-tail path.gm-edge { stroke: var(--g-line); stroke-width: 8.4; }
-.grid-mascot .gm-tail--up { opacity: 0; }
 .grid-mascot .gm-collar { fill: none; stroke: var(--logo); stroke-width: 3.4; stroke-linecap: round; }
-.grid-mascot .gm-badge > rect { fill: var(--logo); }
-.grid-mascot .gm-qr rect { fill: #FFFFFF; }
+.grid-mascot .gm-badge { fill: var(--logo); }
 .grid-mascot .gm-dots circle { fill: var(--g-dark); stroke: var(--g-line); stroke-width: 1; opacity: 0; }
 [data-theme='dark'] .grid-mascot .gm-dots circle { fill: var(--g-light); }
 
-/* Точки вращения */
-.grid-mascot .gm-ear--l { transform-origin: 38px 44px; }
-.grid-mascot .gm-ear--r { transform-origin: 82px 44px; }
-.grid-mascot .gm-paw { transform-origin: 100px 120px; opacity: 0; transform: translateY(14px); }
-.grid-mascot .gm-eyes { transform-origin: 60px 56px; }
-.grid-mascot .gm-badge { transform-origin: 60px 99px; }
-.grid-mascot .gm-tail-tip { transform-origin: 107px 104px; }
+.grid-mascot .gm-head, .grid-mascot .gm-ear, .grid-mascot .gm-pupils, .grid-mascot .gm-badge, .grid-mascot .gm-eyes { transition: transform 300ms ease-out; }
+.grid-mascot .gm-head { transform-origin: 60px 90px; }
+.grid-mascot .gm-ear--l { transform-origin: 38px 42px; }
+.grid-mascot .gm-ear--r { transform-origin: 82px 42px; }
+.grid-mascot .gm-eyes { transform-origin: 60px 54px; }
+.grid-mascot .gm-badge { transform-origin: 60px 95px; }
 
-/* idle: кончик хвоста покачивается, иногда моргает */
-.grid-mascot--idle .gm-tail-tip { animation: gm-wag 400ms ease-in-out infinite alternate; }
-@keyframes gm-wag { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
+/* idle: иногда моргает и подёргивает ухом */
+@keyframes gm-flick { 0%, 92%, 100% { transform: rotate(0); } 96% { transform: rotate(10deg); } }
+.grid-mascot--idle .gm-ear--r { animation: gm-flick 5s ease-in-out infinite; }
 .grid-mascot.is-blink .gm-eyes { transform: scaleY(.1); transition-duration: 150ms; }
 
-/* greet: поднимает лапу и машет */
-.grid-mascot--greet .gm-paw { opacity: 1; transform: translateY(0); animation: gm-wave 400ms ease-in-out 3 alternate; }
-@keyframes gm-wave { from { transform: rotate(-8deg); } to { transform: rotate(10deg); } }
+/* greet: наклоняет голову и приподнимает уши */
+.grid-mascot--greet .gm-head { transform: rotate(-8deg); animation: gm-tilt 400ms ease-in-out 3 alternate; }
+.grid-mascot--greet .gm-ear { transform: translateY(-3px); }
+@keyframes gm-tilt { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }
 
 /* thinking: уши повернуты в сторону и шевелятся, рядом три точки */
 .grid-mascot--thinking .gm-ear { transform: rotate(18deg); }
-.grid-mascot--thinking .gm-ear--l { animation: gm-ear-l 300ms ease-in-out infinite alternate; }
-.grid-mascot--thinking .gm-ear--r { animation: gm-ear-r 300ms ease-in-out 150ms infinite alternate; }
-@keyframes gm-ear-l { from { transform: rotate(8deg); } to { transform: rotate(28deg); } }
-@keyframes gm-ear-r { from { transform: rotate(8deg); } to { transform: rotate(28deg); } }
+.grid-mascot--thinking .gm-ear--l { animation: gm-ear 300ms ease-in-out infinite alternate; }
+.grid-mascot--thinking .gm-ear--r { animation: gm-ear 300ms ease-in-out 150ms infinite alternate; }
+@keyframes gm-ear { from { transform: rotate(8deg); } to { transform: rotate(28deg); } }
 .grid-mascot--thinking .gm-pupils { transform: translateX(2px); }
 .grid-mascot--thinking .gm-dots circle { animation: gm-dot 400ms ease-in-out infinite alternate; opacity: 1; }
 .grid-mascot--thinking .gm-dots circle:nth-child(2) { animation-delay: 130ms; }
 .grid-mascot--thinking .gm-dots circle:nth-child(3) { animation-delay: 260ms; }
 @keyframes gm-dot { from { opacity: .25; } to { opacity: 1; } }
 
-/* found: хвост трубой, приподнимает жетон */
-.grid-mascot--found .gm-tail--wrap { opacity: 0; }
-.grid-mascot--found .gm-tail--up { opacity: 1; }
-.grid-mascot--found .gm-badge { transform: translateY(-5px) scale(1.2); }
+/* found: уши торчком, жетон приподнят */
+.grid-mascot--found .gm-ear--l { transform: rotate(-6deg) translateY(-3px); }
+.grid-mascot--found .gm-ear--r { transform: rotate(6deg) translateY(-3px); }
+.grid-mascot--found .gm-badge { transform: translateY(-4px) scale(1.25); }
 
 /* empty: уши прижаты, взгляд вниз */
 .grid-mascot--empty .gm-ear--l { transform: rotate(-55deg) translateY(4px); }
 .grid-mascot--empty .gm-ear--r { transform: rotate(55deg) translateY(4px); }
-.grid-mascot--empty .gm-pupils { transform: translateY(2.2px); }
+.grid-mascot--empty .gm-pupils { transform: translateY(2.4px); }
 .grid-mascot--empty .gm-eyes { transform: scaleY(.75); }
 
 /* Без анимаций остаётся только смена позы */
 @media (prefers-reduced-motion: reduce) {
   .grid-mascot * { transition: none !important; animation: none !important; }
   .grid-mascot--thinking .gm-dots circle { opacity: 1; }
-  .grid-mascot--greet .gm-paw { transform: translateY(0); }
+  .grid-mascot--greet .gm-head { transform: rotate(-8deg); }
 }

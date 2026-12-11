@@ -203,7 +203,7 @@ a.event-row:hover { outline: 1px solid var(--border-strong); outline-offset: -1p
 .modal__box { width: min(620px, 100%); min-width: 0; max-height: calc(100dvh - 32px); display: flex; flex-direction: column; background: var(--surface); border-radius: var(--radius-block); box-shadow: var(--shadow-lg); }
 .modal__header, .modal__footer { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-4) var(--sp-5); }
 .modal__header { border-bottom: 1px solid var(--border); }
-.modal__header h3 { margin: 0; font-size: var(--fs-md); }
+.modal__header h2 { margin: 0; font-size: var(--fs-md); }
 .modal__footer { border-top: 1px solid var(--border); justify-content: flex-end; }
 .modal__body { padding: var(--sp-5); overflow: auto; color: var(--text-2); }
 .modal__body p:last-child { margin: 0; }
@@ -313,3 +313,32 @@ a.event-row:hover { outline: 1px solid var(--border-strong); outline-offset: -1p
 [data-theme='dark'] .toast--error { border-left-color: var(--danger); }
 [data-theme='dark'] .toast--reminder { border-left-color: var(--warning-fill); }
 [data-theme='dark'] .tabbar { border: 1px solid var(--line); }
+
+/* ---------- Вкладка «Вход» в статистике мероприятия: журнал сканов ---------- */
+.checkin-log { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; }
+.checkin-log__title { margin: 0; font-size: var(--fs-md); }
+.checkin-counters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-3); margin: 0; }
+.checkin-counters > div { padding: var(--sp-3); border-radius: var(--radius-block); background: var(--surface-2); min-width: 0; }
+.checkin-counters dd { margin: 0; font-size: var(--fs-xl, 1.5rem); font-weight: 700; font-variant-numeric: tabular-nums; }
+.checkin-counters dt { font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.checkin-reasons { margin: 0; padding-left: var(--sp-5); font-size: var(--fs-sm); }
+.checkin-chart { margin: 0; min-width: 0; }
+.checkin-chart__plot {
+  display: flex; align-items: flex-end; gap: 2px; height: 140px; margin-top: var(--sp-2);
+  border-bottom: 1px solid var(--line);
+  background: repeating-linear-gradient(to top, transparent 0, transparent calc(25% - 1px), var(--line) calc(25% - 1px), var(--line) 25%);
+}
+.checkin-chart__col { flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: flex-end; }
+.checkin-chart__bar { width: 100%; min-height: 2px; border-radius: 3px 3px 0 0; background: var(--logo); }
+.checkin-chart__axis { display: flex; justify-content: space-between; gap: var(--sp-2); margin-top: var(--sp-1); font: 500 var(--fs-xs) ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; color: var(--muted); }
+.checkin-chart__axis span { white-space: nowrap; }
+.checkin-recent { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.checkin-recent__row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--sp-3); align-items: baseline; padding: var(--sp-2) 0; border-top: 1px solid var(--line); font-size: var(--fs-sm); }
+.checkin-recent__row time { font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; font-size: var(--fs-xs); color: var(--muted); }
+.checkin-recent__row--rejected b { color: var(--danger); }
+.checkin-recent__row span { overflow-wrap: anywhere; }
+@media (max-width: 720px) {
+  .checkin-counters { grid-template-columns: 1fr; }
+  .checkin-recent__row { grid-template-columns: minmax(0, 1fr) auto; }
+  .checkin-recent__row time { grid-column: 1 / -1; }
+}

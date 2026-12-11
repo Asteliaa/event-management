@@ -70,7 +70,7 @@ export function Modal ({ title, onClose, children, footer }) {
     <div className='modal' role='dialog' aria-modal='true' aria-label={title} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className='modal__box'>
         <header className='modal__header'>
-          <h3>{title}</h3>
+          <h2>{title}</h2>
           <button type='button' className='icon-btn' onClick={onClose} aria-label='Закрыть'><X size={20} /></button>
         </header>
         <div className='modal__body'>{children}</div>

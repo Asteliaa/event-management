@@ -65,9 +65,9 @@ export default function ConsoleLayout () {
         </nav>
         <div className='console__foot'>
           <Link to='/events'>Вернуться к афише</Link>
-          <Link to='/profile/settings' className='console__user'>
+          <Link to='/profile/settings' className='console__user' aria-label={`Профиль: ${user?.name}`}>
             <span className='avatar' aria-hidden='true'>{initials}</span>
-            <span><b><span className='sr-only'>Профиль: </span>{user?.name}</b><small>{isAdmin ? 'Администратор' : 'Организатор'}</small></span>
+            <span><b>{user?.name}</b><small>{isAdmin ? 'Администратор' : 'Организатор'}</small></span>
           </Link>
         </div>
       </aside>

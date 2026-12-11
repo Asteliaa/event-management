@@ -74,7 +74,9 @@ const myRegistrations = z.object({
 
 // Чек-ин: токен билета из QR-кода или введенный вручную
 const checkIn = z.object({
-  token: z.string({ required_error: 'Укажите код билета' }).trim().min(1, 'Укажите код билета').max(512, 'Код билета слишком длинный')
+  token: z.string({ required_error: 'Укажите код билета' }).trim().min(1, 'Укажите код билета').max(512, 'Код билета слишком длинный'),
+  // как введен код: камера (по умолчанию) или вручную – для журнала сканов
+  method: z.enum(['camera', 'manual']).default('camera')
 })
 
 module.exports = {

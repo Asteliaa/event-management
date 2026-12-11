@@ -1,11 +1,8 @@
 import { useEffect, useState } from 'react'
 import { GRID_STATES } from './gridStates.js'
 
-// Пингвин Грид: плоский векторный персонаж без растровых файлов.
+// Кот Грид: плоский векторный персонаж без растровых файлов.
 // Состояния (проп state): idle, greet, thinking, found, empty. Позы и анимации заданы в styles/grid.css.
-
-// Рисунок QR на бейдже: 1 — тёмная клетка
-const QR = ['1110111', '1010101', '1110111', '0001000', '1101011', '0111010', '1010111']
 
 function reducedMotion () {
   try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches } catch { return false }
@@ -35,48 +32,38 @@ export default function Grid ({ state = 'idle', size = 96, className = '' }) {
       className={`grid-mascot grid-mascot--${current}${blink ? ' is-blink' : ''} ${className}`.trim()}
       data-state={current}
       width={size}
-      height={Math.round(size * 7 / 6)}
-      viewBox='0 0 120 140'
+      height={Math.round(size * 104 / 120)}
+      viewBox='0 0 120 104'
       role='img'
-      aria-label='Пингвин Грид'
+      aria-label='Кот Грид'
     >
-      {/* лапы */}
-      <g className='gm-feet'>
-        <ellipse cx='42' cy='134' rx='10' ry='4' />
-        <ellipse cx='68' cy='134' rx='10' ry='4' />
-      </g>
-      <g className='gm-body'>
-        {/* крылья */}
-        <path className='gm-wing gm-wing--l' d='M40 58 C30 72 28 94 32 108 C37 103 41 84 44 68 Z' />
-        <path className='gm-wing gm-wing--r' d='M70 58 C80 72 82 94 78 108 C73 103 69 84 66 68 Z' />
-        {/* туловище и голова */}
-        <path className='gm-black' d='M55 20 C42 20 38 30 38 40 C38 46 40 50 41 53 C36 70 36 100 42 126 C46 132 64 132 68 126 C74 100 74 70 69 53 C70 50 72 46 72 40 C72 30 68 20 55 20 Z' />
-        {/* белое брюшко и лицо */}
-        <path className='gm-white' d='M55 60 C47 62 45 82 47 104 C49 118 61 118 63 104 C65 82 63 62 55 60 Z' />
+      <g className='gm-head'>
+        {/* ушки */}
+        <g className='gm-ear gm-ear--l'><path className='gm-dark' d='M26 50 L28 12 L52 32 Z' /></g>
+        <g className='gm-ear gm-ear--r'><path className='gm-dark' d='M94 50 L92 12 L68 32 Z' /></g>
+        {/* голова и мордочка */}
+        <ellipse className='gm-dark' cx='60' cy='58' rx='37' ry='31' />
+        <ellipse className='gm-light' cx='60' cy='69' rx='17' ry='12' />
         <g className='gm-face'>
-          <path className='gm-white' d='M55 28 C47 28 43 33 43 39 C43 45 48 49 55 49 C62 49 67 45 67 39 C67 33 63 28 55 28 Z' />
           <g className='gm-eyes'>
-            <circle cx='50' cy='37' r='2.6' />
-            <circle cx='60' cy='37' r='2.6' />
+            <ellipse className='gm-eye' cx='46' cy='54' rx='5.5' ry='6' />
+            <ellipse className='gm-eye' cx='74' cy='54' rx='5.5' ry='6' />
+            <g className='gm-pupils'>
+              <ellipse className='gm-pupil' cx='46' cy='54' rx='2.2' ry='4.8' />
+              <ellipse className='gm-pupil' cx='74' cy='54' rx='2.2' ry='4.8' />
+            </g>
           </g>
-          <path className='gm-beak' d='M52 42 L58 42 L55 47 Z' />
-        </g>
-        {/* ленточка и бейдж участника: единственная цветная деталь */}
-        <path className='gm-ribbon' d='M47 52 L55 66 L63 52' />
-        <g className='gm-badge'>
-          <rect x='45' y='66' width='20' height='26' rx='3' />
-          <g className='gm-qr'>
-            {QR.map((row, y) => row.split('').map((c, x) => (c === '1'
-              ? <rect key={`${x}-${y}`} x={47.5 + x * 2.2} y={71 + y * 2.2} width='1.8' height='1.8' />
-              : null)))}
-          </g>
+          <path className='gm-nose' d='M56 63 L64 63 L60 68 Z' />
+          <path className='gm-mouth' d='M54 73 Q57 76.5 60 72 Q63 76.5 66 73' />
         </g>
       </g>
+      {/* ошейник: единственная цветная деталь */}
+      <path className='gm-collar' d='M33 84 Q60 102 87 84' />
       {/* три точки рядом, пока идёт запрос */}
       <g className='gm-dots'>
-        <circle cx='88' cy='24' r='2.6' />
-        <circle cx='98' cy='24' r='2.6' />
-        <circle cx='108' cy='24' r='2.6' />
+        <circle cx='100' cy='12' r='2.6' />
+        <circle cx='108' cy='12' r='2.6' />
+        <circle cx='116' cy='12' r='2.6' />
       </g>
     </svg>
   )

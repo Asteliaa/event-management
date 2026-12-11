@@ -77,7 +77,7 @@ describe('облачко на главной', () => {
   it('показывает Грида и облачко, «Да, давай» открывает чат из главной', async () => {
     renderAt('/')
     expect(screen.getByText('Помочь с выбором?')).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: 'Пингвин Грид' })).toHaveAttribute('data-state', 'greet')
+    expect(screen.getByRole('img', { name: 'Кот Грид' })).toHaveAttribute('data-state', 'greet')
     await userEvent.click(screen.getByRole('button', { name: 'Да, давай' }))
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(plausible).toHaveBeenCalledWith('Assistant Open', { props: { from: 'home' } })
@@ -87,7 +87,7 @@ describe('облачко на главной', () => {
     const first = renderAt('/')
     await userEvent.click(screen.getByRole('button', { name: 'Скрыть подсказку' }))
     expect(screen.queryByText('Помочь с выбором?')).toBeNull()
-    expect(screen.getByRole('img', { name: 'Пингвин Грид' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Кот Грид' })).toBeInTheDocument()
     expect(localStorage.getItem('meetgrid:grid-bubble-closed')).toBe('1')
     first.unmount()
     renderAt('/')
@@ -151,12 +151,12 @@ describe('диалог', () => {
     await userEvent.click(screen.getByRole('button', { name: /Спросить Грида/ }))
     await userEvent.type(input(), 'онлайн{Enter}')
     expect(input()).toBeDisabled()
-    expect(within(screen.getByRole('dialog')).getAllByRole('img', { name: 'Пингвин Грид' })[0]).toHaveAttribute('data-state', 'thinking')
+    expect(within(screen.getByRole('dialog')).getAllByRole('img', { name: 'Кот Грид' })[0]).toHaveAttribute('data-state', 'thinking')
     resolve(found())
     await screen.findByText('Нашел одну встречу')
     expect(input()).toBeEnabled()
     await waitFor(() => expect(input()).toHaveFocus())
-    expect(within(screen.getByRole('dialog')).getAllByRole('img', { name: 'Пингвин Грид' })[0]).toHaveAttribute('data-state', 'found')
+    expect(within(screen.getByRole('dialog')).getAllByRole('img', { name: 'Кот Грид' })[0]).toHaveAttribute('data-state', 'found')
   })
 
   it('«ничего не нашлось» показывает Грида в состоянии empty', async () => {
@@ -165,7 +165,7 @@ describe('диалог', () => {
     await userEvent.click(screen.getByRole('button', { name: /Спросить Грида/ }))
     await userEvent.type(input(), 'xyz{Enter}')
     await screen.findByText(/Ничего не нашлось/)
-    expect(within(screen.getByRole('dialog')).getAllByRole('img', { name: 'Пингвин Грид' })[0]).toHaveAttribute('data-state', 'empty')
+    expect(within(screen.getByRole('dialog')).getAllByRole('img', { name: 'Кот Грид' })[0]).toHaveAttribute('data-state', 'empty')
     expect(screen.queryByText('Показать все в каталоге')).toBeNull()
   })
 

@@ -9,12 +9,12 @@ afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
 describe('маскот Грид', () => {
   it('доступен как изображение с подписью', () => {
     render(<Grid />)
-    expect(screen.getByRole('img', { name: 'Пингвин Грид' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Кот Грид' })).toBeInTheDocument()
   })
 
   it.each(GRID_STATES)('состояние %s отражается в классе и атрибуте', (state) => {
     render(<Grid state={state} />)
-    const svg = screen.getByRole('img', { name: 'Пингвин Грид' })
+    const svg = screen.getByRole('img', { name: 'Кот Грид' })
     expect(svg).toHaveAttribute('data-state', state)
     expect(svg).toHaveClass(`grid-mascot--${state}`)
   })
@@ -28,7 +28,7 @@ describe('маскот Грид', () => {
     render(<Grid size={96} />)
     const svg = screen.getByRole('img')
     expect(svg).toHaveAttribute('width', '96')
-    expect(svg).toHaveAttribute('height', '112')
+    expect(svg).toHaveAttribute('height', '83')
   })
 
   it('не использует растровые изображения и внешние ссылки', () => {

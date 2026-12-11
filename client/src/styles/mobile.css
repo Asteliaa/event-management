@@ -143,3 +143,15 @@ html { scroll-padding-top: calc(var(--header-h) + var(--sp-4)); }
   .scanner > * { grid-column: 2; min-width: 0; }
   .scanner > .scanner__video { grid-column: 1; grid-row: 1 / span 6; position: sticky; top: var(--sp-3); max-height: calc(100dvh - var(--sp-6)); }
 }
+
+/* ---------- Консоль (админ, организатор): широкая таблица не растягивает страницу, а прокручивается внутри своего блока ---------- */
+@media (max-width: 900px) {
+  .console { grid-template-columns: minmax(0, 1fr); }
+  .console__main { min-width: 0; }
+}
+@media (max-width: 640px) {
+  .table--cards .chip { white-space: normal; text-align: right; }
+}
+
+/* Скрытые подписи (.sr-only, position: absolute) внутри прокручиваемой таблицы привязываются к её блоку, иначе они растягивают страницу вбок */
+.table-wrap { position: relative; }

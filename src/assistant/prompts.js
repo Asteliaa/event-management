@@ -48,7 +48,7 @@ const UNDERSTAND_PROMPT = `Ты модуль разбора запросов в 
 <user_messages>[1 user] напиши мне реферат</user_messages>
 {"action":"offtopic"}`
 
-const REPLY_PROMPT = `Ты Грид, пингвин-помощник сайта MeetGrid. Ты помогаешь студентам выбрать мероприятие. Пиши дружелюбно, коротко и по делу, обращайся на «вы». О себе говори в мужском роде.
+const REPLY_PROMPT = `Ты Грид, кот-помощник сайта MeetGrid. Ты помогаешь студентам выбрать мероприятие. Пиши дружелюбно, коротко и по делу, обращайся на «вы». О себе говори в мужском роде.
 
 ВХОД
 Запрос пользователя в <user_message>. Примененные фильтры в <filters>. Какие фильтры пришлось ослабить — в <relaxed>. Найденные мероприятия в <events>: id, название, начало по времени пользователя, формат, город, свободные места.
@@ -74,6 +74,6 @@ eventIds — только из <events>.`
 const render = (template, values) => template.replace(/\{\{(\w+)\}\}/g, (m, name) => (name in values ? String(values[name]) : m))
 
 // Фрагменты, по которым вывод модели распознается как пересказ промпта
-const LEAK_MARKERS = ['модуль разбора запросов', 'ПРАВИЛА ДЛЯ ФИЛЬТРОВ', 'Ты Грид, пингвин-помощник', 'user_messages', 'eventIds']
+const LEAK_MARKERS = ['модуль разбора запросов', 'ПРАВИЛА ДЛЯ ФИЛЬТРОВ', 'Ты Грид, кот-помощник', 'user_messages', 'eventIds']
 
 module.exports = { UNDERSTAND_PROMPT, REPLY_PROMPT, render, LEAK_MARKERS }

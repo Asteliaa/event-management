@@ -11,6 +11,7 @@ const { sequelize, User, Event, Category } = require('../src/models')
 const { signToken } = require('../src/services/auth.service')
 const mongo = require('../src/db/mongo')
 const ChatMessage = require('../src/models/ChatMessage')
+const CheckinScan = require('../src/models/CheckinScan')
 
 const TABLES = ['announcements', 'waitlist_answers', 'waitlist_entries', 'registration_answers', 'registration_questions', 'password_reset_tokens', 'notifications', 'favorites', 'reminders', 'registrations', 'events', 'categories', 'users']
 
@@ -23,6 +24,7 @@ const useTestDB = () => {
   afterEach(async () => {
     if (!mongo.isAvailable()) await mongo.connect()
     await ChatMessage.deleteMany({})
+    await CheckinScan.deleteMany({})
     await sequelize.query(`TRUNCATE ${TABLES.join(', ')} RESTART IDENTITY CASCADE`)
   })
   afterAll(async () => {

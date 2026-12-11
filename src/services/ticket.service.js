@@ -6,6 +6,7 @@ const config = require('../config')
 const ticket = require('../utils/ticket')
 const notify = require('../socket/notify')
 const { canManageEvent } = require('./access')
+const checkinLog = require('./checkin-log.service')
 
 const EVENT_FIELDS = ['id', 'title', 'type', 'status', 'startsAt', 'endsAt', 'timezone', 'organizerId']
 
@@ -60,10 +61,12 @@ const windowOf = (event) => ({
 // Проверки по порядку: права → подпись и срок → совпадение мероприятия → активная регистрация →
 // мероприятие не отменено → окно. Отметка идемпотентна: повтор возвращает alreadyCheckedIn и время первой отметки.
 // Строка регистрации блокируется FOR UPDATE: два сканера с одним билетом не отметят его дважды
-const checkIn = async (eventId, user, token, now = new Date()) => {
+const performCheckIn = async (eventId, user, token, now, ctx) => {
   const event = await Event.findByPk(eventId, { attributes: EVENT_FIELDS })
   if (!event || event.status === 'draft') throw ApiError.notFound('Мероприятие не найдено')
   if (!canManageEvent(user, event)) throw ApiError.forbidden('Отмечать приход может только организатор мероприятия или администратор')
+  // с этого места каждая попытка попадает в журнал сканов
+  ctx.eventId = event.id
 
   const parsed = ticket.verify(token, now)
   if (!parsed.ok && parsed.reason === 'expired') throw refuse(422, 'TICKET_EXPIRED', 'Срок действия билета истек')
@@ -77,8 +80,10 @@ const checkIn = async (eventId, user, token, now = new Date()) => {
       lock: { level: transaction.LOCK.UPDATE, of: Registration }
     })
     if (!registration || String(registration.eventId) !== String(event.id)) {
+      ctx.reason = 'NOT_FOUND'
       throw refuse(422, 'TICKET_INVALID', 'Билет недействителен: регистрация не найдена')
     }
+    ctx.registrationId = registration.id
     if (registration.status === 'cancelled') throw refuse(409, 'REGISTRATION_CANCELLED', 'Регистрация отменена')
     if (event.status === 'cancelled') throw refuse(409, 'EVENT_CANCELLED', 'Мероприятие отменено')
     const participant = { id: String(registration.userId), name: registration.user?.name ?? 'Участник' }
@@ -107,6 +112,27 @@ const checkIn = async (eventId, user, token, now = new Date()) => {
     notify.toRooms(notify.eventStaffRooms(event), 'checkin:new', { eventId: String(event.id), ...body })
   }
   return body
+}
+
+// Отметка с записью в журнал сканов (MongoDB). Транзакция PostgreSQL в performCheckIn не меняется;
+// запись выполняется после того, как ответ сканеру сформирован, и не задерживает его.
+// method – как введен код: camera (QR с камеры) или manual (вручную)
+const checkIn = async (eventId, user, token, { now = new Date(), method = 'camera' } = {}) => {
+  const ctx = {}
+  const entry = (result, reason) => ({
+    eventId: ctx.eventId, registrationId: ctx.registrationId, scannedBy: user.id, result, reason, method, at: now
+  })
+  try {
+    const body = await performCheckIn(eventId, user, token, now, ctx)
+    checkinLog.recordLater(entry(body.alreadyCheckedIn ? 'already' : 'admitted'))
+    return body
+  } catch (err) {
+    // отказ в журнал попадает, только если попытка дошла до проверки билета (права проверены)
+    if (ctx.eventId !== undefined && err instanceof ApiError) {
+      checkinLog.recordLater(entry('rejected', ctx.reason || checkinLog.REASON_BY_CODE[err.code] || 'INVALID_SIGNATURE'))
+    }
+    throw err
+  }
 }
 
 // GET /events/:id/check-in – сводка для экрана сканера: счетчики и список пришедших (последние сверху)

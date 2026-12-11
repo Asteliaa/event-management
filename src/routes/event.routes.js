@@ -51,6 +51,7 @@ router.get('/:id/registrations', authenticate,
 // Чек-ин по QR-билетам: отметка прихода и сводка для экрана сканера – организатор мероприятия или администратор
 router.post('/:id/check-in', noStore, authenticate, validate({ params: idParam, body: checkIn }), h(tickets.checkIn))
 router.get('/:id/check-in', noStore, authenticate, validate({ params: idParam }), h(tickets.summary))
+router.get('/:id/check-in/stats', noStore, authenticate, validate({ params: idParam }), h(tickets.scanStats))
 
 // Лист ожидания (К2): постановка – вошедшему пользователю на заполненное мероприятие,
 // очередь целиком – владельцу и администратору

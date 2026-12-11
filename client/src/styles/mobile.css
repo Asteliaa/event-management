@@ -89,6 +89,14 @@
   .header .logo__name { font-size: 1.125rem; }
   .header__inner { gap: var(--sp-1); padding-left: var(--sp-3); }
 }
+/* Узкие телефоны (320 px): шапка с кнопкой «Создать аккаунт» помещается в плашку */
+@media (max-width: 340px) {
+  .app { padding-left: var(--sp-3); padding-right: var(--sp-3); }
+  .header .logo { gap: var(--sp-1); }
+  .header .logo__name { font-size: 1rem; }
+  .header__inner { padding-left: var(--sp-2); }
+  .header__actions .btn { padding: 0 var(--sp-2); font-size: var(--fs-sm); }
+}
 
 /* ---------- Зоны нажатия не меньше 44×44 px: растёт область, а не вид ---------- */
 @media (max-width: 720px) {
@@ -105,4 +113,33 @@
   .segmented button, .pills button, .tabs__link, .filters__reset { min-height: 44px; }
   .fav { width: 44px; height: 44px; }
   .checkbox { min-height: 44px; }
+}
+
+/* ---------- Заголовок профиля: имя и email не сжимаются в узкую колонку ---------- */
+@media (max-width: 720px) {
+  .profile-head__text { flex: 1 1 140px; }
+  .profile-head__text p { overflow-wrap: anywhere; }
+}
+
+/* ---------- Карточки сводки на узких телефонах: подпись «Пользователей» не выходит за карточку ---------- */
+@media (max-width: 380px) {
+  .kpi { padding: var(--sp-3); }
+  .kpi__label { font-size: var(--fs-xs); overflow-wrap: anywhere; }
+}
+
+/* ---------- Цели нажатия не меньше 24×24 px (WCAG 2.5.8) и на планшете ---------- */
+.link-btn, .crumbs a, .back-link { display: inline-flex; align-items: center; min-height: 24px; }
+
+/* ---------- Липкая шапка не закрывает заголовок, к которому ведёт ссылка-якорь ---------- */
+html { scroll-padding-top: calc(var(--header-h) + var(--sp-4)); }
+
+/* ---------- Сканер билетов: изображение камеры не выше 60% высоты экрана, чтобы кнопки были видны и в альбомной ориентации ---------- */
+.scanner__video { display: block; width: 100%; max-width: 480px; max-height: min(60dvh, 360px); object-fit: contain; border-radius: var(--radius-field); background: #000; }
+.scanner__video[hidden] { display: none; }
+
+/* Альбомная ориентация телефона: камера слева, кнопки и ручной ввод справа, всё помещается на одном экране */
+@media (orientation: landscape) and (max-height: 500px) {
+  .scanner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--sp-5); align-items: start; }
+  .scanner > * { grid-column: 2; min-width: 0; }
+  .scanner > .scanner__video { grid-column: 1; grid-row: 1 / span 6; position: sticky; top: var(--sp-3); max-height: calc(100dvh - var(--sp-6)); }
 }

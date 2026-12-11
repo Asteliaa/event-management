@@ -189,7 +189,7 @@ export default function ScannerPage () {
         <p className='muted small'>Отметка открыта с {formatDateTime(summary.window.opensAt)} до {formatDateTime(summary.window.closesAt)}.</p>
       )}
 
-      <section className='card panel'>
+      <section className='card panel scanner'>
         <div className='row'>
           {camera.on
             ? <button type='button' className='btn btn--soft' onClick={stopCamera}><CameraOff size={16} /> Выключить камеру</button>
@@ -197,7 +197,7 @@ export default function ScannerPage () {
           {camera.decoder && <small className='muted'>Распознавание: {camera.decoder.name}</small>}
         </div>
         {camera.error && <p className='notice notice--danger'>{camera.error}</p>}
-        <video ref={videoRef} muted playsInline style={{ width: '100%', maxWidth: 480, display: camera.on ? 'block' : 'none' }} />
+        <video ref={videoRef} className='scanner__video' muted playsInline hidden={!camera.on} />
         <form className='form' onSubmit={(e) => { e.preventDefault(); submit(manual); setManual('') }}>
           <label htmlFor='ticket-code'>Код билета вручную</label>
           <div className='row'>

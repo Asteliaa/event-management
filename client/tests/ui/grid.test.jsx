@@ -28,7 +28,7 @@ describe('маскот Грид', () => {
     render(<Grid size={96} />)
     const svg = screen.getByRole('img')
     expect(svg).toHaveAttribute('width', '96')
-    expect(svg).toHaveAttribute('height', '96')
+    expect(svg).toHaveAttribute('height', '83')
   })
 
   it('не использует растровые изображения и внешние ссылки', () => {

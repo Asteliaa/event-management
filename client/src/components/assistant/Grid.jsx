@@ -32,8 +32,8 @@ export default function Grid ({ state = 'idle', size = 96, className = '' }) {
       className={`grid-mascot grid-mascot--${current}${blink ? ' is-blink' : ''} ${className}`.trim()}
       data-state={current}
       width={size}
-      height={size}
-      viewBox='0 0 120 120'
+      height={Math.round(size * 104 / 120)}
+      viewBox='0 0 120 104'
       role='img'
       aria-label='Кот Грид'
     >
@@ -57,9 +57,8 @@ export default function Grid ({ state = 'idle', size = 96, className = '' }) {
           <path className='gm-mouth' d='M54 73 Q57 76.5 60 72 Q63 76.5 66 73' />
         </g>
       </g>
-      {/* ошейник и жетон: единственная цветная деталь */}
+      {/* ошейник: единственная цветная деталь */}
       <path className='gm-collar' d='M33 84 Q60 102 87 84' />
-      <rect className='gm-badge' x='51' y='95' width='18' height='14' rx='3' />
       {/* три точки рядом, пока идёт запрос */}
       <g className='gm-dots'>
         <circle cx='100' cy='12' r='2.6' />

@@ -16,16 +16,15 @@
 .grid-mascot .gm-pupil, .grid-mascot .gm-nose { fill: var(--g-dark); }
 .grid-mascot .gm-mouth { fill: none; stroke: var(--g-dark); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
 .grid-mascot .gm-collar { fill: none; stroke: var(--logo); stroke-width: 3.4; stroke-linecap: round; }
-.grid-mascot .gm-badge { fill: var(--logo); }
 .grid-mascot .gm-dots circle { fill: var(--g-dark); stroke: var(--g-line); stroke-width: 1; opacity: 0; }
 [data-theme='dark'] .grid-mascot .gm-dots circle { fill: var(--g-light); }
 
-.grid-mascot .gm-head, .grid-mascot .gm-ear, .grid-mascot .gm-pupils, .grid-mascot .gm-badge, .grid-mascot .gm-eyes { transition: transform 300ms ease-out; }
+.grid-mascot .gm-head, .grid-mascot .gm-ear, .grid-mascot .gm-pupils, .grid-mascot .gm-collar, .grid-mascot .gm-eyes { transition: transform 300ms ease-out; }
 .grid-mascot .gm-head { transform-origin: 60px 90px; }
 .grid-mascot .gm-ear--l { transform-origin: 38px 42px; }
 .grid-mascot .gm-ear--r { transform-origin: 82px 42px; }
 .grid-mascot .gm-eyes { transform-origin: 60px 54px; }
-.grid-mascot .gm-badge { transform-origin: 60px 95px; }
+.grid-mascot .gm-collar { transform-origin: 60px 84px; }
 
 /* idle: иногда моргает и подёргивает ухом */
 @keyframes gm-flick { 0%, 92%, 100% { transform: rotate(0); } 96% { transform: rotate(10deg); } }
@@ -48,10 +47,10 @@
 .grid-mascot--thinking .gm-dots circle:nth-child(3) { animation-delay: 260ms; }
 @keyframes gm-dot { from { opacity: .25; } to { opacity: 1; } }
 
-/* found: уши торчком, жетон приподнят */
+/* found: уши торчком, ошейник приподнят */
 .grid-mascot--found .gm-ear--l { transform: rotate(-6deg) translateY(-3px); }
 .grid-mascot--found .gm-ear--r { transform: rotate(6deg) translateY(-3px); }
-.grid-mascot--found .gm-badge { transform: translateY(-4px) scale(1.25); }
+.grid-mascot--found .gm-collar { transform: translateY(-3px) scale(1.08); }
 
 /* empty: уши прижаты, взгляд вниз */
 .grid-mascot--empty .gm-ear--l { transform: rotate(-55deg) translateY(4px); }

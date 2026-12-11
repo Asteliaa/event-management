@@ -1152,12 +1152,19 @@ paths:
         Проверки: подпись и срок токена, мероприятие из токена совпадает с {id}, регистрация активна, мероприятие не отменено,
         окно «за 2 часа до начала и до окончания». Отметка идемпотентна: повтор возвращает alreadyCheckedIn и время первой отметки.
         После фиксации организаторам мероприятия рассылается событие Socket.IO checkin:new с теми же полями и eventId.
+        Каждая попытка (впущен, уже отмечен, отказ) после ответа записывается в журнал сканов MongoDB (коллекция checkin_scans);
+        при недоступной MongoDB запись теряется, ответ не меняется.
       security: [{ bearerAuth: [] }]
       requestBody:
         required: true
         content:
           application/json:
-            schema: { type: object, required: [token], properties: { token: { type: string, maxLength: 512 } } }
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string, maxLength: 512 }
+                method: { type: string, enum: [camera, manual], default: camera, description: 'Как введен код: камера или вручную (попадает в журнал сканов)' }
       responses:
         '200':
           description: Отметка выполнена (checkedIn) или уже была (alreadyCheckedIn)
@@ -1184,6 +1191,44 @@ paths:
       responses:
         '200': { description: '{ event, window: { opensAt, closesAt }, arrived, registered, list: [{ registration, participant, checkedInAt }] }' }
         '403': { description: Нет прав }
+  /events/{id}/check-in/stats:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    get:
+      tags: [Events]
+      summary: Статистика журнала сканов чек-ина (вкладка «Вход»)
+      description: >-
+        Организатор этого мероприятия или администратор. Агрегация MongoDB по коллекции checkin_scans: приход по 10-минутным
+        интервалам (только admitted, пустые интервалы между первым и последним заполнены нулями), число admitted / already / rejected,
+        отказы по причинам, последние 20 сканов. Имя участника подтягивается из PostgreSQL по регистрации. Без MongoDB – 503 CHECKIN_LOG_UNAVAILABLE.
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  event: { type: object, properties: { id: { type: string }, title: { type: string }, startsAt: { type: string, format: date-time }, endsAt: { type: string, format: date-time }, timezone: { type: string } } }
+                  intervalMinutes: { type: integer, example: 10 }
+                  totals: { type: object, properties: { admitted: { type: integer }, already: { type: integer }, rejected: { type: integer }, total: { type: integer } } }
+                  reasons: { type: array, items: { type: object, properties: { reason: { type: string, enum: [INVALID_SIGNATURE, EXPIRED, CANCELLED, WRONG_EVENT, OUT_OF_WINDOW, NOT_FOUND] }, count: { type: integer } } } }
+                  intervals: { type: array, items: { type: object, properties: { start: { type: string, format: date-time }, count: { type: integer } } } }
+                  recent:
+                    type: array
+                    maxItems: 20
+                    items:
+                      type: object
+                      properties:
+                        at: { type: string, format: date-time }
+                        result: { type: string, enum: [admitted, already, rejected] }
+                        reason: { type: string, nullable: true }
+                        method: { type: string, enum: [camera, manual] }
+                        participant: { type: object, nullable: true, properties: { name: { type: string } } }
+        '401': { description: Не выполнен вход }
+        '403': { description: Не организатор этого мероприятия и не администратор }
+        '404': { description: Мероприятие не найдено }
+        '503': { description: 'CHECKIN_LOG_UNAVAILABLE – MongoDB недоступна; остальная статистика (GET /events/{id}/stats) работает' }
   /registrations/{id}:
     parameters: [{ $ref: '#/components/parameters/id' }]
     patch:

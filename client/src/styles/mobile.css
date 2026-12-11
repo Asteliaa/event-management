@@ -89,6 +89,14 @@
   .header .logo__name { font-size: 1.125rem; }
   .header__inner { gap: var(--sp-1); padding-left: var(--sp-3); }
 }
+/* Узкие телефоны (320 px): шапка с кнопкой «Создать аккаунт» помещается в плашку */
+@media (max-width: 340px) {
+  .app { padding-left: var(--sp-3); padding-right: var(--sp-3); }
+  .header .logo { gap: var(--sp-1); }
+  .header .logo__name { font-size: 1rem; }
+  .header__inner { padding-left: var(--sp-2); }
+  .header__actions .btn { padding: 0 var(--sp-2); font-size: var(--fs-sm); }
+}
 
 /* ---------- Зоны нажатия не меньше 44×44 px: растёт область, а не вид ---------- */
 @media (max-width: 720px) {

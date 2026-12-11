@@ -1,6 +1,6 @@
 /* global document, window, getComputedStyle */
 const { test, expect } = require('@playwright/test')
-const { register, registerFor, asUser, organizerToken, adminToken, createEvent } = require('../helpers')
+const { register, registerFor, asUser, organizerToken, adminToken, createEvent, api, auth } = require('../helpers')
 const fs = require('node:fs')
 const path = require('node:path')
 
@@ -40,6 +40,11 @@ test.beforeAll(async () => {
   })
   const reg = await registerFor(member.token, ev.id)
   ids = { event: ev.id, ticket: reg.id }
+  // деактивированный пользователь: в списке админки у него длинная подпись статуса («Деактивирован администратором»)
+  const blocked = await register('Деактивированный Тест')
+  const ctx = await api()
+  const res = await ctx.post(`/api/v1/admin/users/${blocked.user.id}/deactivate`, { headers: auth(tokens.admin) })
+  if (!res.ok()) throw new Error(`deactivate ${res.status()}`)
 })
 
 async function askGrid (page) {

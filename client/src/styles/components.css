@@ -203,7 +203,7 @@ a.event-row:hover { outline: 1px solid var(--border-strong); outline-offset: -1p
 .modal__box { width: min(620px, 100%); min-width: 0; max-height: calc(100dvh - 32px); display: flex; flex-direction: column; background: var(--surface); border-radius: var(--radius-block); box-shadow: var(--shadow-lg); }
 .modal__header, .modal__footer { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-4) var(--sp-5); }
 .modal__header { border-bottom: 1px solid var(--border); }
-.modal__header h3 { margin: 0; font-size: var(--fs-md); }
+.modal__header h2 { margin: 0; font-size: var(--fs-md); }
 .modal__footer { border-top: 1px solid var(--border); justify-content: flex-end; }
 .modal__body { padding: var(--sp-5); overflow: auto; color: var(--text-2); }
 .modal__body p:last-child { margin: 0; }

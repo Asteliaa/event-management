@@ -114,3 +114,21 @@
   .fav { width: 44px; height: 44px; }
   .checkbox { min-height: 44px; }
 }
+
+/* ---------- Заголовок профиля: имя и email не сжимаются в узкую колонку ---------- */
+@media (max-width: 720px) {
+  .profile-head__text { flex: 1 1 140px; }
+  .profile-head__text p { overflow-wrap: anywhere; }
+}
+
+/* ---------- Карточки сводки на узких телефонах: подпись «Пользователей» не выходит за карточку ---------- */
+@media (max-width: 380px) {
+  .kpi { padding: var(--sp-3); }
+  .kpi__label { font-size: var(--fs-xs); overflow-wrap: anywhere; }
+}
+
+/* ---------- Цели нажатия не меньше 24×24 px (WCAG 2.5.8) и на планшете ---------- */
+.link-btn, .crumbs a, .back-link { display: inline-flex; align-items: center; min-height: 24px; }
+
+/* ---------- Липкая шапка не закрывает заголовок, к которому ведёт ссылка-якорь ---------- */
+html { scroll-padding-top: calc(var(--header-h) + var(--sp-4)); }

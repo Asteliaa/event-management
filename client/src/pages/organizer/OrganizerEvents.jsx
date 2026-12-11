@@ -5,13 +5,14 @@ import { useFetch } from '../../hooks/useFetch.js'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle.js'
 import { eventsApi } from '../../api/index.js'
 import { EmptyState, ErrorState, Modal, Pagination, Spinner } from '../../components/ui/index.jsx'
+import CheckinLogTab from '../../components/events/CheckinLogTab.jsx'
 import ParticipantsModal from '../../components/events/ParticipantsModal.jsx'
 import { EVENT_STATUS_LABELS, TYPE_LABELS, formatEventMoment } from '../../utils/format.js'
 
-function StatsModal ({ event, onClose }) {
-  const { data, loading, error } = useFetch(() => eventsApi.stats(event.id), [event.id])
+function StatsOverview ({ eventId }) {
+  const { data, loading, error } = useFetch(() => eventsApi.stats(eventId), [eventId])
   return (
-    <Modal title={`Статистика: ${event.title}`} onClose={onClose}>
+    <>
       {loading && <Spinner />}
       {error && <ErrorState message={error} />}
       {data && (
@@ -23,6 +24,34 @@ function StatsModal ({ event, onClose }) {
           <div><dt className='muted'>В избранном</dt><dd>{data.favorites}</dd></div>
         </dl>
       )}
+    </>
+  )
+}
+
+// Статистика мероприятия: вкладки «Обзор» (PostgreSQL) и «Вход» (журнал сканов в MongoDB)
+function StatsModal ({ event, onClose }) {
+  const [tab, setTab] = useState('overview')
+  return (
+    <Modal title={`Статистика: ${event.title}`} onClose={onClose}>
+      <div className='tabs' role='tablist' aria-label='Разделы статистики'>
+        {[['overview', 'Обзор'], ['checkin', 'Вход']].map(([key, label]) => (
+          <button
+            key={key}
+            type='button'
+            role='tab'
+            id={`stats-tab-${key}`}
+            aria-selected={tab === key}
+            aria-controls='stats-panel'
+            className={`tabs__link ${tab === key ? 'active' : ''}`}
+            onClick={() => setTab(key)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <div id='stats-panel' role='tabpanel' aria-labelledby={`stats-tab-${tab}`}>
+        {tab === 'overview' ? <StatsOverview eventId={event.id} /> : <CheckinLogTab eventId={event.id} />}
+      </div>
     </Modal>
   )
 }

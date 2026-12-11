@@ -114,13 +114,13 @@ export default function ScannerPage () {
     }
   }, [socket, id, load])
 
-  const submit = useCallback(async (code) => {
+  const submit = useCallback(async (code, method = 'camera') => {
     const token = code.trim()
     if (!token || busyRef.current) return
     busyRef.current = true
     setBusy(true)
     try {
-      const r = await eventsApi.checkIn(id, token)
+      const r = await eventsApi.checkIn(id, token, method)
       setResult(r.alreadyCheckedIn
         ? { kind: 'already', name: r.participant.name, at: r.checkedInAt }
         : { kind: 'admitted', name: r.participant.name, arrived: r.arrived, registered: r.registered })
@@ -198,7 +198,7 @@ export default function ScannerPage () {
         </div>
         {camera.error && <p className='notice notice--danger'>{camera.error}</p>}
         <video ref={videoRef} muted playsInline style={{ width: '100%', maxWidth: 480, display: camera.on ? 'block' : 'none' }} />
-        <form className='form' onSubmit={(e) => { e.preventDefault(); submit(manual); setManual('') }}>
+        <form className='form' onSubmit={(e) => { e.preventDefault(); submit(manual, 'manual'); setManual('') }}>
           <label htmlFor='ticket-code'>Код билета вручную</label>
           <div className='row'>
             <input id='ticket-code' value={manual} onChange={(e) => setManual(e.target.value)} placeholder='EH1.…' autoComplete='off' />

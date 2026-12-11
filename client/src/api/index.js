@@ -57,7 +57,8 @@ export const eventsApi = {
   participantsCsv: (id) => api.get(`/events/${id}/registrations`, { params: { format: 'csv' }, responseType: 'blob' }).then(data),
   calendarUrl: (id) => `${API_URL}/events/${id}/calendar.ics`,
   // чек-ин по QR-билету (организатор, администратор) и сводка для экрана сканера
-  checkIn: (id, token) => api.post(`/events/${id}/check-in`, { token }).then(data),
+  checkIn: (id, token, method = 'camera') => api.post(`/events/${id}/check-in`, { token, method }).then(data),
+  checkInStats: (id) => api.get(`/events/${id}/check-in/stats`).then(data),
   checkInSummary: (id) => api.get(`/events/${id}/check-in`).then(data),
 }
 

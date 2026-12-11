@@ -35,73 +35,65 @@ export default function Grid ({ state = 'idle', size = 96, className = '' }) {
       className={`grid-mascot grid-mascot--${current}${blink ? ' is-blink' : ''} ${className}`.trim()}
       data-state={current}
       width={size}
-      height={Math.round(size * 7 / 6)}
-      viewBox='0 0 120 140'
+      height={size}
+      viewBox='0 0 120 120'
       role='img'
       aria-label='Кот Грид'
     >
-      {/* хвост трубой: виден только в состоянии found */}
+      {/* хвост: кончик выглядывает справа; в found поднимается трубой */}
       <g className='gm-tail gm-tail--up'>
-        <path className='gm-edge' d='M82 122 C102 120 100 90 92 70' />
-        <path d='M82 122 C102 120 100 90 92 70' />
+        <path className='gm-edge' d='M92 118 C114 116 112 82 104 62' />
+        <path d='M92 118 C114 116 112 82 104 62' />
+      </g>
+      <g className='gm-tail gm-tail--wrap'>
+        <path className='gm-edge' d='M92 118 C102 118 108 112 107 104' />
+        <path d='M92 118 C102 118 108 112 107 104' />
+        <g className='gm-tail-tip'>
+          <path className='gm-edge' d='M107 104 C106.5 100 104.5 97 102 96' />
+          <path d='M107 104 C106.5 100 104.5 97 102 96' />
+        </g>
+      </g>
+      {/* поднятая лапа: показывается в greet */}
+      <g className='gm-paw'>
+        <rect className='gm-dark' x='95' y='84' width='11' height='36' rx='5.5' />
+        <ellipse className='gm-light' cx='100.5' cy='84' rx='7' ry='6' />
       </g>
       {/* ушки */}
-      <g className='gm-ear gm-ear--l'><path className='gm-dark' d='M39 32 L41 8 L57 22 Z' /></g>
-      <g className='gm-ear gm-ear--r'><path className='gm-dark' d='M81 32 L79 8 L63 22 Z' /></g>
-      {/* задние лапы и туловище */}
-      <ellipse className='gm-dark' cx='43' cy='118' rx='12' ry='12' />
-      <ellipse className='gm-dark' cx='77' cy='118' rx='12' ry='12' />
-      <path className='gm-dark' d='M44 54 C36 80 34 110 40 128 L80 128 C86 110 84 80 76 54 Z' />
-      {/* светлая грудка */}
-      <path className='gm-light' d='M60 56 C52 60 50 84 52 108 C54 124 66 124 68 108 C70 84 68 60 60 56 Z' />
+      <g className='gm-ear gm-ear--l'><path className='gm-dark' d='M26 52 L28 14 L52 34 Z' /></g>
+      <g className='gm-ear gm-ear--r'><path className='gm-dark' d='M94 52 L92 14 L68 34 Z' /></g>
+      {/* плечи и светлая грудка */}
+      <path className='gm-dark' d='M24 120 C24 100 40 92 60 92 C80 92 96 100 96 120 Z' />
+      <path className='gm-light' d='M60 94 C52 96 48 108 50 120 L70 120 C72 108 68 96 60 94 Z' />
       {/* голова и мордочка */}
-      <ellipse className='gm-dark' cx='60' cy='38' rx='22' ry='18' />
-      <ellipse className='gm-light' cx='60' cy='43' rx='12' ry='9' />
+      <ellipse className='gm-dark' cx='60' cy='60' rx='36' ry='30' />
+      <ellipse className='gm-light' cx='60' cy='70' rx='17' ry='12' />
       <g className='gm-face'>
         <g className='gm-eyes'>
-          <ellipse className='gm-eye' cx='51' cy='34' rx='3.4' ry='3.8' />
-          <ellipse className='gm-eye' cx='69' cy='34' rx='3.4' ry='3.8' />
+          <ellipse className='gm-eye' cx='47' cy='56' rx='5' ry='5.6' />
+          <ellipse className='gm-eye' cx='73' cy='56' rx='5' ry='5.6' />
           <g className='gm-pupils'>
-            <ellipse className='gm-pupil' cx='51' cy='34' rx='1.4' ry='3' />
-            <ellipse className='gm-pupil' cx='69' cy='34' rx='1.4' ry='3' />
+            <ellipse className='gm-pupil' cx='47' cy='56' rx='2' ry='4.4' />
+            <ellipse className='gm-pupil' cx='73' cy='56' rx='2' ry='4.4' />
           </g>
         </g>
-        <path className='gm-nose' d='M57.5 40 L62.5 40 L60 43 Z' />
-        <path className='gm-mouth' d='M55.5 46 Q58 48.5 60 45 Q62 48.5 64.5 46' />
-      </g>
-      {/* передние лапы; правая поднимается в greet */}
-      <g className='gm-leg gm-leg--l'>
-        <rect className='gm-dark' x='47' y='84' width='9' height='44' rx='4.5' />
-        <ellipse className='gm-light' cx='51.5' cy='129' rx='6' ry='4.5' />
-      </g>
-      <g className='gm-leg gm-leg--r'>
-        <rect className='gm-dark' x='64' y='84' width='9' height='44' rx='4.5' />
-        <ellipse className='gm-light' cx='68.5' cy='129' rx='6' ry='4.5' />
+        <path className='gm-nose' d='M56 65 L64 65 L60 69.5 Z' />
+        <path className='gm-mouth' d='M54 74 Q57 77.5 60 73 Q63 77.5 66 74' />
       </g>
       {/* ошейник и жетон-билет: единственная цветная деталь */}
-      <path className='gm-collar' d='M45 55 Q60 67 75 55' />
+      <path className='gm-collar' d='M32 94 Q60 108 88 94' />
       <g className='gm-badge'>
-        <rect x='52' y='64' width='16' height='20' rx='3' />
+        <rect x='50' y='99' width='20' height='19' rx='3' />
         <g className='gm-qr'>
           {QR.map((row, y) => row.split('').map((c, x) => (c === '1'
-            ? <rect key={`${x}-${y}`} x={55 + x * 2} y={69 + y * 2} width='1.7' height='1.7' />
+            ? <rect key={`${x}-${y}`} x={55 + x * 2} y={103 + y * 2} width='1.7' height='1.7' />
             : null)))}
-        </g>
-      </g>
-      {/* хвост вокруг лап; кончик покачивается */}
-      <g className='gm-tail gm-tail--wrap'>
-        <path className='gm-edge' d='M80 126 C92 134 76 138 54 136' />
-        <path d='M80 126 C92 134 76 138 54 136' />
-        <g className='gm-tail-tip'>
-          <path className='gm-edge' d='M54 136 C48 136 44 134 42 131' />
-          <path d='M54 136 C48 136 44 134 42 131' />
         </g>
       </g>
       {/* три точки рядом, пока идёт запрос */}
       <g className='gm-dots'>
-        <circle cx='92' cy='22' r='2.6' />
-        <circle cx='102' cy='22' r='2.6' />
-        <circle cx='112' cy='22' r='2.6' />
+        <circle cx='100' cy='14' r='2.6' />
+        <circle cx='108' cy='14' r='2.6' />
+        <circle cx='116' cy='14' r='2.6' />
       </g>
     </svg>
   )

@@ -132,3 +132,14 @@
 
 /* ---------- Липкая шапка не закрывает заголовок, к которому ведёт ссылка-якорь ---------- */
 html { scroll-padding-top: calc(var(--header-h) + var(--sp-4)); }
+
+/* ---------- Сканер билетов: изображение камеры не выше 60% высоты экрана, чтобы кнопки были видны и в альбомной ориентации ---------- */
+.scanner__video { display: block; width: 100%; max-width: 480px; max-height: min(60dvh, 360px); object-fit: contain; border-radius: var(--radius-field); background: #000; }
+.scanner__video[hidden] { display: none; }
+
+/* Альбомная ориентация телефона: камера слева, кнопки и ручной ввод справа, всё помещается на одном экране */
+@media (orientation: landscape) and (max-height: 500px) {
+  .scanner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--sp-5); align-items: start; }
+  .scanner > * { grid-column: 2; min-width: 0; }
+  .scanner > .scanner__video { grid-column: 1; grid-row: 1 / span 6; position: sticky; top: var(--sp-3); max-height: calc(100dvh - var(--sp-6)); }
+}

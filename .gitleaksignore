@@ -1,0 +1,4 @@
+# Тестовый ключ-заглушка в первом коммите клиента модели (tests/assistant-llm.test.js); настоящих ключей в репозитории нет.
+# В актуальном коде заглушка заменена значением, которое сканер не считает ключом.
+7be955622c6127eb69b5dda6a65e1966c9f0c88f:tests/assistant-llm.test.js:generic-api-key:2
+7be955622c6127eb69b5dda6a65e1966c9f0c88f:tests/assistant-llm.test.js:generic-api-key:40

@@ -1,0 +1,20 @@
+# npm audit, 2026-12-13, после npm audit fix (закрыта уязвимость mongodb в lock-файле)
+## .: npm audit --omit=dev
+uuid  <11.1.1
+Severity: moderate
+uuid: Missing buffer bounds check in v3/v5/v6 when buf is provided - https://github.com/advisories/GHSA-w5hq-g745-h8pq
+## .: npm audit (с dev-зависимостями)
+glob  <=14.0.5
+Severity: moderate
+minimatch  7.0.0 - 11.0.7
+Severity: moderate
+uuid  <11.1.1
+Severity: moderate
+## client: npm audit --omit=dev
+found 0 vulnerabilities
+## client: npm audit (с dev-зависимостями)
+found 0 vulnerabilities
+## e2e: npm audit --omit=dev
+found 0 vulnerabilities
+## e2e: npm audit (с dev-зависимостями)
+found 0 vulnerabilities

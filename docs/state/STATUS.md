@@ -17,7 +17,7 @@
 | Напоминания | ✅ (П, 05.12) | в приложении и письмом (outbox), настройка в профиле; письма без SMTP не отправляются, напоминания в приложении работают |
 | Помощник Грид | ✅ (П, 09.12) | чат подбора мероприятий, `POST /api/v1/assistant/chat`; влит в `develop` (PR #19). Описание – [assistant.md](../assistant.md), решения – [ADR 0009](../adr/0009-assistant-grid.md). Режим модели не проверялся: нужен ключ владельца |
 | Развертывание | ⏳ (П, 05.12) | код и конфигурация Railway готовы (`railway.json`, `client/railway.json`, шаблон nginx, `deploy:prepare`), CI зеленый; публичный адрес https://meetgrid.up.railway.app, см. [deploy-railway.md](../deploy-railway.md), [ci-cd.md](../ci-cd.md) |
-| Тесты | ✅ (П, 13.12) | сервер 583 (41 набор, с PostgreSQL, MongoDB и Redis), клиент 35 + 66, e2e 33, axe 0 нарушений на 100 проверках; журналы – `test-runs/2026-12-14_final_*`, цифры – [coursework-facts.md](coursework-facts.md); CI на GitHub выполняет все; ручные сценарии в [FEATURES.md](FEATURES.md) |
+| Тесты | ✅ (П, 13.12) | сервер 583 (41 набор, с PostgreSQL, MongoDB и Redis), клиент 101 (35 node --test + 66 Vitest), e2e 33, axe 0 нарушений на 100 проверках; журналы – `test-runs/2026-12-14_final_*`, цифры – [coursework-facts.md](coursework-facts.md); CI на GitHub выполняет все; ручные сценарии в [FEATURES.md](FEATURES.md) |
 
 
 ## CRUD по сущностям (П, 05.12)

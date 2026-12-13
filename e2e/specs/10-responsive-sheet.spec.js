@@ -5,7 +5,8 @@ const { register, asUser, organizerToken } = require('../helpers')
 // Нижний лист чата и модальные окна на телефоне (этап 3.6): блокировка прокрутки страницы, свайп вниз, закрытие по крестику,
 // поле ввода над экранной клавиатурой, поворот экрана. Режим эмуляции Chromium (WebKit/iPhone в облаке недоступен),
 // клавиатура имитируется подменой visualViewport: на реальном телефоне это нужно проверить вручную.
-const { defaultBrowserType, ...PHONE } = devices['Pixel 7']
+const PHONE = { ...devices['Pixel 7'] }
+delete PHONE.defaultBrowserType
 test.use({ ...PHONE })
 
 async function openChat (page) {

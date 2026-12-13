@@ -17,8 +17,8 @@ const similar = async (req, res) => res.json(await eventService.similar(req.para
 const publicPayload = (event) => {
   const json = event.toJSON()
   if (json.location) {
-    const { url, ...location } = json.location
-    json.location = location
+    json.location = { ...json.location }
+    delete json.location.url
   }
   return json
 }

@@ -86,7 +86,8 @@ describeRedis('Вход по QR-коду', () => {
   it('повторное подтверждение – 410: сессия одноразовая (GETDEL)', async () => {
     const user = await createUser()
     const { session } = await startOnComputer()
-    const [a, b] = await Promise.all([approve(user, session.id), approve(await createUser(), session.id)])
+    const other = await createUser()
+    const [a, b] = await Promise.all([approve(user, session.id), approve(other, session.id)])
     expect([a.status, b.status].sort()).toEqual([200, 410])
     const again = await approve(user, session.id)
     expect(again.status).toBe(410)

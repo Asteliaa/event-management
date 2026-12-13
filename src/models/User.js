@@ -11,7 +11,7 @@ const DELETED_NAME = 'Удаленный пользователь'
 class User extends Model {
   toJSON () {
     // хеш пароля и версия токенов наружу не выдаются
-    const { passwordHash, tokenVersion, ...rest } = this.get({ plain: true })
+    const { passwordHash: _hash, tokenVersion: _version, ...rest } = this.get({ plain: true })
     return compact(rest)
   }
 

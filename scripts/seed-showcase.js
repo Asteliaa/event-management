@@ -260,7 +260,7 @@ async function seedShowcase ({ log = console.log } = {}) {
       continue
     }
     const category = await findCategory(data.category)
-    const { state, location, category: _key, status = 'published', ...fields } = data
+    const { state: _state, location, category: _key, status = 'published', ...fields } = data
     const event = await Event.create({
       ...fields,
       status: status === 'draft' ? 'draft' : 'published',

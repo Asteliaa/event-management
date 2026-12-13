@@ -7,7 +7,7 @@ module.exports = async () => {
     throw new Error('Не задан TEST_DATABASE_URL (например, postgres://user:pass@localhost:5432/eventhub_test)')
   }
   const dbName = new URL(url).pathname.slice(1)
-  if (!/_test$/.test(dbName)) {
+  if (!dbName.endsWith('_test')) {
     throw new Error(`Тесты очищают базу, поэтому имя базы должно оканчиваться на _test (сейчас: ${dbName})`)
   }
   const mongoUrl = process.env.TEST_MONGO_URI
@@ -15,7 +15,7 @@ module.exports = async () => {
     throw new Error('Не задан TEST_MONGO_URI (например, mongodb://localhost:27017/eventhub_chat_test)')
   }
   const mongoName = new URL(mongoUrl).pathname.slice(1)
-  if (!/_test$/.test(mongoName)) {
+  if (!mongoName.endsWith('_test')) {
     throw new Error(`Тесты очищают базу MongoDB, поэтому ее имя должно оканчиваться на _test (сейчас: ${mongoName})`)
   }
   const mongoose = require('mongoose')

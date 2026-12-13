@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import useScrollLock from '../../hooks/useScrollLock.js'
 import { AlertTriangle, ChevronLeft, ChevronRight, Inbox, RotateCw, X } from 'lucide-react'
 
 // Небольшие переиспользуемые компоненты интерфейса
@@ -60,6 +61,7 @@ export function Pagination ({ page, pages, onChange }) {
 }
 
 export function Modal ({ title, onClose, children, footer }) {
+  useScrollLock()
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)

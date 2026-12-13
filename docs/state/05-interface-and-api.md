@@ -64,6 +64,7 @@ flowchart LR
 | Уведомления | `/notifications`, `/notifications/unread-count`, `/notifications/:id`, `/notifications/read-all` | пользователь |
 | Категории | `GET /categories`; `POST`/`PATCH`/`DELETE` | все / админ |
 | Админ-панель | `/admin/stats`, `/admin/users[/:id]`, `/deactivate`, `/reactivate` | админ |
+| Помощник Грид | `POST /assistant/chat` (до 6 сообщений, `tz`; ответ `action`, `reply`, `options`, `events`, `filters`, `relaxed`, `source`); лимит 10 в минуту на IP и 100 в сутки | все, включая гостей |
 | Служебное | `/health` (`db` и `mongo`, `degraded` без MongoDB) | все |
 
 ## События Socket.IO

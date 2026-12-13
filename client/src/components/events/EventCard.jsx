@@ -4,6 +4,7 @@ import {
   TYPE_LABELS, eventDateParts, eventDayMonth, eventWeekdayTime, placeOf, seatsLeftText,
 } from '../../utils/format.js'
 import { useFavorites } from '../../context/FavoritesContext.jsx'
+import Poster from './Poster.jsx'
 
 // Дата в виде крупного числа: число, месяц и день недели
 // Дата – по поясу мероприятия (tz); у черновика даты может не быть
@@ -27,7 +28,8 @@ export function DateBlock ({ date, tz, size = 'md' }) {
 }
 
 // Полоса мест 8 px, подпись «180/200» и текст «Осталось N мест»; цвет полосы – цвет формата
-export function SeatsBar ({ event }) {
+// quietLabel – в карточках афиши подпись «Осталось N мест» нужна, только когда мест мало: полоса и счётчик уже всё говорят
+export function SeatsBar ({ event, quietLabel = false }) {
   if (!event.capacity) return <span className='seats seats--free'>Без ограничения мест</span>
   const percent = Math.min(100, Math.round((event.seatsTaken / event.capacity) * 100))
   const left = event.seatsLeft
@@ -37,7 +39,7 @@ export function SeatsBar ({ event }) {
         <span className='seats__bar' role='img' aria-label={`Занято ${event.seatsTaken} из ${event.capacity} мест`}><span style={{ width: `${percent}%` }} /></span>
         <span className='seats__count'>{event.seatsTaken}/{event.capacity}</span>
       </span>
-      <span className='seats__label'>{left === 0 ? 'Мест нет, можно встать в очередь' : seatsLeftText(left)}</span>
+      {(!quietLabel || left === 0 || percent >= 80) && <span className='seats__label'>{left === 0 ? 'Мест нет, можно встать в очередь' : seatsLeftText(left)}</span>}
     </span>
   )
 }
@@ -83,6 +85,7 @@ export default function EventRow ({ event, compact = false, preview = false }) {
   }
   return (
     <article className={`ev-card ${cancelled ? 'is-cancelled' : ''}`}>
+      <Poster event={event} />
       <div className='ev-card__top'>
         <span className='ev-card__badges'>
           <TypeBadge type={event.type} />
@@ -102,7 +105,7 @@ export default function EventRow ({ event, compact = false, preview = false }) {
         <span className='ev-card__title'>{event.title}</span>
         <span className='ev-card__place'>{event.location?.online ? <Video size={16} /> : <MapPin size={16} />} {placeOf(event)}</span>
       </Link>
-      <SeatsBar event={event} />
+      <SeatsBar event={event} quietLabel />
     </article>
   )
 }

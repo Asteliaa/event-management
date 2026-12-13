@@ -21,7 +21,7 @@ export default function GridIntro () {
 
   return (
     <section className='grid-intro' aria-label='Помощник Грид'>
-      <Grid size={104} state={closed ? 'idle' : 'greet'} />
+      <Grid size={80} state={closed ? 'idle' : 'greet'} />
       {closed
         ? <button type='button' className='btn btn--secondary' onClick={(e) => openChat('home', e.currentTarget)}>Спросить Грида</button>
         : (

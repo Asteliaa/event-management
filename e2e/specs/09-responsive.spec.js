@@ -172,7 +172,7 @@ for (const size of SIZES) {
           if (ONLY && !ONLY.includes(slug)) continue
           if (!contexts[role]) {
             const ctx = await browser.newContext({ viewport: { width: size.width, height: size.height }, deviceScaleFactor: 1, isMobile: true, hasTouch: true })
-            await ctx.addInitScript((t) => localStorage.setItem('eventhub:theme', t), theme)
+            await ctx.addInitScript((t) => localStorage.setItem('meetgrid:theme', t), theme)
             if (tokens[role]) await asUser(ctx, tokens[role])
             contexts[role] = await ctx.newPage()
           }

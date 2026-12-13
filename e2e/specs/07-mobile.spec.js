@@ -60,7 +60,7 @@ for (const width of WIDTHS) {
       ]
       for (const [, token, routes] of roles) {
         const ctx = await browser.newContext({ viewport: { width, height: 800 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
-        await ctx.addInitScript((t) => localStorage.setItem('eventhub:theme', t), theme)
+        await ctx.addInitScript((t) => localStorage.setItem('meetgrid:theme', t), theme)
         if (token) await asUser(ctx, token)
         const page = await ctx.newPage()
         for (const url of routes) await check(page, url)

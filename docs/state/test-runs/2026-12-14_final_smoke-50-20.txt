@@ -1,0 +1,20 @@
+# Смоук-тест 50 → 20 на стенде Docker Compose (новые тома), 2026-12-13T14:22:07Z
+# Стенд: docker compose, 2 backend, nginx на :8080; AUTH_RATE_LIMIT=1000 через override (иначе лимит 20 регистраций/15 мин с IP)
+{
+  "base": "http://localhost:8080",
+  "users": 50,
+  "capacity": 20,
+  "ms": 433,
+  "httpCodes": {
+    "201": 20,
+    "409": 30
+  },
+  "statuses": {
+    "registered": 20,
+    "HTTP 409": 30
+  },
+  "seatsLeftAfter": 0,
+  "ok": true
+}
+Мероприятие для отмены: id 101
+exit=0

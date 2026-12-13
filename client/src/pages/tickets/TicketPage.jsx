@@ -28,7 +28,7 @@ export default function TicketPage () {
 
   // SVG показывается через <img>: разметка с сервера не вставляется в страницу как HTML
   const src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(data.qr)}`
-  const event = { ...data.event, ...(full || {}) }
+  const event = { ...data.event, ...full }
   return (
     <div className='container page ticket-page'>
       <p><Link to='/profile' className='link-btn'><ArrowLeft size={16} /> К моим билетам</Link></p>

@@ -4,6 +4,8 @@
 
 MeetGrid – веб-сервис для организации мероприятий. Организатор публикует конференции, вебинары и встречи, участники записываются на них, получают напоминания и приходят по QR-билету.
 
+**Версия 1.0.0** (релиз курсовой работы). Публичный адрес: https://meetgrid.up.railway.app. Что вошло в релиз – [CHANGELOG.md](CHANGELOG.md), итоговые проверки и цифры – [docs/state/coursework-facts.md](docs/state/coursework-facts.md).
+
 ## Возможности
 
 - Каталог мероприятий с фильтрами: гость смотрит афишу без входа.
@@ -46,7 +48,7 @@ docker compose exec backend npm run seed    # демо-данные (тольк�
 
 Состав: `frontend` (nginx: статика и балансировка по кругу), `backend` × 2, `migrate` (разовый), `postgres`, `mongo`, `redis`; почему клиент Socket.IO подключается только по WebSocket – [docs/architecture.md](docs/architecture.md#несколько-экземпляров-backend-docker-compose). Проверка готовности экземпляра: `GET /api/v1/ready`.
 
-Базы доступны только внутри сети Compose. Консоль PostgreSQL: `docker compose exec postgres psql -U eventhub eventhub`.
+Базы доступны только внутри сети Compose. Консоль PostgreSQL: `docker compose exec postgres psql -U eventhub eventhub`. Имена пользователя и баз `eventhub`, `eventhub_chat` – технические, они остались от прежнего названия проекта и пользователю нигде не показываются.
 
 ## Запуск без Docker
 
@@ -129,8 +131,11 @@ npm run assistant:eval   # эталон из 40 запросов: режим п�
 cd e2e && npm ci && npx playwright install chromium && cd ..
 E2E_DEMO_PASSWORD='<SEED_DEMO_PASSWORD>' E2E_ADMIN_PASSWORD='<SEED_ADMIN_PASSWORD>' npm run e2e
 
-# 50 одновременных записей на мероприятие с 20 местами
+# 50 одновременных записей на мероприятие с 20 местами (создаёт данные, только на своём стенде)
 SMOKE_ORGANIZER_PASSWORD='<SEED_DEMO_PASSWORD>' node scripts/smoke-registrations.js
+
+# проверка развёрнутого сайта: только чтение (GET), пароли не нужны
+npm run smoke:prod -- https://meetgrid.up.railway.app
 ```
 
 Скриншоты экранов (светлая и тёмная темы, 1280 и 390 пикселей) – в [docs/screenshots/](docs/screenshots/).
@@ -145,12 +150,14 @@ src/
   db/                подключения к PostgreSQL и MongoDB, запуск миграций
   socket/            Socket.IO: авторизация, комнаты, чат, уведомления
   jobs/              планировщик напоминаний, сверка чата
+  assistant/         помощник Грид: правила, запрос к модели, поиск, кеш
   config/, utils/
 migrations/          миграции схемы PostgreSQL
-scripts/             migrate.js, seed.js, chat-reconcile.js
+scripts/             migrate.js, seed.js, deploy-prepare.js, smoke-prod.js и др.
 tests/               тесты сервера (Jest)
 client/src/          React: api, context, hooks, routes, components, pages, styles, utils
-client/tests/        тесты клиента (node --test)
+client/tests/        тесты клиента (node --test, Vitest)
+e2e/                 сквозные тесты (Playwright)
 docs/                документация
 ```
 
@@ -163,6 +170,8 @@ docs/                документация
 | [docs/api.md](docs/api.md), [docs/openapi.yaml](docs/openapi.yaml) | REST API и события Socket.IO |
 | [docs/deploy.md](docs/deploy.md), [docs/deploy-railway.md](docs/deploy-railway.md) | развертывание |
 | [docs/ci-cd.md](docs/ci-cd.md) | CI и деплой |
+| [CHANGELOG.md](CHANGELOG.md) | что вошло в версию 1.0.0 |
+| [docs/state/coursework-facts.md](docs/state/coursework-facts.md) | цифры для пояснительной записки: тесты, покрытие, axe, Lighthouse, состав |
 | [docs/state/](docs/state/README.md) | что реализовано и проверено |
 
 ## Ветки

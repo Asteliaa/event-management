@@ -2,7 +2,7 @@
 import { browserTimeZone, formatEventMoment, placeOf, seatsLeftText } from './format.js'
 
 export const MAX_TEXT = 300
-export const MAX_HISTORY = 6
+const MAX_HISTORY = 6
 
 export const GREETING = 'Привет, я Грид. Расскажите, что ищете: тему, формат, город или время. Можно просто написать «не знаю, куда сходить»'
 export const SUGGESTIONS = ['Что есть на выходных', 'Онлайн по IT', 'Где есть свободные места']
@@ -49,7 +49,7 @@ export function catalogUrl (filters = {}) {
 }
 
 // Формат мероприятия для карточки чата
-export function formatLabel (event) {
+function formatLabel (event) {
   const loc = event.location || {}
   const place = Boolean(loc.city || loc.venue)
   if (loc.online) return place ? 'Гибрид' : 'Онлайн'

@@ -7,7 +7,7 @@ const notFound = (req, res, next) => next(ApiError.notFound(`Эндпоинт ${
 // Единый обработчик ошибок: любой ответ с ошибкой имеет формат
 // { error: { status, code, message, details? } }
 
-const errorHandler = (err, req, res, next) => {
+const errorHandler = (err, req, res, _next) => {
   let error = err
 
   if (err.type === 'entity.parse.failed') {

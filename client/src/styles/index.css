@@ -1,0 +1,9 @@
+/* Точка входа стилей: токены → база → компоненты → страницы → телефон (mobile.css) */
+@import './fonts.css';
+@import './tokens.css';
+@import './base.css';
+@import './components.css';
+@import './grid.css';
+@import './assistant.css';
+@import './layout.css';
+@import './mobile.css';

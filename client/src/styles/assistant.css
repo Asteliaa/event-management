@@ -1,7 +1,7 @@
 /* Помощник Грид: точки входа и чат. Цвета, шрифты, отступы и радиусы только из токенов */
 
 /* ---------- Блок на главной ---------- */
-.grid-intro { display: flex; align-items: center; gap: var(--sp-6); margin-top: var(--sp-6); padding: var(--sp-5) var(--sp-6); background: var(--surface); border-radius: var(--radius-block); }
+.grid-intro { display: flex; align-items: center; gap: var(--sp-4); width: fit-content; max-width: 100%; margin-top: var(--sp-4); padding: var(--sp-3) var(--sp-5) var(--sp-3) var(--sp-3); background: var(--surface); border-radius: var(--radius-block); }
 .grid-intro__bubble { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-3) var(--sp-4); padding: var(--sp-4) var(--sp-4) var(--sp-4) var(--sp-6); background: var(--surface-2); border-radius: var(--radius-card); }
 .grid-intro__bubble::before { content: ''; position: absolute; left: -8px; top: 50%; width: 16px; height: 16px; margin-top: -8px; background: var(--surface-2); transform: rotate(45deg); border-radius: 4px; }
 .grid-intro__bubble p { margin: 0; font-size: var(--fs-lg); font-weight: 600; color: var(--ink); }

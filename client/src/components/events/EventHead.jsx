@@ -1,5 +1,6 @@
 import { CalendarDays, MapPin, User, Video } from 'lucide-react'
 import { CategoryMark } from './EventCard.jsx'
+import Poster from './Poster.jsx'
 import { TYPE_LABELS, formatEventMoment, formatInBrowserZone, placeOf, sameOffset } from '../../utils/format.js'
 
 // Шапка страницы мероприятия: тип, категория, статусы, название, дата, место, организатор
@@ -7,6 +8,7 @@ export default function EventHead ({ event }) {
   const tz = event.timezone
   return (
     <header className={`event-head event-head--${event.type}`}>
+      <Poster event={event} generatedOnly className='poster--band' />
       <div className='event-head__text'>
         <p className='event-row__kicker'>
           <span className={`type type--${event.type}`}>{TYPE_LABELS[event.type]}</span>

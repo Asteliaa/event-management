@@ -7,14 +7,14 @@ import { adminApi } from '../../api/index.js'
 import { ErrorState, Spinner } from '../../components/ui/index.jsx'
 import { TYPE_LABELS, formatEventMoment, formatShort } from '../../utils/format.js'
 
-function Bars ({ items, label, value, color, dot }) {
+function Bars ({ items, label, value, color, dot, lead = false }) {
   const max = Math.max(...items.map(value), 1)
   return (
     <ul className='bars'>
-      {items.map((item) => (
+      {items.map((item, i) => (
         <li key={label(item)}>
           <span className='bars__label'>{dot && <i className='dot-legend' style={{ background: color?.(item) }} />}{label(item)}</span>
-          <span className='bars__track'><span className='bars__fill' style={{ width: `${(value(item) / max) * 100}%`, background: color?.(item) }} /></span>
+          <span className='bars__track'><span className={`bars__fill ${lead && value(item) === max ? 'is-lead' : ''}`} style={{ width: `${(value(item) / max) * 100}%`, background: color?.(item) }} /></span>
           <span className='bars__value'>{value(item)}</span>
         </li>
       ))}
@@ -44,6 +44,7 @@ export default function Dashboard () {
     return { key, label: formatShort(d), count: data.timeline.find((t) => t.date === key)?.count || 0 }
   })
   const maxDay = Math.max(...days.map((d) => d.count), 1)
+  const activeDays = days.filter((d) => d.count > 0)
 
   return (
     <div className='stack'>
@@ -65,18 +66,28 @@ export default function Dashboard () {
           <h2 className='panel__title'>Регистрации за 14 дней</h2>
           <span className='muted small'>последняя неделя выделена</span>
         </div>
-        <div className='columns' role='img' aria-label='График регистраций по дням'>
-          {days.map((d) => (
-            <div key={d.key} className={`columns__col ${days.indexOf(d) >= 7 ? 'is-last' : ''}`} title={`${d.label}: ${d.count}`}>
-              <span className='columns__value'>{d.count || ''}</span>
-              <span className='columns__bar' style={{ height: `${(d.count / maxDay) * 100}%` }} />
-              <span className='columns__label'>{d.label.split(' ')[0]}</span>
-            </div>
-          ))}
-        </div>
+        {activeDays.length < 2
+          ? (
+              <p className='chart-empty'>
+                {activeDays.length === 0
+                  ? 'За 14 дней регистраций не было'
+                  : `Все регистрации за 14 дней пришли в один день, ${activeDays[0].label}: ${activeDays[0].count.toLocaleString('ru-RU')}. График появится, когда будут данные хотя бы за два дня`}
+              </p>
+            )
+          : (
+              <div className='columns' role='img' aria-label='График регистраций по дням'>
+                {days.map((d) => (
+                  <div key={d.key} className={`columns__col ${days.indexOf(d) >= 7 ? 'is-last' : ''}`} title={`${d.label}: ${d.count}`}>
+                    <span className='columns__value'>{d.count || ''}</span>
+                    <span className='columns__bar' style={{ height: `${(d.count / maxDay) * 100}%` }} />
+                    <span className='columns__label'>{d.label.split(' ')[0]}</span>
+                  </div>
+                ))}
+              </div>
+            )}
       </div>
 
-      <div className='grid grid--2'>
+      <div className='grid grid--2 grid--top'>
         <div className='card panel'>
           <h2 className='panel__title'>По форматам</h2>
           <Bars items={data.byType} label={(t) => TYPE_LABELS[t.type]} value={(t) => t.events} color={(t) => `var(--${{ conference: 'conf', webinar: 'web', meeting: 'meet' }[t.type]})`} dot />
@@ -84,7 +95,7 @@ export default function Dashboard () {
         </div>
         <div className='card panel'>
           <h2 className='panel__title'>По категориям</h2>
-          <Bars items={data.byCategory} label={(c) => c.name} value={(c) => c.seats} color={(c) => c.color} />
+          <Bars items={data.byCategory} label={(c) => c.name} value={(c) => c.seats} lead />
           <p className='muted small'>Занято мест</p>
         </div>
       </div>

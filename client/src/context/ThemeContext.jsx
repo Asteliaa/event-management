@@ -1,12 +1,19 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 
 const ThemeContext = createContext(null)
-const KEY = 'eventhub:theme'
+const KEY = 'meetgrid:theme'
+// Прежнее имя ключа (до переименования в MeetGrid): значение переносится один раз
+const OLD_KEY = 'eventhub:theme'
 
 // Тема: «system» (по умолчанию – системная настройка), «light» или «dark» (выбор в профиле, хранится в localStorage)
 function savedMode () {
   try {
-    const saved = localStorage.getItem(KEY)
+    let saved = localStorage.getItem(KEY)
+    const old = localStorage.getItem(OLD_KEY)
+    if (old !== null) {
+      if (saved === null) { saved = old; localStorage.setItem(KEY, old) }
+      localStorage.removeItem(OLD_KEY)
+    }
     return saved === 'light' || saved === 'dark' ? saved : 'system'
   } catch {
     return 'system'

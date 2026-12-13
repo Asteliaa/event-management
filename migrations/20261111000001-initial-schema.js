@@ -1,4 +1,4 @@
-// Начальная схема EventHub в PostgreSQL: перенос шести коллекций MongoDB
+// Начальная схема MeetGrid в PostgreSQL: перенос шести коллекций MongoDB
 // (users, categories, events, registrations, reminders, messages) и избранного,
 // которое в MongoDB хранилось массивом ссылок в users.favorites.
 //

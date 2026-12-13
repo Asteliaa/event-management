@@ -17,8 +17,16 @@ describe('переключатель темы', () => {
     setup()
     await userEvent.click(screen.getByRole('radio', { name: /Тёмная/ }))
     expect(document.documentElement.dataset.theme).toBe('dark')
-    expect(localStorage.getItem('eventhub:theme')).toBe('dark')
+    expect(localStorage.getItem('meetgrid:theme')).toBe('dark')
     await userEvent.click(screen.getByRole('radio', { name: /Как в системе/ }))
+    expect(localStorage.getItem('meetgrid:theme')).toBeNull()
+  })
+
+  it('значение прежнего ключа eventhub:theme переносится в meetgrid:theme', () => {
+    localStorage.setItem('eventhub:theme', 'dark')
+    setup()
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(localStorage.getItem('meetgrid:theme')).toBe('dark')
     expect(localStorage.getItem('eventhub:theme')).toBeNull()
   })
 })

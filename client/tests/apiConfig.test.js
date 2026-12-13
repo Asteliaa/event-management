@@ -10,7 +10,7 @@ test('dev: клиент ходит на относительный адрес, V
 })
 
 test('prod: адрес берется из VITE_API_URL, без него прежний запасной адрес', () => {
-  assert.equal(resolveApiUrl({ VITE_API_URL: 'https://eventhub-api.example.com/api/v1' }), 'https://eventhub-api.example.com/api/v1')
+  assert.equal(resolveApiUrl({ VITE_API_URL: 'https://meetgrid-api.example.com/api/v1' }), 'https://meetgrid-api.example.com/api/v1')
   assert.equal(resolveApiUrl({}), 'http://localhost:5000/api/v1')
 })
 

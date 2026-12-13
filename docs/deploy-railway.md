@@ -197,9 +197,74 @@ Remove-Item Env:PGURL, Env:MONGOURL
 
 Восстановление при необходимости: `pg_restore --clean --if-exists --dbname "<строка>" eventhub-pg.dump` и `mongorestore --uri="<строка>" --archive=eventhub-chat.archive --drop`.
 
+## Справочник: все переменные окружения
+
+Имена сверены с `src/config/index.js`, `.env.example`, `docker-compose.yml` и `client/Dockerfile`. Значения секретов здесь не приводятся.
+
+### backend (Railway: сервис `backend`)
+
+| Переменная | Нужна | Значение по умолчанию и назначение |
+|---|---|---|
+| `NODE_ENV` | да | `production`: включает обязательные пароли seed и строгие проверки |
+| `PORT` | да | `5000`; на этот порт ссылается `BACKEND_UPSTREAM` сервиса web |
+| `DATABASE_URL` | да | `${{Postgres.DATABASE_URL}}` |
+| `MONGO_URI` | да | `${{MongoDB.MONGO_URL}}/eventhub_chat?authSource=admin` (имя базы `eventhub_chat` – внутреннее, менять нельзя без переноса данных) |
+| `REDIS_URL` | да | `${{Redis.REDIS_URL}}`; без неё работает один экземпляр, а вход по QR выключен |
+| `JWT_SECRET` | да | случайная строка из 64 символов (`${{secret(64)}}`); подписывает токены входа |
+| `TICKET_SECRET` | да | отдельная случайная строка из 64 символов; подписывает QR-билеты, не должна совпадать с `JWT_SECRET` |
+| `CLIENT_URL` | да | `https://meetgrid.up.railway.app`; разрешённые источники CORS (через запятую) |
+| `APP_URL` | да | тот же адрес; ссылки в письмах и файлах `.ics` (без неё берётся первый `CLIENT_URL`) |
+| `TRUST_PROXY` | да | `2` (граница Railway и nginx сервиса web); по умолчанию `1` |
+| `SEED_ON_DEPLOY` | на первый деплой | `true` – при деплое загрузить демо-данные; порядок – в следующем разделе |
+| `SEED_ADMIN_PASSWORD` | вместе с `SEED_ON_DEPLOY=true` | пароль администратора, не короче 12 символов |
+| `SEED_DEMO_PASSWORD` | вместе с `SEED_ON_DEPLOY=true` | пароль организатора и участников, не короче 12 символов |
+| `SEED_ADMIN_EMAIL` | нет | `admin@demo.meetgrid.local`; почта администратора |
+| `HOST` | нет | `::` (IPv6 и IPv4); нужно для приватной сети Railway |
+| `INSTANCE_ID`, `RAILWAY_REPLICA_ID` | нет | имя экземпляра для заголовка `X-Instance`; на Railway `RAILWAY_REPLICA_ID` подставляется сам |
+| `LOG_LEVEL` | нет | `debug`, `info`, `warn`, `error`; по умолчанию `info` |
+| `SHUTDOWN_TIMEOUT_MS` | нет | `10000`; ожидание корректной остановки |
+| `JWT_EXPIRES_IN` | нет | `7d`; срок действия токена |
+| `QR_LOGIN_TTL_SEC` | нет | `60`; время жизни QR-кода входа |
+| `DB_SSL`, `DB_LOGGING` | нет | `false`; TLS к PostgreSQL (на приватной сети Railway не нужен), журнал SQL |
+| `MONGO_TIMEOUT_MS`, `MONGO_RETRY_MS` | нет | `3000`, `5000` |
+| `REDIS_CONNECT_TIMEOUT_MS`, `REDIS_RETRY_MAX_MS` | нет | `3000`, `3000` |
+| `API_RATE_LIMIT` | нет | `300` запросов к `/api/v1` с IP за 15 минут |
+| `AUTH_RATE_LIMIT`, `AUTH_RATE_WINDOW_MS` | нет | `20` неудачных попыток входа и регистраций за `900000` мс |
+| `RESET_RATE_LIMIT_IP`, `RESET_RATE_LIMIT_EMAIL` | нет | `10` и `3` запросов восстановления пароля |
+| `REMINDER_INTERVAL_MS` | нет | `30000`; проход планировщика напоминаний в приложении |
+| `EMAIL_REMINDERS_INTERVAL_MS`, `EMAIL_REMINDERS_BATCH`, `EMAIL_REMINDERS_MAX_ATTEMPTS`, `EMAIL_REMINDERS_RETRY_MS`, `EMAIL_REMINDERS_MAX_AGE_MS` | нет | `30000`, `50`, `5`, `120000`, `86400000`; письма-напоминания ([email-reminders.md](email-reminders.md)) |
+| `CHAT_RECONCILE_INTERVAL_MS` | нет | `600000`; сверка сообщений чата |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | нет | почта; без `SMTP_HOST` письма не отправляются |
+| `AI_API_KEY` | нет | ключ провайдера помощника Грид; вводит владелец, пустой – режим правил |
+| `AI_BASE_URL`, `AI_MODEL`, `AI_JSON_MODE` | нет | `https://api.groq.com/openai/v1`, `openai/gpt-oss-120b`, `true` |
+| `ASSISTANT_RATE_PER_MIN`, `ASSISTANT_RATE_PER_DAY` | нет | `10` и `100` сообщений |
+
+### web (Railway: сервис `web`)
+
+| Переменная | Нужна | Назначение |
+|---|---|---|
+| `BACKEND_UPSTREAM` | да | `${{backend.RAILWAY_PRIVATE_DOMAIN}}:${{backend.PORT}}`; читается nginx при запуске |
+| `VITE_PLAUSIBLE_DOMAIN` | нет | `meetgrid.up.railway.app`; встраивается при сборке, после изменения нужен Redeploy |
+| `VITE_API_URL` | нет | `/api/v1` (так в `client/Dockerfile`); менять не нужно |
+| `VITE_SHOW_DEMO_ACCOUNTS` | нет | `false` в публичной сборке; не включать |
+| `PORT` | нет | выдаёт Railway, не задавать |
+
+### Только для Docker Compose и тестов (на Railway не нужны)
+
+`POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `MONGO_USER`, `MONGO_PASSWORD`, `MONGO_DB`, `FRONTEND_PORT` (файл `.env`, см. README); `TEST_DATABASE_URL`, `TEST_MONGO_URI`, `TEST_REDIS_URL`, `TEST_RATE_LIMIT` (тесты); `SMOKE_BASE_URL`, `SMOKE_ORGANIZER_EMAIL`, `SMOKE_ORGANIZER_PASSWORD`, `SMOKE_USERS`, `SMOKE_CAPACITY` (скрипт `scripts/smoke-registrations.js`, на боевом адресе без согласия владельца не запускать: он создаёт записи).
+
+## Порядок SEED_*
+
+1. **До первого деплоя** задайте у backend `SEED_ADMIN_PASSWORD` и `SEED_DEMO_PASSWORD` (оба не короче 12 символов, не совпадают с паролями для разработки; значения можно сгенерировать `${{secret(32)}}`). Если хотя бы одной нет, а `NODE_ENV=production`, seed завершается ошибкой, pre-deploy падает, и Railway не переключает трафик на новую версию.
+2. **Затем** задайте `SEED_ON_DEPLOY=true`. Pre-deploy (`npm run deploy:prepare`) сначала применяет миграции, потом выполняет `seed` (только в пустые базы: при существующих данных не меняет ничего), потом `seed:showcase` (добавляет только отсутствующие мероприятия витрины). Итог в пустой базе: 110 мероприятий, 45 пользователей.
+3. **После первого успешного деплоя** переключите `SEED_ON_DEPLOY` в `false` (или удалите переменную). Пароли `SEED_*` можно оставить: они нужны только при повторной загрузке данных; сменить пароль уже созданной учётной записи `SEED_*` не может, это делается в профиле или консоли администратора.
+4. Пароли не попадают в репозиторий, чат и журналы; администратор записывает их в менеджер паролей сам.
+
 ## Проверка после деплоя (выполняю я)
 
-Что проверяется: `/api/v1/health` и `/api/v1/ready`, HTTPS и заголовки helmet, входы участником, организатором и администратором, демо-учетные записи на странице входа скрыты, каталог, карточка, регистрация, лист ожидания, чат в двух окнах, уведомление о новом мероприятии, `.ics`, вход по QR, `X-Instance` у нескольких запросов, Plausible. Чек-ин камерой с телефона проходите вы по сценарию ниже.
+Быстрая проверка без паролей, только чтение (GET): `npm run smoke:prod -- https://meetgrid.up.railway.app` (главная и страница входа, CSP и nosniff, `health`, `ready`, число экземпляров по `X-Instance`, афиша, категории, карточка, `.ics`, закрытый маршрут без токена, OpenAPI). Код выхода 1 при провале, предупреждения (например, недоступен Redis) на него не влияют.
+
+Что проверяется вручную: `/api/v1/health` и `/api/v1/ready`, HTTPS и заголовки helmet, входы участником, организатором и администратором, демо-учетные записи на странице входа скрыты, каталог, карточка, регистрация, лист ожидания, чат в двух окнах, уведомление о новом мероприятии, `.ics`, вход по QR, `X-Instance` у нескольких запросов, Plausible. Чек-ин камерой с телефона проходите вы по сценарию ниже.
 
 ### Сценарий: чек-ин камерой с телефона
 

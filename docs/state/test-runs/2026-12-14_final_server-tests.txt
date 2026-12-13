@@ -2,11 +2,11 @@
 > meetgrid@1.0.0 test
 > jest --coverage --runInBand
 
-◇ injected env (0) from .env
+◇ injected env (10) from .env
 -----------------------------|---------|----------|---------|---------|------------------------------
 File                         | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s            
 -----------------------------|---------|----------|---------|---------|------------------------------
-All files                    |    95.3 |    85.94 |   94.83 |   97.18 |                              
+All files                    |    95.3 |    85.82 |   94.83 |   97.18 |                              
  src                         |   92.46 |       76 |   85.29 |   95.12 |                              
   app.js                     |    92.1 |    14.28 |      50 |   94.44 | 42-43                        
   listen.js                  |     100 |      100 |     100 |     100 |                              
@@ -23,9 +23,9 @@ All files                    |    95.3 |    85.94 |   94.83 |   97.18 |
   service.js                 |   99.15 |     91.3 |     100 |     100 | 33-35,69,79                  
   templates.js               |   88.88 |    69.64 |   85.71 |   88.23 | 13,19-20,34-36               
   time.js                    |   94.73 |    81.25 |     100 |     100 | 73-84,87,90-94               
- src/config                  |   85.18 |    86.66 |      80 |   85.18 |                              
+ src/config                  |   85.18 |    82.66 |      80 |   85.18 |                              
   brand.js                   |     100 |      100 |     100 |     100 |                              
-  index.js                   |      84 |    86.66 |      80 |      84 | 131-135                      
+  index.js                   |      84 |    82.66 |      80 |      84 | 131-135                      
  src/controllers             |   99.26 |       90 |    98.9 |     100 |                              
   admin.controller.js        |     100 |      100 |     100 |     100 |                              
   announcement.controller.js |     100 |      100 |     100 |     100 |                              
@@ -137,7 +137,7 @@ All files                    |    95.3 |    85.94 |   94.83 |   97.18 |
 Test Suites: 41 passed, 41 total
 Tests:       583 passed, 583 total
 Snapshots:   0 total
-Time:        57.125 s
+Time:        59.564 s
 Ran all test suites.
 Jest did not exit one second after the test run has completed.
 

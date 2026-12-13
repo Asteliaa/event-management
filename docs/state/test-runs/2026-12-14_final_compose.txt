@@ -1,0 +1,23 @@
+# docker compose на новых томах, 2026-12-13T14:22:17Z
+# образы собраны из Dockerfile (в облаке с CA прокси: build-context ca, --network host); nginx без listen [::] через override (в песочнице нет IPv6); AUTH_RATE_LIMIT=1000 через override
+local     event-management_chat-mongo-data
+local     event-management_pg-data
+SERVICE    IMAGE                       STATUS
+backend    event-management-backend    Up 26 seconds (healthy)
+backend    event-management-backend    Up 26 seconds (healthy)
+frontend   event-management-frontend   Up 43 seconds (healthy)
+mongo      mongo:7                     Up About a minute (healthy)
+postgres   postgres:16-alpine          Up About a minute (healthy)
+redis      redis:7-alpine              Up About a minute (healthy)
+
+{"status":"ok","db":"up","mongo":"up","redis":"up","instance":"1fa31c1140e8","uptime":26}
+"instance":"11e87dcf760a"
+"instance":"11e87dcf760a"
+"instance":"11e87dcf760a"
+"instance":"1fa31c1140e8"
+web:
+HTTP/1.1 200 OK
+Content-Security-Policy: default-src 'self'; script-src 'self' https://plausible.io; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https: data:; connect-src 'self' wss: https://plausible.io; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
+X-Content-Type-Options: nosniff
+ERROR:relation"SequelizeMeta"doesnotexistLINE1:selectcount(*)from"SequelizeMeta"^ миграций применено
+14 таблиц в public

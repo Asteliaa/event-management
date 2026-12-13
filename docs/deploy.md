@@ -41,7 +41,7 @@ $env:DATABASE_URL = '<строка PostgreSQL>'; $env:DB_SSL = 'true'; $env:MONG
 
 ## Переменные
 
-Полный список с пояснениями – [`.env.example`](../.env.example). Обязательные для backend: `DATABASE_URL`, `JWT_SECRET`, `TICKET_SECRET`. Без `MONGO_URI` не работает чат, без `REDIS_URL` – вход по QR-коду; остальное работает.
+Полный список с пояснениями – [`.env.example`](../.env.example). Обязательные для backend: `DATABASE_URL`, `JWT_SECRET`, `TICKET_SECRET`. Без `MONGO_URI` не работает чат, без `REDIS_URL` – вход по QR-коду; остальное работает. Помощник Грид настраивается переменными `AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY`, `AI_JSON_MODE`, `ASSISTANT_RATE_PER_MIN`, `ASSISTANT_RATE_PER_DAY`: без `AI_API_KEY` он работает в запасном режиме на правилах ([assistant.md](assistant.md)).
 
 ### Переменные клиента
 

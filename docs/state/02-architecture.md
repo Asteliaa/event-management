@@ -59,6 +59,10 @@ flowchart TB
 
 Состав `src/`: 11 контроллеров, 10 файлов маршрутов, 17 сервисов, 13 моделей Sequelize и `ChatMessage` (Mongoose), 7 валидаторов, планировщик напоминаний и сверка чата.
 
+## Помощник Грид (09.12.2026)
+
+Модуль `src/assistant` (service, llmClient, rules, templates, schemas, prompts, search, cache), маршрут `POST /api/v1/assistant/chat`. Хранилищ не добавляет: кеш и лимиты в Redis (без него в памяти), мероприятия ищет сервис мероприятий в PostgreSQL. Внешняя зависимость – необязательный OpenAI-совместимый провайдер ИИ. Схема потока и решения – [ADR 0009](../adr/0009-assistant-grid.md), [assistant.md](../assistant.md). Клиент: `components/assistant/` (Грид и панель чата), `context/AssistantContext.jsx`.
+
 ## Клиент
 
 ```mermaid

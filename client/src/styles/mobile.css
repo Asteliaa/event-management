@@ -117,3 +117,42 @@ html { scroll-padding-top: calc(var(--header-h) + var(--sp-4)); }
   .table--cards .chip { white-space: normal; text-align: right; }
 }
 .table-wrap { position: relative; }
+@media (max-width: 720px) {
+  .header { margin-bottom: var(--sp-4); }
+  .page-hero { padding: var(--sp-6) var(--sp-5); margin-bottom: var(--sp-5); }
+  .page-hero__row { margin-bottom: var(--sp-4); }
+  .page-hero__tools { gap: var(--sp-3) var(--sp-4); }
+  .filters { gap: var(--sp-4); }
+  .filters__top { gap: var(--sp-4); }
+  .filters__pills { gap: var(--sp-4); }
+  .pills, .filters__pills .pills, .segmented { gap: var(--sp-3); }
+  .segmented { margin-bottom: var(--sp-5); }
+  .tags { gap: var(--sp-3) var(--sp-2); }
+  .tabs { gap: var(--sp-3); margin: var(--sp-4) 0; }
+  .section { padding-top: var(--sp-8); }
+  .section__head { margin-bottom: var(--sp-4); }
+  .ev-grid { gap: var(--sp-5); }
+  .ev-card { padding: var(--sp-5); gap: var(--sp-3); }
+  .home-top { gap: var(--sp-5); }
+  .home-hero__range { margin-bottom: var(--sp-4); }
+  .tile { gap: var(--sp-3); padding: var(--sp-5); }
+  .home-bottom { gap: var(--sp-5); margin-top: var(--sp-8); }
+  .steps { gap: var(--sp-4); }
+  .event-page__layout, .event-page__main, .event-page__aside { gap: var(--sp-5); }
+  .event-page__actions { gap: var(--sp-3); }
+  .event-page { padding-bottom: 72px; }
+  .event-head { gap: var(--sp-4); }
+  .event-meta { gap: var(--sp-3); }
+  .hint-box { padding: var(--sp-4) var(--sp-5); }
+  .prose .tags { margin-top: var(--sp-5); }
+  .ticket__top { padding: var(--sp-5) var(--sp-5) var(--sp-4); gap: var(--sp-3); }
+  .ticket__stub { padding: 0 var(--sp-5) var(--sp-5); gap: var(--sp-4); }
+  .chat__form { padding: var(--sp-3) var(--sp-4) var(--sp-5); }
+  .stack, .profile-page, .page > .stack { gap: var(--sp-5); }
+  .profile-head { gap: var(--sp-5); }
+  .profile-head__text { display: flex; flex-direction: column; gap: var(--sp-2); }
+  .card { --card-pad: var(--sp-5); }
+  .reg-cta { bottom: calc(96px + env(safe-area-inset-bottom)); }
+  .toasts { bottom: calc(100px + env(safe-area-inset-bottom)); }
+  .app { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+}

@@ -1,0 +1,172 @@
+/* Запасные гарнитуры с подогнанными размерами: пока загружаются Golos Text и Dela Gothic One, текст занимает
+   почти то же место, и страница не «прыгает» при подмене шрифта */
+@font-face { font-family: 'Golos Fallback'; src: local('Arial'), local('Liberation Sans'); size-adjust: 106%; ascent-override: 93%; descent-override: 24%; line-gap-override: 0%; }
+@font-face { font-family: 'Dela Fallback'; src: local('Arial'), local('Liberation Sans'); size-adjust: 131%; ascent-override: 76%; descent-override: 20%; line-gap-override: 0%; }
+
+/* Дизайн-токены MeetGrid.
+   Все цвета, отступы, радиусы и размеры задаются здесь; компоненты используют только эти переменные.
+   Прежние имена (--text, --border, --primary-soft и т. д.) оставлены алиасами, чтобы старые правила
+   подхватили новую палитру. */
+
+:root {
+  /* Поверхности */
+  --bg: #F3F4F8;
+  --surface: #FFFFFF;
+  --surface-2: #F3F4F8;
+
+  /* Текст и линии */
+  --ink: #14151A;
+  --muted: #5E6070;
+  --line: rgba(20, 21, 26, .10);
+
+  /* Главная кнопка, шапка страницы, звезда, логотип */
+  --primary: #14151A;
+  --on-primary: #FFFFFF;
+  --hero: #DCE5FF;
+  --star: #C4B5FD;
+  --logo: #8B5CF6;
+
+  /* Форматы: цвет плашки и полосы, светлая заливка */
+  --conf: #2E4EE6;
+  --conf-tint: #DDE6FF;
+  --web: #C2410C;
+  --web-tint: #FFE2D6;
+  --meet: #17784A;
+  --meet-tint: #D6F2E2;
+  --on-format: #FFFFFF;
+
+  /* Графитовые панели (подвал, боковая панель консоли) и белое на них */
+  --panel: #14151A;
+  --on-panel: #FFFFFF;
+  --on-panel-2: #D9DBE5;
+  --on-panel-3: #C9CBD6;
+  --on-panel-4: #A9ACBA;
+  --panel-line: rgb(255 255 255 / .12);
+  --panel-hover: rgb(255 255 255 / .08);
+  --panel-active: rgb(255 255 255 / .14);
+  --white: #FFFFFF;
+  --ink-fixed: #14151A;
+  --on-danger: #FFFFFF;
+
+  /* Статусы */
+  --ok: #17784A;
+  --ok-tint: #D6F2E2;
+  --warn: #B45309;
+  --warn-tint: #FFEBC7;
+  --danger: #B42318;
+  --danger-tint: #FDE4E1;
+
+  /* Фокус и затемнение окон */
+  --focus: #14151A;
+  --overlay: rgb(20 21 26 / .5);
+  --qr-bg: #FFFFFF;
+
+  /* Типографика */
+  --font: 'Golos Text', 'Golos Fallback', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-display: 'Dela Gothic One', 'Dela Fallback', 'Golos Text', system-ui, sans-serif;
+  --fs-xs: .8125rem;
+  --fs-sm: .9375rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.1875rem;
+  --fs-xl: 1.625rem;
+  --fs-2xl: 2rem;
+  --fs-3xl: clamp(2.25rem, 1.2rem + 3.4vw, 3.25rem);
+
+  /* Отступы: шаг 4px; поля страницы 24, секции 24, промежутки 16, карточки 20 */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+
+  /* Размеры элементов управления */
+  --control-sm: 36px;
+  --control: 44px;
+  --control-lg: 48px;
+
+  /* Скругления: блоки 28, карточки 20, поля 12, кнопки и вкладки – таблетки */
+  --radius-block: 28px;
+  --radius-card: 20px;
+  --radius-field: 12px;
+  --radius-pill: 999px;
+
+  --shadow-hover: 0 8px 20px rgb(20 21 26 / .08);
+  --shadow-lg: 0 16px 40px -8px rgb(20 21 26 / .22);
+
+  --header-h: 56px;
+  --container: 1232px;
+  --sidebar-w: 240px;
+
+  /* ----- алиасы прежних имён ----- */
+  --text: var(--ink);
+  --text-2: var(--ink);
+  --border: var(--line);
+  --border-strong: rgba(20, 21, 26, .28);
+  --primary-hover: #2A2C35;
+  --primary-soft: var(--surface-2);
+  --primary-ring: rgb(20 21 26 / .25);
+  --success: var(--ok);
+  --success-soft: var(--ok-tint);
+  --warning: var(--warn);
+  --warning-soft: var(--warn-tint);
+  --warning-fill: #D97706;
+  --danger-soft: var(--danger-tint);
+  --conference: var(--conf);
+  --webinar: var(--web);
+  --meeting: var(--meet);
+  --radius-sm: 12px;
+  --radius: 12px;
+  --radius-lg: 20px;
+  --shadow-sm: none;
+  --shadow-md: var(--shadow-hover);
+
+  color-scheme: light;
+}
+
+/* Тёмная тема: системная настройка (index.html) и переключатель в профиле */
+[data-theme='dark'] {
+  --bg: #0E0F13;
+  --surface: #181A21;
+  --surface-2: #23262F;
+  --ink: #F2F3F7;
+  --muted: #A2A5B3;
+  --line: rgba(242, 243, 247, .12);
+
+  --primary: #F2F3F7;
+  --on-primary: #14151A;
+  --hero: #1D2443;
+  --star: #5B4BB5;
+  --logo: #A78BFA;
+
+  --conf: #AFC0FF;
+  --conf-tint: #232C5C;
+  --web: #FFB59A;
+  --web-tint: #4A2A1C;
+  --meet: #8FDDB5;
+  --meet-tint: #17402E;
+  --on-format: #14151A;
+  --panel: #181A21;
+  --on-danger: #14151A;
+
+  --ok: #8FDDB5;
+  --ok-tint: #17402E;
+  --warn: #F5C26B;
+  --warn-tint: #463213;
+  --danger: #FF9C92;
+  --danger-tint: #4A1F1B;
+
+  --focus: #F2F3F7;
+  --overlay: rgb(0 0 0 / .65);
+  --qr-bg: #FFFFFF;
+  --primary-hover: #FFFFFF;
+  --border-strong: rgba(242, 243, 247, .32);
+  --primary-ring: rgb(242 243 247 / .3);
+  /* В тёмной теме глубина даётся ступенями поверхности и тонкой границей, тени отключены */
+  --shadow-hover: none;
+  --shadow-lg: none;
+  color-scheme: dark;
+}

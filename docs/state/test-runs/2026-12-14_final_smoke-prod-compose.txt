@@ -1,0 +1,16 @@
+Проверка http://localhost:8080 (только GET), 2026-12-13T14:26:28.169Z
+OK   Главная страница – HTTP 200, название MeetGrid
+OK   Заголовок CSP
+OK   X-Content-Type-Options: nosniff
+OK   Страница входа (SPA) – HTTP 200
+OK   /api/v1/health – status ok
+OK   /api/v1/ready – db up, mongo up, redis up
+OK   Экземпляры backend – 2 разных X-Instance за 12 запросов
+OK   Афиша – получено мероприятий: 5
+OK   Категории – 5 шт.
+OK   Карточка мероприятия – id 3
+OK   Календарь .ics – text/calendar; charset=utf-8
+OK   GET /auth/me без токена – HTTP 401
+OK   OpenAPI – MeetGrid API
+
+Итого: пройдено 13, предупреждений 0, провалов 0

@@ -1,6 +1,6 @@
 # Frontend: многоэтапная сборка
 # Этап 1: сборка React-приложения (Vite)
-FROM node:22-alpine AS builder
+FROM node:26-alpine AS builder
 
 WORKDIR /app
 COPY package*.json ./

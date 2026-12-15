@@ -20,7 +20,7 @@ ENV VITE_PLAUSIBLE_DOMAIN=$VITE_PLAUSIBLE_DOMAIN
 RUN npm run build
 
 # Этап 2: только собранная статика и nginx, без Node.js и node_modules
-FROM nginx:1.27-alpine
+FROM nginx:1.29-alpine
 # Шаблон конфигурации: при запуске образ подставляет переменные (envsubst) – nginx/default.conf.template.
 # BACKEND_UPSTREAM по умолчанию – сервис backend из docker-compose.yml; на Railway задается переменной сервиса web.
 # NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1 – образ берет DNS-серверы из /etc/resolv.conf в NGINX_LOCAL_RESOLVERS

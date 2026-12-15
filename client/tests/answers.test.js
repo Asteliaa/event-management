@@ -1,4 +1,3 @@
-// Ответы на вопросы формы: подстановка, слияние после FORM_CHANGED, тело запроса и проверка (node --test)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { initialValues, mergeValues, toAnswers, validateValues } from '../src/utils/answers.js'
@@ -14,7 +13,6 @@ test('подстановка берет только совместимые зн
     { question: '1', value: 'Ромашка' }, { question: '2', value: 'oz' }, { question: '3', value: 'true' }, { question: '9', value: 'x' },
   ])
   assert.deepEqual(v, { 1: 'Ромашка', 2: '', 3: false })
-  // собственные ответы приходят с объектом question
   assert.equal(initialValues(questions, [{ question: { id: '2' }, value: 'ob' }])['2'], 'ob')
 })
 

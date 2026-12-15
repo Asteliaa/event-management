@@ -12,13 +12,10 @@ import AnswersModal from '../../components/events/AnswersModal.jsx'
 import { answerLine } from '../../utils/answers.js'
 import { ATTENDED_LABEL, STATUS_LABELS, TYPE_LABELS, formatEventMoment, formatShort, placeOf, timeUntil } from '../../utils/format.js'
 
-// Мои ответы на вопросы формы и их правка: только активная регистрация опубликованного мероприятия
-// до начала (закрытие приема регистраций не мешает). Место и напоминания при правке не меняются
 function MyAnswers ({ registration: r, onSaved }) {
   const { notify } = useNotifications()
   const [form, setForm] = useState(null)
   const [loading, setLoading] = useState(false)
-  // фаза вычисляется сервером: upcoming – до начала
   const editable = r.status === 'registered' && r.event.status === 'published' && r.event.phase === 'upcoming' &&
     r.questionsCount > 0
   if (!r.answers?.length && !editable) return null
@@ -68,7 +65,6 @@ function MyAnswers ({ registration: r, onSaved }) {
 export default function MyRegistrations () {
   useDocumentTitle('Мои регистрации')
   const [when, setWhen] = useState('upcoming')
-  // «Отмененные» – история отмен (повторная запись создает новую регистрацию, старая остается здесь)
   const params = when === 'cancelled' ? { when: 'all', status: 'cancelled' } : { when }
   const { data, loading, error, reload } = useFetch(() => authApi.myRegistrations(params), [when])
 

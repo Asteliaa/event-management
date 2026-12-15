@@ -19,13 +19,10 @@ export default function RegistrationPanel ({ event, onChange, onReload }) {
   const location = useLocation()
   const [busy, setBusy] = useState(false)
   const [confirm, setConfirm] = useState(false)
-  // окно с вопросами формы: { form, notice }
   const [answering, setAnswering] = useState(null)
   const reg = event.myRegistration
-  // вопросы формы и версия; для повторной записи – подстановка прежних ответов (prefill)
   const formFetch = useFetch((signal) => eventsApi.questions(event.id, signal), [event.id, isAuthenticated, Boolean(reg), Boolean(event.myWaitlist)])
 
-  // одна регистрация – одно место; formVersion – версия формы, которую видел пользователь
   async function submitRegistration (body) {
     const { autoReminder, ...registration } = await eventsApi.register(event.id, body)
     setAnswering(null)
@@ -38,12 +35,9 @@ export default function RegistrationPanel ({ event, onChange, onReload }) {
     }))
     track('Register', { eventId: event.id, waitlist: false })
     notify('Вы зарегистрированы. Мы напомним о начале.', 'success')
-    // карточка запрашивается заново: участнику открывается ссылка подключения
     onReload()
   }
 
-  // Без вопросов – запись в один клик, но версия формы все равно сверяется: если вопросы появились
-  // после открытия страницы, сервер ответит FORM_CHANGED, и откроется форма
   async function register () {
     const form = formFetch.data
     if (form?.questions.length) {
@@ -57,7 +51,6 @@ export default function RegistrationPanel ({ event, onChange, onReload }) {
       const error = err.response?.data?.error
       if (error?.code === 'FORM_CHANGED' && error.form) {
         setAnswering({ form: error.form, notice: 'Организатор добавил вопросы к регистрации. Ответьте на них и подтвердите запись.' })
-        // актуальная форма сразу попадает в данные страницы; карточка мероприятия запрашивается заново
         formFetch.setData((d) => ({ ...d, ...error.form }))
         onReload()
       } else {
@@ -89,7 +82,6 @@ export default function RegistrationPanel ({ event, onChange, onReload }) {
     }
   }
 
-  // Состояния: публикация (черновик / отменено), фаза (идет / завершено), доступность записи (закрыта / срок / мест нет)
   const deadlinePassed = event.registrationDeadline && new Date(event.registrationDeadline) <= new Date()
   let body
   if (event.status === 'draft') body = <p className='status status--draft'><Pencil size={20} /> Черновик: регистрация откроется после публикации</p>
@@ -128,7 +120,6 @@ export default function RegistrationPanel ({ event, onChange, onReload }) {
       </>
     )
   } else if (event.myWaitlist || event.waitlistOpen) {
-    // лист ожидания (К2): свое место в очереди или постановка на заполненное мероприятие
     body = (
       <WaitlistPanel
         event={event}

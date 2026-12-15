@@ -6,7 +6,6 @@ const { assistantMinuteLimiter, assistantDayLimiter } = require('../middleware/r
 const { chatRequest } = require('../assistant/schemas')
 const ctrl = require('../controllers/assistant.controller')
 
-// /api/v1/assistant: доступен гостям; с токеном суточный лимит считается на пользователя
 router.post('/chat', optionalAuth, assistantMinuteLimiter, assistantDayLimiter, validate({ body: chatRequest }), h(ctrl.chat))
 
 module.exports = router

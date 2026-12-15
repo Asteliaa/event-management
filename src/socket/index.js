@@ -13,32 +13,24 @@ const logger = require('../logger')
 
 const { rooms } = notify
 
-// Не больше 5 сообщений чата за 5 секунд с одного соединения
 const RATE_LIMIT = { count: 5, windowMs: 5000 }
 
 const log = (message) => logger.info(message)
 
-// Подтверждение (acknowledgement): клиент может не передать функцию обратного вызова
 const reply = (ack, data) => {
   if (typeof ack === 'function') ack(data)
 }
 
-// В событиях для других клиентов пользователь описывается только id и именем (без email и роли)
 const publicUser = ({ id, name }) => ({ id, name })
 
-// Пользователи без повторов (у одного пользователя может быть открыто несколько вкладок)
 function uniqueUsers (sockets, exceptSocketId) {
   const users = new Map()
   for (const s of sockets) {
-    // гости входа по QR-коду (без пользователя) в списки не попадают
     if (s.id !== exceptSocketId && s.data.user) users.set(s.data.user.id, publicUser(s.data.user))
   }
   return [...users.values()]
 }
 
-// Сокеты комнаты (или все сокеты) со всех экземпляров backend.
-// С адаптером Redis запрос идет ко всем экземплярам; если Redis недоступен или не ответил вовремя,
-// используются только сокеты этого экземпляра: чат и «онлайн» продолжают работать локально
 async function fetchSockets (io, room) {
   const local = () => (room ? io.local.in(room) : io.local).fetchSockets()
   if (io.cluster && !io.cluster.isReady()) return local()
@@ -53,7 +45,6 @@ async function roomMembers (io, room, exceptSocketId) {
   return uniqueUsers(await fetchSockets(io, room), exceptSocketId)
 }
 
-// Список пользователей онлайн рассылается всем клиентам (всех экземпляров)
 async function broadcastOnline (io) {
   io.emit('users:online', uniqueUsers(await fetchSockets(io)))
 }
@@ -67,7 +58,6 @@ function isRateLimited (socket) {
   return limited
 }
 
-// Выход из комнаты мероприятия с уведомлением остальных участников
 async function leaveEventRoom (io, socket, eventId) {
   const room = rooms.event(eventId)
   if (!socket.rooms.has(room)) return
@@ -84,11 +74,8 @@ function onConnection (io, socket) {
   const shown = publicUser(user)
   const personal = rooms.user(user.id)
   log(`Socket подключен: ${socket.id} (пользователь ${user.id})`)
-  // какой экземпляр backend обслуживает это соединение (для проверки балансировки)
   socket.emit('server:instance', { instance: config.instanceId });
 
-  // Уведомление о подключении получают все, кроме самого пользователя, и только если это его первая вкладка
-  // (вкладки ищутся на всех экземплярах). Обработчики событий ниже регистрируются сразу, не дожидаясь проверки
   (async () => {
     const firstTab = (await fetchSockets(io, personal)).length === 0
     socket.join(personal)
@@ -97,10 +84,6 @@ function onConnection (io, socket) {
     await broadcastOnline(io)
   })().catch((err) => logger.error('Сокет: сбой при подключении', { error: err.message }))
 
-  // Вход в комнату мероприятия: права проверяются по PostgreSQL (участник, организатор, администратор);
-  // ответ содержит историю чата из MongoDB, список участников и признак «только чтение».
-  // Если MongoDB недоступна, вход выполняется, но истории нет и ответ содержит unavailable: true –
-  // клиент показывает, что чат временно недоступен, и входит заново по событию chat:status
   socket.on('event:join', async ({ eventId } = {}, ack) => {
     try {
       if (!isValidId(eventId)) {
@@ -113,7 +96,6 @@ function onConnection (io, socket) {
       const { event } = access
 
       const room = rooms.event(eventId)
-      // повторный вход и вход из второй вкладки того же пользователя не объявляются
       const alreadyPresent = (await roomMembers(io, room)).some((m) => m.id === user.id)
       socket.join(room)
       const loadHistory = chat.history(event).catch((err) => {
@@ -121,7 +103,6 @@ function onConnection (io, socket) {
         throw err
       })
       const [history, members] = await Promise.all([loadHistory, roomMembers(io, room)])
-      // Остальным участникам комнаты (без отправителя)
       if (!alreadyPresent) socket.to(room).emit('room:joined', { eventId, user: shown, members })
       reply(ack, {
         ok: true,
@@ -146,9 +127,6 @@ function onConnection (io, socket) {
     }
   })
 
-  // Сообщение в чат мероприятия: проверка прав по PostgreSQL, сохранение в MongoDB, рассылка в комнату.
-  // clientMsgId (необязательный) – ключ повторной отправки: повтор с тем же ключом и текстом возвращает
-  // уже сохраненное сообщение и не рассылается повторно
   socket.on('chat:message', async ({ eventId, text, clientMsgId } = {}, ack) => {
     const room = rooms.event(eventId)
     const clean = typeof text === 'string' ? text.trim() : ''
@@ -167,7 +145,6 @@ function onConnection (io, socket) {
     }
 
     try {
-      // права проверяются заново: участие могли отменить, мероприятие – отменить, роль – отозвать
       const access = await chat.chatAccess(user, eventId)
       if (!access.allowed) {
         await leaveEventRoom(io, socket, String(eventId))
@@ -178,7 +155,6 @@ function onConnection (io, socket) {
       }
       const result = await chat.send(user, access.event, { text: clean, clientMsgId })
       if (result.revoked) await leaveEventRoom(io, socket, String(eventId))
-      // Отправитель получает сообщение в подтверждении, остальные – событием (повтор не рассылается)
       if (result.ok && !result.duplicate) socket.to(room).emit('chat:message', result.message)
       reply(ack, result)
     } catch {
@@ -186,17 +162,13 @@ function onConnection (io, socket) {
     }
   })
 
-  // Индикатор «печатает»: передается только признак набора, без текста.
-  // volatile – событие можно потерять, если клиент не готов его принять (не копится в буфере)
   socket.on('chat:typing', ({ eventId, isTyping } = {}) => {
     const room = rooms.event(eventId)
     if (!socket.rooms.has(room)) return
     socket.to(room).volatile.emit('chat:typing', { eventId, user: shown, isTyping: Boolean(isTyping) })
   })
 
-  // Перед отключением сокет еще состоит в комнатах: сообщаем участникам чатов, что он вышел
   socket.on('disconnecting', async () => {
-    // Копия списка: после первого await сокет уже выйдет из комнат
     const eventRooms = [...socket.rooms].filter((room) => room.startsWith('event:'))
     for (const room of eventRooms) {
       try {
@@ -214,22 +186,17 @@ function onConnection (io, socket) {
   socket.on('disconnect', async (reason) => {
     log(`Socket отключен: ${socket.id} (пользователь ${user.id}), причина: ${reason}`)
     try {
-      // Пользователь ушел, если у него не осталось открытых вкладок ни на одном экземпляре
       if ((await fetchSockets(io, personal)).length === 0) io.emit('user:disconnected', shown)
       await broadcastOnline(io)
     } catch {
-      // сервер закрывается: рассылать некому
     }
   })
 }
 
-// Создает сервер Socket.IO поверх HTTP-сервера Express.
-// Если задан REDIS_URL (или переданы клиенты options.redis – так тесты запускают два экземпляра в одном процессе),
-// подключается адаптер Redis: события, комнаты и fetchSockets общие для всех экземпляров backend
 function createSocketServer (httpServer, options = {}) {
   const io = new Server(httpServer, {
     cors: { origin: config.clientUrl },
-    maxHttpBufferSize: 1e5 // пакет больше 100 КБ разрывает соединение
+    maxHttpBufferSize: 1e5
   })
   const clients = options.redis || (redis.start() ? redis.clients() : null)
   if (clients) {
@@ -239,7 +206,6 @@ function createSocketServer (httpServer, options = {}) {
 
   io.use(socketAuth)
   io.on('connection', (socket) => {
-    // гость входа по QR-коду ждет подтверждения в комнате сессии и отключается после ее истечения
     if (socket.data.qrSession) {
       socket.join(qrLogin.room(socket.data.qrSession))
       const timer = setTimeout(() => socket.disconnect(true), (config.qrLogin.ttlSec + 5) * 1000)
@@ -248,13 +214,9 @@ function createSocketServer (httpServer, options = {}) {
       return
     }
     onConnection(io, socket)
-    // клиент, подключившийся при недоступной MongoDB, сразу узнает, почему чат не работает
     if (!mongo.isAvailable()) socket.emit('chat:status', { available: false })
   })
   notify.setIO(io)
-  // смена доступности MongoDB: клиенты показывают или скрывают «чат временно недоступен»
-  // и после восстановления заново входят в комнаты, чтобы получить историю
-  // Состояние MongoDB у каждого экземпляра свое, поэтому событие получают только его клиенты
   const unsubscribe = mongo.onStatus((available) => io.local.emit('chat:status', { available }))
   const close = io.close.bind(io)
   io.close = (fn) => {

@@ -2,8 +2,6 @@ import { Navigate, Outlet, useLocation } from 'react-router'
 import { useAuth } from '../context/AuthContext.jsx'
 import { Spinner } from '../components/ui/index.jsx'
 
-// Защищенный маршрут (аналог навигационного хука beforeEach во Vue Router):
-// гость перенаправляется на вход с возвратом на исходную страницу, пользователь без нужной роли – на главную
 export default function ProtectedRoute ({ adminOnly = false, roles }) {
   const { status, isAdmin, user } = useAuth()
   const location = useLocation()
@@ -15,7 +13,6 @@ export default function ProtectedRoute ({ adminOnly = false, roles }) {
   return <Outlet />
 }
 
-// Страницы входа и регистрации не нужны вошедшему пользователю
 export function GuestRoute () {
   const { status } = useAuth()
   if (status === 'loading') return null

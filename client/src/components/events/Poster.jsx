@@ -1,6 +1,3 @@
-// Афиша мероприятия: рисуется на клиенте по id, формату и тегам, ничего не хранится.
-// Одно и то же мероприятие всегда получает одну и ту же афишу, у другого мероприятия она другая.
-// Если организатор указал свою https-обложку (coverUrl), показывается она.
 import { safeHref } from '../../utils/safeHref.js'
 
 const FORMAT_VAR = { conference: 'conf', webinar: 'web', meeting: 'meet' }
@@ -15,7 +12,6 @@ function hashString (text) {
   return h >>> 0
 }
 
-// Детерминированный генератор чисел (mulberry32)
 function rng (seed) {
   let a = seed
   return () => {
@@ -31,14 +27,12 @@ const fill = (name) => ({ fill: `var(--${name})` })
 function posterShapes ({ id, type, tags = [] }) {
   const own = FORMAT_VAR[type] ? type : 'conference'
   const rand = rng(hashString(`${id}|${own}|${[...tags].sort().join(',')}`))
-  // второй цвет афиши – один из двух других форматов, третий – чернила
   const others = FORMATS.filter((f) => f !== own)
   const second = FORMAT_VAR[others[Math.floor(rand() * 2)]]
   const main = FORMAT_VAR[own]
   const shapes = []
 
   if (own === 'conference') {
-    // сетка 40 px (клетки), часть закрашена, часть – в рамке; сетка уходит за правый край
     const cell = 32
     const ox = Math.floor(rand() * 4) * 8 - 16
     for (let row = 0; row < 3; row += 1) {
@@ -52,7 +46,6 @@ function posterShapes ({ id, type, tags = [] }) {
       }
     }
   } else if (own === 'webinar') {
-    // «эфир»: столбики разной высоты, как звуковая дорожка, и один круг-«лампочка» эфира
     const bar = 14
     const gap = 6
     const count = 15
@@ -64,7 +57,6 @@ function posterShapes ({ id, type, tags = [] }) {
     }
     shapes.push({ k: 'circle', cx: x0 + Math.floor(rand() * count) * (bar + gap) + bar / 2, cy: 18, r: 9, style: fill('ink') })
   } else {
-    // встреча: пересекающиеся круги-«люди»
     const count = 4 + Math.floor(rand() * 3)
     for (let i = 0; i < count; i += 1) {
       const r = 22 + Math.floor(rand() * 4) * 8

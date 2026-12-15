@@ -1,5 +1,3 @@
-// Вход по QR-коду: одноразовая сессия в Redis, подтверждение с телефона, JWT компьютеру событием.
-// Нужен TEST_REDIS_URL; без него проверяется только, что функция выключена
 const REDIS_URL = process.env.TEST_REDIS_URL
 if (REDIS_URL) process.env.REDIS_URL = REDIS_URL
 
@@ -43,7 +41,6 @@ describeRedis('Вход по QR-коду', () => {
     delete process.env.REDIS_URL
   })
 
-  // «Компьютер»: создает сессию и ждет в ее комнате
   const startOnComputer = async () => {
     const res = await request(app).post(`${api}/qr/start`).set('User-Agent', 'Mozilla/5.0 (Windows NT 10.0) Firefox/133.0')
     expect(res.status).toBe(201)
@@ -147,7 +144,6 @@ describeRedis('Вход по QR-коду', () => {
 
 describe('Вход по QR-коду без Redis', () => {
   it('функция выключена: GET /auth/qr – enabled: false, старт – 404 QR_LOGIN_DISABLED', async () => {
-    // отдельная копия приложения без REDIS_URL
     const saved = process.env.REDIS_URL
     delete process.env.REDIS_URL
     let plain

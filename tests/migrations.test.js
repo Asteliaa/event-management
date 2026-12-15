@@ -1,14 +1,9 @@
-// Миграции этапа Б на данных этапа А: схема откатывается до состояния этапа А,
-// заполняется данными в прежнем формате (несколько билетов в регистрации, свои напоминания без регистрации),
-// затем миграции применяются снова и проверяется преобразование
 const { QueryTypes } = require('sequelize')
 const { useTestDB } = require('./helpers')
 const { sequelize } = require('../src/models')
 const migrator = require('../src/db/migrator')
 
-// до useTestDB: хуки afterAll выполняются в порядке объявления, соединение закрывается последним
 afterAll(async () => {
-  // на случай ошибки посередине: схема возвращается к последней версии для остальных тестов
   await migrator.up()
 })
 useTestDB()
@@ -24,7 +19,6 @@ const seedStageA = async () => {
   await q(`INSERT INTO events (title, type, starts_at, capacity, seats_taken) VALUES
         ('Конференция', 'conference', now() + interval '10 days', 10, 4),
         ('Вебинар', 'webinar', now() + interval '5 days', NULL, 0)`)
-  // Анна: 3 билета на конференцию; Иван: 1 билет, потом отменил (места освобождены)
   await q(`INSERT INTO registrations (event_id, user_id, tickets, status) VALUES
         (1, 1, 3, 'registered'), (1, 2, 1, 'registered'), (2, 2, 2, 'cancelled')`)
   await q(`INSERT INTO reminders (user_id, event_id, offset_minutes, remind_at, kind, status) VALUES
@@ -46,10 +40,8 @@ describe('Миграции этапа Б на данных этапа А', () =>
         { id: 2, legacy_tickets: 1, status: 'registered', cancelled: false },
         { id: 3, legacy_tickets: 2, status: 'cancelled', cancelled: true }
       ])
-    // счетчик: было 4 билета, стало 2 активные регистрации
     expect(await select('SELECT id::int, seats_taken FROM events ORDER BY id'))
       .toEqual([{ id: 1, seats_taken: 2 }, { id: 2, seats_taken: 0 }])
-    // напоминания привязаны к активной регистрации; свое напоминание без регистрации отменено, отправленное сохранено
     expect(await select(`SELECT user_id::int, event_id::int, registration_id::int, status, cancel_reason
                              FROM reminders ORDER BY id`))
       .toEqual([
@@ -58,7 +50,6 @@ describe('Миграции этапа Б на данных этапа А', () =>
         { user_id: 2, event_id: 1, registration_id: 2, status: 'sent', cancel_reason: null }
       ])
 
-    // Б2: пояс существующих мероприятий, отметка публикации, история отправленных напоминаний
     expect(await select('SELECT status, timezone, schedule_version, published_at IS NOT NULL AS published FROM events ORDER BY id'))
       .toEqual([
         { status: 'published', timezone: 'Europe/Minsk', schedule_version: 1, published: true },
@@ -67,7 +58,6 @@ describe('Миграции этапа Б на данных этапа А', () =>
     expect(await select('SELECT user_id::int, type, reminder_id::int, dedup_key, read_at IS NOT NULL AS read FROM notifications'))
       .toEqual([{ user_id: 2, type: 'reminder', reminder_id: 3, dedup_key: 'reminder:3:v1', read: true }])
 
-    // Б3: все существующие аккаунты активны, блокировка сохранена с отметкой времени
     expect(await select('SELECT status, blocked, blocked_at IS NOT NULL AS blocked_at, token_version FROM users ORDER BY id'))
       .toEqual([
         { status: 'active', blocked: false, blocked_at: false, token_version: 0 },
@@ -75,8 +65,6 @@ describe('Миграции этапа Б на данных этапа А', () =>
         { status: 'active', blocked: true, blocked_at: true, token_version: 0 }
       ])
 
-    // откат возвращает прежний формат без потерь
-    // (обезличенный аккаунт получает служебный адрес, так как до Б3 email обязателен)
     await q('UPDATE users SET status = \'deleted\', deleted_at = now(), email = NULL, name = \'Удаленный пользователь\' WHERE id = 3')
     await migrator.down({ to: B1 })
     expect(await select('SELECT tickets FROM registrations ORDER BY id')).toEqual([{ tickets: 3 }, { tickets: 1 }, { tickets: 2 }])
@@ -128,7 +116,6 @@ describe('Миграция листа ожидания (К2)', () => {
     expect(await select('SELECT count(*)::int AS n FROM registrations')).toEqual([{ n: 1 }])
     expect(await select('SELECT seats_taken FROM events')).toEqual([{ seats_taken: 1 }])
     await q('INSERT INTO waitlist_entries (event_id, user_id, consent_at, form_version) VALUES (1, 2, now(), 1)')
-    // вторая ожидающая запись той же пары, согласие без даты, promoted без регистрации – отклоняются
     await expect(q('INSERT INTO waitlist_entries (event_id, user_id, consent_at, form_version) VALUES (1, 2, now(), 1)')).rejects.toThrow()
     await expect(q('INSERT INTO waitlist_entries (event_id, user_id, form_version) VALUES (1, 1, 1)')).rejects.toThrow()
     await expect(q('UPDATE waitlist_entries SET status = \'closed\', ended_at = now()')).rejects.toThrow()
@@ -160,7 +147,6 @@ describe('Миграция объявлений (К3)', () => {
     await migrator.up()
     expect(await select('SELECT count(*)::int AS n FROM waitlist_entries')).toEqual([{ n: 1 }])
     await q('INSERT INTO announcements (event_id, author_id, kind, audience, title, body) VALUES (1, 1, \'info\', \'participants\', \'Заголовок\', \'Текст\')')
-    // материалы без ссылок, материалы для ожидающих, удаленное с содержимым, удаление без автора – отклоняются
     await expect(q('INSERT INTO announcements (event_id, author_id, kind, audience, title, body) VALUES (1, 1, \'materials\', \'participants\', \'Слайды\', \'Текст\')')).rejects.toThrow()
     await expect(q('INSERT INTO announcements (event_id, author_id, kind, audience, title, body, links) VALUES (1, 1, \'materials\', \'participants_and_waiting\', \'Слайды\', \'Текст\', \'[{"url":"https://a.example.com","label":"A"}]\')')).rejects.toThrow()
     await expect(q('UPDATE announcements SET deleted_at = now(), deleted_by = 1')).rejects.toThrow()
@@ -199,7 +185,6 @@ describe('Миграция удаления таблицы messages', () => {
     expect(await select('SELECT count(*)::int AS n FROM messages')).toEqual([{ n: 0 }])
     expect(await select('SELECT indexname FROM pg_indexes WHERE tablename = \'messages\' ORDER BY indexname'))
       .toEqual([{ indexname: 'messages_event_created_idx' }, { indexname: 'messages_pkey' }])
-    // ограничения прежней схемы действуют: пустой текст и несуществующее мероприятие отклоняются
     await q('INSERT INTO users (name, email, password_hash) VALUES (\'Анна\', \'anna@demo.meetgrid.local\', \'x\')')
     await q(`INSERT INTO events (title, type, status, timezone, starts_at, ends_at) VALUES
             ('Событие', 'meeting', 'published', 'Europe/Minsk', now() + interval '5 days', now() + interval '6 days')`)
@@ -230,7 +215,6 @@ describe('Миграция email-напоминаний', () => {
     await q('INSERT INTO notifications (user_id, type, dedup_key) VALUES (1, \'reminder\', \'r:1\')')
 
     await migrator.up()
-    // существующие пользователи получают настройку «да», у уведомлений нет попыток и отметки отправки
     expect(await select('SELECT email_reminders FROM users')).toEqual([{ email_reminders: true }])
     expect(await select('SELECT email_sent_at, email_attempts, email_last_error, email_last_attempt_at FROM notifications'))
       .toEqual([{ email_sent_at: null, email_attempts: 0, email_last_error: null, email_last_attempt_at: null }])

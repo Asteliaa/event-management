@@ -1,4 +1,3 @@
-// QR-билеты и чек-ин: GET /registrations/:id/ticket, POST /events/:id/check-in, событие checkin:new
 const http = require('node:http')
 const request = require('supertest')
 const { io: Client } = require('socket.io-client')
@@ -16,11 +15,9 @@ useTestDB()
 const api = '/api/v1'
 const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms) })
 
-// Мероприятие идет сейчас (окно чек-ина открыто), участник зарегистрирован до начала
 const setup = async ({ startsIn = -30 * 60e3, durationMs = 3 * 3600e3 } = {}) => {
   const organizer = await createOrganizer({ name: 'Мария Организатор' })
   const user = await createUser({ name: 'Анна Петрова' })
-  // регистрация создается, пока мероприятие в будущем, затем время переносится напрямую в БД
   const event = await createEvent({ organizerId: organizer.id, title: 'Конференция', startsAt: new Date(Date.now() + 864e5) })
   const { registration } = await registerUser(event, user)
   const startsAt = new Date(Date.now() + startsIn)
@@ -110,7 +107,6 @@ describe('Чек-ин', () => {
       expect(res.status).toBe(422)
       expect(res.body.error.code).toBe('TICKET_INVALID')
     }
-    // подпись другим секретом
     const saved = process.env.TICKET_SECRET
     process.env.TICKET_SECRET = 'другой-секрет'
     const foreign = ticket.sign({ registrationId: registration.id, eventId: event.id, expiresAt: event.endsAt })

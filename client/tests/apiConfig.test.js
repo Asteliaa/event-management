@@ -1,4 +1,3 @@
-// Адреса API и прокси Vite в режиме разработки (node --test)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { resolveApiUrl, resolveSocketUrl } from '../src/api/config.js'

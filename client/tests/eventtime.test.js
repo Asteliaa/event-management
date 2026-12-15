@@ -1,5 +1,3 @@
-// Время мероприятия на всех экранах показывается в поясе мероприятия, независимо от пояса браузера (node --test).
-// Пояс браузера подменяется переменной TZ в отдельном процессе: форматтеры кэшируются и после смены TZ внутри процесса устарели бы
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
@@ -11,11 +9,9 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..', 'src')
 const formatUrl = pathToFileURL(join(root, 'utils', 'format.js')).href
 const notificationsUrl = pathToFileURL(join(root, 'utils', 'notifications.js')).href
 
-// Мероприятие в Минске (UTC+3): 5 декабря 2026, 18:00 по месту проведения
 const START = '2026-12-05T15:00:00.000Z'
 const TZ_EVENT = 'Europe/Minsk'
 
-// Все экраны вызывают formatEventMoment / eventDateParts / notificationText: результат каждого из них в заданном поясе браузера
 function screensIn (browserTz) {
   const code = `
     import { formatEventMoment, eventDateParts } from '${formatUrl}';
@@ -51,7 +47,6 @@ test('пояс браузера не совпадает с поясом меро
 })
 
 test('Токио: день по месту мероприятия, а не по браузеру; пояс показан, если отличается', () => {
-  // 23:30 в Минске 5 декабря – у браузера в Токио уже 6 декабря
   const code = `
     import { formatEventMoment, eventDateParts } from '${formatUrl}';
     const d = '2026-12-05T20:30:00.000Z';
@@ -73,7 +68,6 @@ test('пояс показан только если смещение отлич�
   assert.equal(other.stdout.trim(), '18:00 (GMT+3)')
 })
 
-// Защита от возврата к прямым вызовам: время мероприятия нельзя вывести функциями браузерного времени
 function sources (dir) {
   return readdirSync(dir).flatMap((name) => {
     const p = join(dir, name)

@@ -12,7 +12,6 @@ const WaitlistEntry = require('./WaitlistEntry')
 const WaitlistAnswer = require('./WaitlistAnswer')
 const Announcement = require('./Announcement')
 
-// Связи между таблицами (внешние ключи созданы миграцией, здесь – только для include в запросах)
 Event.belongsTo(Category, { as: 'category', foreignKey: 'categoryId' })
 Event.belongsTo(User, { as: 'organizer', foreignKey: 'organizerId' })
 Category.hasMany(Event, { as: 'events', foreignKey: 'categoryId' })
@@ -33,20 +32,17 @@ Event.belongsToMany(User, { through: Favorite, as: 'favoritedBy', foreignKey: 'e
 Notification.belongsTo(Event, { as: 'event', foreignKey: 'eventId' })
 Notification.belongsTo(User, { as: 'user', foreignKey: 'userId' })
 
-// Вопросы регистрационной формы и ответы участников (К1)
 RegistrationQuestion.belongsTo(Event, { as: 'event', foreignKey: 'eventId' })
 Event.hasMany(RegistrationQuestion, { as: 'questions', foreignKey: 'eventId' })
 RegistrationAnswer.belongsTo(Registration, { as: 'registration', foreignKey: 'registrationId' })
 RegistrationAnswer.belongsTo(RegistrationQuestion, { as: 'question', foreignKey: 'questionId' })
 Registration.hasMany(RegistrationAnswer, { as: 'answers', foreignKey: 'registrationId' })
 
-// Лист ожидания (К2)
 WaitlistEntry.belongsTo(Event, { as: 'event', foreignKey: 'eventId' })
 WaitlistEntry.belongsTo(User, { as: 'user', foreignKey: 'userId' })
 WaitlistAnswer.belongsTo(WaitlistEntry, { as: 'entry', foreignKey: 'entryId' })
 WaitlistAnswer.belongsTo(RegistrationQuestion, { as: 'question', foreignKey: 'questionId' })
 
-// Объявления (К3)
 Announcement.belongsTo(Event, { as: 'event', foreignKey: 'eventId' })
 
 module.exports = {

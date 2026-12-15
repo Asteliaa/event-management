@@ -6,31 +6,11 @@ const notify = require('../socket/notify')
 const { canManageEvent } = require('./access')
 const { normalizeHttpsUrl, pageKey, mentionsPage, hasForbiddenChars } = require('../utils/links')
 
-// Объявления и ссылки на материалы (К3).
-//
-// Правила:
-// - создают, изменяют и удаляют владелец мероприятия и администратор; участники и ожидающие только читают;
-// - info – для участников или для участников и ожидающих; materials (1–5 ссылок) – только для активных участников;
-//   тип и аудитория после публикации не меняются;
-// - видимость проверяется при чтении по текущему статусу: активная регистрация – все объявления мероприятия,
-//   ожидание в листе ожидания – только participants_and_waiting; отменившие, вышедшие, гости – ничего;
-// - публикация и правка – у опубликованного мероприятия до 30 дней после окончания; у отмененного – нет;
-// - не больше 5 созданий на мероприятие за 24 часа (удаленные тоже считаются) и не больше 100 неудаленных;
-// - удаление мягкое и без восстановления: содержимое стирается; уведомление остается, но показывает только
-//   «Объявление удалено»; прямой запрос удаленного – 410 тем, у кого был доступ, 404 – остальным;
-// - уведомление announcement при публикации – тем, кто входит в аудиторию в момент фиксации; payload – id и тип;
-// - событие Socket.IO announcement:changed – после фиксации и без содержимого: клиент сам перечитывает список.
-//
-// Порядок блокировок – как в К2: (пользователь) → мероприятие → регистрации и очередь → объявление.
-// Создание блокирует мероприятие FOR UPDATE (лимит частоты и выбор получателей – по очереди с отменой
-// мероприятия, отменой регистраций и продвижением). Правка и удаление – мероприятие FOR SHARE, затем объявление.
-
 const { LIMITS } = Announcement
 const DAY = 864e5
 
 const validationError = (details) => new ApiError(422, 'Ошибка валидации данных', { details })
 
-// Что пользователь может видеть: управляющий – все; активный участник – все; ожидающий – только для ожидающих
 const accessOf = async (event, user, transaction) => {
   if (!user) return { manager: false, participant: false, waiting: false }
   if (canManageEvent(user, event)) return { manager: true, participant: false, waiting: false }
@@ -53,7 +33,6 @@ const assertManager = (user, event) => {
   if (!canManageEvent(user, event)) throw ApiError.forbidden('Объявления публикует организатор мероприятия или администратор')
 }
 
-// Публиковать и изменять можно у опубликованного мероприятия до 30 дней после окончания
 const assertWritable = (event) => {
   if (event.status === 'cancelled') throw ApiError.conflict('Мероприятие отменено: объявления больше не публикуются', 'EVENT_CANCELLED')
   if (event.status !== 'published') throw ApiError.conflict('Объявления публикуются только у опубликованного мероприятия', 'EVENT_NOT_PUBLISHED')
@@ -63,11 +42,8 @@ const assertWritable = (event) => {
   }
 }
 
-// Закрытая ссылка подключения не должна попасть к ожидающим: ни в ссылках, ни в тексте, заголовке или подписи.
-// Сравнение – по нормализованной странице (сервер и путь)
 const privatePageOf = (event) => (event.locationOnline && event.locationUrl ? pageKey(event.locationUrl) : null)
 
-// Проверка и нормализация содержимого до сохранения. Возвращает { title, body, links }
 const prepareContent = ({ title, body, links }, { kind, audience }, event) => {
   const details = []
   const fail = (field, message) => details.push({ field, message })
@@ -103,15 +79,12 @@ const prepareContent = ({ title, body, links }, { kind, audience }, event) => {
   return { title, body, links: normalized }
 }
 
-// Комнаты Socket.IO, которым сообщается об изменении (без содержимого): участники в комнате мероприятия,
-// организатор и администраторы, личные комнаты ожидающих (в комнату мероприятия они не входят)
 const announceChanged = async (event) => {
   const waiting = await WaitlistEntry.findAll({ where: { eventId: event.id, status: 'waiting' }, attributes: ['userId'] })
   const rooms = [notify.rooms.event(String(event.id)), ...notify.eventStaffRooms(event), ...waiting.map((w) => notify.rooms.user(String(w.userId)))]
   notify.toRooms(rooms, 'announcement:changed', { eventId: String(event.id) })
 }
 
-// Уведомления получателям в момент фиксации (строка мероприятия заблокирована FOR UPDATE)
 const notifyRecipients = async (announcement, author, transaction) => {
   const waiting = announcement.forWaiting
     ? `UNION ALL
@@ -130,7 +103,6 @@ const notifyRecipients = async (announcement, author, transaction) => {
           replacements: {
             eventId: announcement.eventId,
             authorId: author.id,
-            // только id объявления и тип: заголовок, текст и ссылки в уведомление не попадают
             payload: JSON.stringify({ announcement: String(announcement.id), kind: announcement.kind }),
             dedupKey: `announcement:${announcement.id}`
           },
@@ -140,8 +112,6 @@ const notifyRecipients = async (announcement, author, transaction) => {
   )
   return rows.map((r) => r.id)
 }
-
-// --- чтение ---
 
 const list = async (eventId, user) => {
   const event = await findEvent(eventId, user)
@@ -155,8 +125,6 @@ const list = async (eventId, user) => {
   return rows.map((a) => a.toJSON())
 }
 
-// Одно объявление (переход из уведомления). Удаленное – 410 только тем, у кого был доступ: кто видит такие
-// объявления сейчас или получил уведомление о нем; остальным – 404, как будто объявления нет
 const get = async (id, user) => {
   const announcement = await Announcement.findByPk(id)
   const notFound = () => ApiError.notFound('Объявление не найдено')
@@ -175,8 +143,6 @@ const get = async (id, user) => {
   return announcement.toJSON()
 }
 
-// --- изменение ---
-
 const create = async (eventId, user, data) => {
   const result = await sequelize.transaction(async (transaction) => {
     const event = await findEvent(eventId, user, transaction, transaction.LOCK.UPDATE)
@@ -189,7 +155,6 @@ const create = async (eventId, user, data) => {
     }
     const content = prepareContent({ title: data.title, body: data.body, links: data.links || [] }, { kind, audience }, event)
 
-    // лимит частоты – все созданные за 24 часа, включая удаленные; лимит неудаленных – отдельно
     const recent = await Announcement.findAll({
       where: { eventId, createdAt: { [Op.gt]: new Date(Date.now() - DAY) } },
       attributes: ['createdAt'],
@@ -214,13 +179,11 @@ const create = async (eventId, user, data) => {
   return result.announcement.toJSON()
 }
 
-// Блокировки правки и удаления: мероприятие FOR SHARE, затем объявление FOR UPDATE
 const lockForChange = async (id, user, transaction) => {
   const found = await Announcement.findByPk(id, { transaction, attributes: ['id', 'eventId'] })
   if (!found) throw ApiError.notFound('Объявление не найдено')
   const event = await Event.findByPk(found.eventId, { transaction, lock: transaction.LOCK.SHARE })
   if (!event || !canManageEvent(user, event)) {
-    // посторонний не узнает, существует ли объявление
     if (event && event.status !== 'draft' && (await accessOf(event, user, transaction)).participant) {
       throw ApiError.forbidden('Объявления изменяет организатор мероприятия или администратор')
     }
@@ -255,8 +218,6 @@ const update = async (id, user, data) => {
   return result.announcement.toJSON()
 }
 
-// Мягкое удаление без восстановления: содержимое стирается, служебные поля остаются (тип, аудитория, даты).
-// Повторное удаление ничего не меняет
 const remove = async (id, user) => {
   const event = await sequelize.transaction(async (transaction) => {
     const { event: e, announcement } = await lockForChange(id, user, transaction)

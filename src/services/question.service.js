@@ -5,23 +5,6 @@ const { assertCanManageEvent, canManageEvent } = require('./access')
 const eventService = require('./event.service')
 const ApiError = require('../utils/ApiError')
 
-// Вопросы регистрационной формы (К1).
-//
-// Правила:
-// - вопросами управляют владелец мероприятия и администратор; менять набор можно до начала
-//   и не у отмененного мероприятия;
-// - до 10 действующих (не скрытых) вопросов;
-// - до фиксации вопрос меняется свободно и может быть удален;
-// - вопрос фиксируется (locked_at) первой регистрацией мероприятия: существующие – в момент этой регистрации,
-//   добавленные позже – сразу при создании; после этого нельзя менять
-//   тип, формулировку и варианты, делать обязательным и удалять; можно менять подсказку и порядок,
-//   снимать обязательность и скрывать (окончательно). Фиксация не зависит от числа ответов
-//   и не снимается при отменах, удалении аккаунтов и очистке ответов;
-// - после первой регистрации мероприятия (events.form_locked_at) новые вопросы только необязательные;
-// - любое изменение набора увеличивает events.form_version; запись и правка ответов сверяют версию
-//   в той же транзакции, где строка мероприятия заблокирована, поэтому изменение формы и запись
-//   выполняются по очереди.
-
 const MAX_ACTIVE = RegistrationQuestion.MAX_ACTIVE
 const MAX_TOTAL = RegistrationQuestion.MAX_TOTAL
 
@@ -31,7 +14,6 @@ const validationError = (details) => new ApiError(422, 'Ошибка валид�
 
 const newOptionId = () => `o${crypto.randomBytes(4).toString('hex')}`
 
-// Строка мероприятия под блокировкой: FOR UPDATE – для изменения формы, FOR SHARE – для правки ответов
 const lockEvent = async (eventId, transaction, mode = 'UPDATE') => {
   const event = await Event.findByPk(eventId, { transaction, lock: transaction.LOCK[mode] })
   if (!event) throw ApiError.notFound('Мероприятие не найдено')
@@ -51,8 +33,6 @@ const formChanged = (event, questions) => new ApiError(409,
     extra: { form: formOf(event, questions) }
   })
 
-// Версия формы, которую видел пользователь. Без версии запись проходит, только если вопросов нет:
-// так запись в один клик остается, а появившиеся вопросы нельзя пропустить
 const assertFormVersion = (event, questions, formVersion) => {
   if (formVersion === undefined ? questions.length > 0 : formVersion !== event.formVersion) {
     throw formChanged(event, questions)
@@ -83,7 +63,6 @@ const answersCounts = async (eventId, transaction) => {
   return new Map(rows.map((r) => [String(r.question_id), r.count]))
 }
 
-// Варианты при правке незафиксированного вопроса: переданный id сохраняется, новые получают id
 const buildOptions = (input, current = []) => {
   const known = new Set(current.map((o) => o.id))
   const unknown = input.findIndex((o) => o.id && !known.has(o.id))
@@ -91,14 +70,6 @@ const buildOptions = (input, current = []) => {
   return input.map((o) => ({ id: o.id || newOptionId(), label: o.label }))
 }
 
-// --- чтение ---
-
-// Форма мероприятия. Всем – действующие вопросы опубликованного мероприятия (черновик – только
-// управляющим) и formVersion. Управляющим – еще скрытые вопросы, фиксация и число ответов.
-// Пользователю без активной регистрации – подстановка ответов из последней отмененной регистрации
-// на те же нескрытые вопросы (они зафиксированы, значит не менялись); подтверждает он их сам.
-// Если после этой отмены пользователь стоял в листе ожидания и вышел (или очередь закрылась), его ответы
-// удалены вместе с записью очереди – тогда подстановки нет: удаленные ответы не возвращаются (К2)
 const list = async (eventId, user) => {
   const event = await eventService.findOrFail(eventId, user)
   const questions = await allQuestions(eventId)
@@ -137,8 +108,6 @@ const prefillFor = async (event, user, questions) => {
     .map((a) => ({ question: String(a.questionId), value: a.value }))
 }
 
-// --- изменение набора вопросов ---
-
 const create = (eventId, user, data) => sequelize.transaction(async (transaction) => {
   const event = await lockEvent(eventId, transaction)
   assertCanManageEvent(user, event)
@@ -162,7 +131,6 @@ const create = (eventId, user, data) => sequelize.transaction(async (transaction
     help: data.help ?? '',
     required: Boolean(data.required),
     options: data.kind === 'choice' ? buildOptions(data.options) : [],
-    // у мероприятия уже есть регистрации – вопрос зафиксирован сразу при создании
     lockedAt: event.formLockedAt ? new Date() : null
   }, { transaction })
   await bumpVersion(event, transaction)
@@ -223,7 +191,6 @@ const update = (eventId, questionId, user, data) => sequelize.transaction(async 
   return question.toManagerJSON(counts.get(String(question.id)) || 0)
 })
 
-// Порядок: передаются все действующие вопросы в нужном порядке; скрытые остаются после них
 const reorder = (eventId, user, { ids }) => sequelize.transaction(async (transaction) => {
   const event = await lockEvent(eventId, transaction)
   assertCanManageEvent(user, event)
@@ -248,7 +215,6 @@ const reorder = (eventId, user, { ids }) => sequelize.transaction(async (transac
   return fresh.map((q) => q.toManagerJSON(counts.get(String(q.id)) || 0))
 })
 
-// Удаление – только незафиксированного вопроса (до первой регистрации после его появления)
 const remove = (eventId, questionId, user) => sequelize.transaction(async (transaction) => {
   const event = await lockEvent(eventId, transaction)
   assertCanManageEvent(user, event)
@@ -261,10 +227,6 @@ const remove = (eventId, questionId, user) => sequelize.transaction(async (trans
   await bumpVersion(event, transaction)
 })
 
-// --- ответы ---
-
-// Проверка ответов по действующим вопросам. Возвращает строки для registration_answers.
-// Ошибки – по каждому вопросу: field = answers.<id вопроса>
 const normalizeAnswers = (questions, answers = []) => {
   const byId = new Map(questions.map((q) => [String(q.id), q]))
   const given = new Map()
@@ -297,7 +259,6 @@ const normalizeAnswers = (questions, answers = []) => {
     } else {
       if (value !== undefined && typeof value !== 'boolean') { fail('Ответ на флажок – true или false'); continue }
       if (q.required && value !== true) { fail('Отметьте обязательный флажок'); continue }
-      // у необязательного флажка «не отмечено» хранится как false
       rows.push({ questionId: q.id, checked: value === true })
     }
   }
@@ -305,8 +266,6 @@ const normalizeAnswers = (questions, answers = []) => {
   return rows
 }
 
-// Первая регистрация после появления вопросов фиксирует их структуру; первая регистрация
-// мероприятия – и всю форму (дальше новые вопросы только необязательные)
 const lockForm = async (eventId, transaction) => {
   const replacements = { eventId }
   await sequelize.query(
@@ -319,15 +278,11 @@ const lockForm = async (eventId, transaction) => {
   )
 }
 
-// Где хранятся ответы: у регистрации (К1) или у записи листа ожидания (К2). Правила проверки
-// и сохранения общие – normalizeAnswers и saveAnswers, отдельной реализации для очереди нет
 const ANSWER_STORES = {
   registration: { model: RegistrationAnswer, key: 'registrationId' },
   waitlist: { model: WaitlistAnswer, key: 'entryId' }
 }
 
-// Проверка ответов при записи или постановке в очередь: версия формы (без версии – только если вопросов нет)
-// и значения по действующим вопросам. Возвращает строки ответов
 const checkAnswers = async (event, { formVersion, answers }, transaction, { strictVersion = false } = {}) => {
   const questions = await allQuestions(event.id, transaction)
   const active = questions.filter((q) => !q.isHidden)
@@ -339,9 +294,6 @@ const checkAnswers = async (event, { formVersion, answers }, transaction, { stri
   return { rows: normalizeAnswers(questions, answers), active }
 }
 
-// Сохранение ответов владельца (регистрации или записи очереди). replace – правка: прежние ответы
-// на действующие вопросы заменяются, ответы на скрытые вопросы остаются как были.
-// Ответы фиксируют форму (lockForm)
 const saveAnswers = async (store, ownerId, event, { rows, active }, transaction, { replace = false } = {}) => {
   const { model, key } = ANSWER_STORES[store]
   if (replace && active.length) {
@@ -353,17 +305,10 @@ const saveAnswers = async (store, ownerId, event, { rows, active }, transaction,
   }
 }
 
-// Ответы при записи. Строка мероприятия уже заблокирована бронью места (reserveSeat)
 const applyOnRegister = async (event, registration, data, transaction) => {
   await saveAnswers('registration', registration.id, event, await checkAnswers(event, data, transaction), transaction)
 }
 
-// Правка своих ответов: только владелец, активная регистрация, опубликованное мероприятие до начала.
-// Закрытие приема регистраций и срок записи не мешают. Место, регистрация и напоминания не меняются.
-// Ответы на скрытые вопросы остаются как были и не редактируются
-// Правка ответов владельцем (регистрации или записи очереди) – общая часть.
-// Порядок блокировок – как везде: сначала строка мероприятия (FOR SHARE: изменение формы FOR UPDATE ждет
-// окончания правки и наоборот), затем строка владельца (FOR UPDATE: правка и отмена/выход выполняются по очереди)
 const editAnswers = async ({ store, Model: OwnerModel, id, user, data, notFound, assertState }) => {
   await sequelize.transaction(async (transaction) => {
     const found = await OwnerModel.findByPk(id, { transaction, attributes: ['id', 'eventId', 'userId'] })
@@ -394,9 +339,6 @@ const updateAnswers = (registrationId, user, data) => editAnswers({
   }
 })
 
-// Ответы регистраций с формулировками (включая скрытые вопросы – только в контексте этих ответов).
-// display – значение для людей: текст, название варианта, «да»/«нет»
-// store – registration (ответы регистраций) или waitlist (ответы записей листа ожидания)
 const answersFor = async (ownerIds, transaction, store = 'registration') => {
   const map = new Map()
   if (!ownerIds.length) return map
@@ -426,7 +368,6 @@ const displayValue = (question, answer) => {
   return answer.textValue
 }
 
-// Число действующих вопросов по мероприятиям
 const activeCounts = async (eventIds) => {
   if (!eventIds.length) return new Map()
   const rows = await sequelize.query(

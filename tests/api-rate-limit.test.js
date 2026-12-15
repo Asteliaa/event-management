@@ -1,4 +1,3 @@
-// Общий лимит запросов на /api/v1 (API_RATE_LIMIT запросов за 15 минут на IP)
 process.env.TEST_RATE_LIMIT = '1'
 process.env.API_RATE_LIMIT = '5'
 const request = require('supertest')

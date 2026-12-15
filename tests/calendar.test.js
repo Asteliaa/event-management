@@ -1,4 +1,3 @@
-// «Добавить в календарь»: GET /events/:id/calendar.ics по RFC 5545
 const request = require('supertest')
 const app = require('../src/app')
 const { escapeText, fold } = require('../src/utils/ics')
@@ -10,7 +9,6 @@ const api = '/api/v1/events'
 const SECRET = 'https://meet.example.com/secret-room-777'
 const ics = (id) => request(app).get(`${api}/${id}/calendar.ics`)
 
-// Строки файла после «разворачивания» переносов (CRLF + пробел)
 const unfold = (text) => text.replace(/\r\n /g, '').split('\r\n')
 const prop = (lines, name) => lines.filter((l) => l.startsWith(`${name}:`) || l.startsWith(`${name};`))
 
@@ -29,7 +27,7 @@ describe('calendar.ics', () => {
     expect(res.headers['content-type']).toMatch('text/calendar')
     expect(res.headers['content-disposition']).toMatch(`event-${event.id}.ics`)
     expect(res.text.endsWith('\r\n')).toBe(true)
-    expect(res.text.replace(/\r\n/g, '')).not.toMatch(/\n/)   // только CRLF
+    expect(res.text.replace(/\r\n/g, '')).not.toMatch(/\n/)
     const lines = unfold(res.text)
     expect(lines[0]).toBe('BEGIN:VCALENDAR')
     expect(lines).toEqual(expect.arrayContaining([
@@ -43,7 +41,6 @@ describe('calendar.ics', () => {
     expect(prop(lines, 'DTSTAMP')[0]).toMatch(/^DTSTAMP:\d{8}T\d{6}Z$/)
     expect(prop(lines, 'DESCRIPTION')[0]).toContain(`/events/${event.id}`)
     expect(prop(lines, 'DESCRIPTION')[0]).toContain('Доклады о веб-разработке')
-    // длина каждой физической строки – не больше 75 байт
     for (const line of res.text.split('\r\n')) expect(Buffer.byteLength(line, 'utf8')).toBeLessThanOrEqual(75)
   })
 
@@ -58,7 +55,6 @@ describe('calendar.ics', () => {
     expect(prop(lines, 'DESCRIPTION')[0]).toMatch(/^DESCRIPTION:Строка 1\\nСтрока 2\\n\\nКарточка/)
     expect(prop(lines, 'LOCATION')[0]).toBe('LOCATION:Минск\\, Зал А\\; вход с торца')
     expect(escapeText('a\r\nb')).toBe('a\\nb')
-    // перенос не разрывает многобайтовый символ
     const folded = fold(`SUMMARY:${'Ж'.repeat(60)}`)
     for (const part of folded.split('\r\n')) expect(Buffer.byteLength(part, 'utf8')).toBeLessThanOrEqual(75)
     expect(folded.replace(/\r\n /g, '')).toBe(`SUMMARY:${'Ж'.repeat(60)}`)

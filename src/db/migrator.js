@@ -1,5 +1,3 @@
-// Версионируемые миграции схемы (Umzug). Примененные миграции записываются в таблицу sequelize_meta
-// (имя файла миграции), поэтому повторный запуск применяет только новые
 const path = require('node:path')
 const { Umzug, SequelizeStorage } = require('umzug')
 const { sequelize } = require('./index')

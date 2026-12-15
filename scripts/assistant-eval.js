@@ -1,10 +1,3 @@
-#!/usr/bin/env node
-// Оценка помощника Грид: правила против языковой модели на tests/assistant/eval.json (40 случаев).
-// Запускается только вручную, в CI не входит: npm run assistant:eval
-//   Правила работают всегда. Модель – если заданы AI_API_KEY и AI_MODEL (и при необходимости AI_BASE_URL, AI_JSON_MODE);
-//   без ключа режим модели помечается «не запускалось, нужен ключ». Ключ нигде не печатается и не сохраняется.
-// Проверяется шаг 1 (понять запрос): действие и фильтры. Поиск по БД и шаг 2 (ответ) в оценке не участвуют.
-// Результат: таблица в docs/state/test-runs/<дата>_assistant_eval.txt (--out <файл> задает другой путь, --no-write только печатает).
 const fs = require('node:fs')
 const path = require('node:path')
 const rules = require('../src/assistant/rules')
@@ -12,8 +5,7 @@ const time = require('../src/assistant/time')
 const { understandWithLlm } = require('../src/assistant/service')
 const llmClient = require('../src/assistant/llmClient')
 
-// Контекст как в демо-данных: категории из seed и города для проверки падежей и опечаток
-const NOW = new Date('2026-12-09T10:00:00Z') // среда, 9 декабря 2026, 11:00 по Варшаве
+const NOW = new Date('2026-12-09T10:00:00Z')
 const TZ = 'Europe/Warsaw'
 const CATEGORIES = [
   { id: '1', name: 'IT и разработка', eventsCount: 5 },
@@ -25,7 +17,6 @@ const CATEGORIES = [
 const CITIES = ['Брест', 'Варшава', 'Гродно', 'Минск']
 const ctx = { now: NOW, tz: TZ, categories: CATEGORIES, cities: CITIES }
 
-// Эталонные календарные дни для ключа dates (в поясе пользователя)
 const DAYS = {
   today: ['2026-12-09', '2026-12-09'],
   tomorrow: ['2026-12-10', '2026-12-10'],
@@ -40,12 +31,10 @@ const GROUPS = [
   ['multi_turn', 'многоходовые'],
   ['offtopic', 'не по теме']
 ]
-// timeTo выставляют только правила («утром»), модели он не нужен: в сравнении не участвует
 const IGNORED = new Set(['timeTo'])
 
 const day = (iso) => (iso ? time.isoDate(new Date(iso), TZ) : undefined)
 
-// Совпали ли фильтры: все ожидаемые поля есть и нет лишних
 const filtersMatch = (expected, actual) => {
   const exp = { ...expected }
   const act = Object.fromEntries(Object.entries(actual || {}).filter(([k]) => !IGNORED.has(k)))
@@ -150,7 +139,6 @@ const main = async () => {
 
   let modelNote
   if (llmClient.isConfigured()) {
-    // бесплатный тариф Groq: 30 запросов в минуту, между случаями пауза
     const modelResults = await evaluate(cases, (messages) => understandWithLlm(llmClient, messages, ctx), 2300)
     parts.push(table(`РЕЖИМ МОДЕЛИ (AI_MODEL=${process.env.AI_MODEL})`, modelResults))
     modelNote = 'запускалось'

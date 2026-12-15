@@ -1,9 +1,3 @@
-// Смоук-тест нагрузки: 50 участников одновременно записываются на мероприятие с 20 местами.
-// Ожидание: ровно 20 записей «registered», остальные 30 получают 409 (мест нет, в лист ожидания встают отдельным запросом), перепродажи нет, ошибок 5xx нет.
-// Запуск: SMOKE_BASE_URL=https://адрес SMOKE_ORGANIZER_PASSWORD=… node scripts/smoke-registrations.js
-// Создаёт 50 временных учётных записей @example.test и одно мероприятие «Смоук-тест»; в production запускать
-// только с согласия владельца (мероприятие потом отменить), лимит входа и регистрации (20 за 15 минут с одного IP)
-// на стенде нужно поднять через AUTH_RATE_LIMIT.
 const { randomBytes } = require('node:crypto')
 const BASE = (process.env.SMOKE_BASE_URL || 'http://localhost:5000').replace(/\/$/, '')
 const API = `${BASE}/api/v1`

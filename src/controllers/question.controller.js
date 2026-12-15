@@ -1,6 +1,5 @@
 const questionService = require('../services/question.service')
 
-// Вопросы регистрационной формы (К1)
 const list = async (req, res) => res.json(await questionService.list(req.params.id, req.user))
 
 const create = async (req, res) => {
@@ -16,7 +15,6 @@ const remove = async (req, res) => {
   res.status(204).send()
 }
 
-// PUT /registrations/:id/answers – участник меняет свои ответы до начала мероприятия
 const updateAnswers = async (req, res) => res.json(await questionService.updateAnswers(req.params.id, req.user, req.body))
 
 module.exports = { list, create, update, reorder, remove, updateAnswers }

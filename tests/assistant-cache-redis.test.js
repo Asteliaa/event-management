@@ -1,4 +1,3 @@
-// Кеш помощника в Redis: ключ с TTL 10 минут, общий для экземпляров; при отказе Redis – в памяти. Нужен TEST_REDIS_URL
 const { createClient } = require('redis')
 
 const REDIS_URL = process.env.TEST_REDIS_URL

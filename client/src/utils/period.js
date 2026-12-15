@@ -1,4 +1,3 @@
-// Границы периода для параметров from/to запроса (понедельник – воскресенье, локальное время)
 export function periodRange (period, now = new Date()) {
   if (!period) return {}
   const day = new Date(now.getFullYear(), now.getMonth(), now.getDate())

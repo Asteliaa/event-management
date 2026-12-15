@@ -1,6 +1,3 @@
-// Время мероприятия в его поясе для писем. Правила те же, что у formatEventMoment на клиенте
-// (client/src/utils/format.js): русская локаль, время по поясу мероприятия. В письме пояс показывается всегда,
-// потому что пояс получателя неизвестен: «5 декабря 2026 г., 18:00 (Europe/Minsk, GMT+3)»
 const formatters = new Map()
 const fmt = (options, timeZone) => {
   const key = JSON.stringify([options, timeZone])

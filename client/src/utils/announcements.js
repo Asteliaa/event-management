@@ -1,5 +1,3 @@
-// Объявления (К3): подписи, черновик формы, тело запроса, проверка до отправки и якорь в адресе.
-// Окончательные правила (разбор адресов, закрытая ссылка, лимиты, окно публикации) проверяет сервер
 export const LIMITS = { title: 120, body: 2000, links: 5, label: 100, url: 500, windowDays: 30 }
 
 export const KIND_LABELS = { info: 'Объявление', materials: 'Материалы' }
@@ -18,7 +16,6 @@ export const draftOf = (a) => ({
   links: a.links.map((l) => ({ url: l.url, label: l.label })),
 })
 
-// Тело запроса: при правке тип и аудитория не передаются (они неизменяемы)
 export function toBody (draft, { editing = false } = {}) {
   const content = {
     title: draft.title.trim(),
@@ -29,7 +26,6 @@ export function toBody (draft, { editing = false } = {}) {
   return { kind: draft.kind, audience: draft.kind === 'materials' ? 'participants' : draft.audience, ...content }
 }
 
-// Быстрая проверка до отправки; ключи – как поля ошибок сервера без префикса body.
 export function validateDraft (draft) {
   const errors = {}
   const title = draft.title.trim()
@@ -47,16 +43,12 @@ export function validateDraft (draft) {
   return errors
 }
 
-// Ссылка открывается, только если это https-адрес (сервер сохраняет только такие; проверка – на случай подмены ответа)
-
-// Можно ли еще публиковать и изменять: опубликовано и не прошло 30 дней после окончания
 export function canWrite (event, now = Date.now()) {
   if (event.status !== 'published') return false
   const end = new Date(event.endsAt || event.startsAt).getTime()
   return !Number.isFinite(end) || end + LIMITS.windowDays * 864e5 > now
 }
 
-// Якорь объявления в адресе: #announcement-<id>
 export const anchorId = (id) => `announcement-${id}`
 export function anchorFromHash (hash) {
   const m = /^#announcement-(\d{1,19})$/.exec(hash || '')

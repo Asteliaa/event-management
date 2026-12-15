@@ -9,7 +9,6 @@ const reminderService = require('./reminder.service')
 const waitlist = require('./waitlist-core')
 const chat = require('./chat.service')
 
-// id добавлен последним ключом, чтобы порядок при равных значениях был стабильным (важно для пагинации)
 const SORTS = {
   date: [['startsAt', 'ASC'], ['id', 'ASC']],
   '-date': [['startsAt', 'DESC'], ['id', 'DESC']],
@@ -19,9 +18,6 @@ const SORTS = {
 
 const includeCategory = { association: 'category', attributes: ['id', 'name', 'slug', 'color'] }
 
-// Условие WHERE из параметров запроса каталога
-// Каталог показывает только опубликованные мероприятия: черновики видят владелец и администратор,
-// отмененные доступны по ссылке и в профиле участника
 const buildFilter = ({ search, type, category, city, tag, online, from, to, when }) => {
   const and = [{ status: 'published' }]
   if (search) {
@@ -36,7 +32,6 @@ const buildFilter = ({ search, type, category, city, tag, online, from, to, when
   }
   if (type) and.push({ type })
   if (category) and.push({ categoryId: category })
-  // город – точное совпадение без учета регистра
   if (city) and.push(sequelize.where(sequelize.fn('lower', sequelize.col('location_city')), city.toLowerCase()))
   if (tag) and.push({ tags: { [Op.contains]: [tag] } })
   if (online !== undefined) and.push(online ? { locationOnline: true } : { locationOnline: { [Op.not]: true } })
@@ -64,7 +59,6 @@ const list = async (query) => {
   return pageResult(rows, count, page)
 }
 
-// Мероприятие для просмотра: черновик существует только для владельца и администратора
 const findOrFail = async (id, user) => {
   const event = await Event.findByPk(id, {
     include: [includeCategory, { association: 'organizer', attributes: ['id', 'name'] }]
@@ -73,8 +67,6 @@ const findOrFail = async (id, user) => {
   return event
 }
 
-// Карточка мероприятия; для вошедшего пользователя добавляется его регистрация,
-// напоминания и признак «в избранном»
 const getById = async (id, user) => {
   const event = await findOrFail(id, user)
   const canManage = canManageEvent(user, event)
@@ -90,10 +82,8 @@ const getById = async (id, user) => {
       myRegistration: registration ? registration.toJSON() : null,
       myReminders: reminders.map((r) => r.toJSON()),
       isFavorite: favorite > 0,
-      // своя ожидающая запись (К2): ссылки подключения и чата у ожидающего нет
       myWaitlist
     }
-    // ссылка подключения – активному участнику опубликованного мероприятия, пока оно не завершилось
     if (registration && event.status === 'published' && event.phase !== 'finished') event.revealLink()
   }
   if (canManage) {
@@ -103,14 +93,12 @@ const getById = async (id, user) => {
   return { ...event.toJSON(), canManage, ...extra }
 }
 
-// Поля запроса → атрибуты модели (location раскладывается по столбцам, category → categoryId)
 const toAttributes = (data) => {
   const attrs = {}
   for (const [key, value] of Object.entries(data)) {
     if (key === 'location') Object.assign(attrs, Event.locationToColumns(value))
     else if (key === 'category') attrs.categoryId = value
     else if (key === 'organizer') attrs.organizerId = value
-    // null в запросе – очистить необязательное поле; у полей со значением по умолчанию – вернуть его
     else if (value === null && key === 'description') attrs.description = ''
     else if (value === null && key === 'coverUrl') attrs.coverUrl = ''
     else if (value === null && key === 'tags') attrs.tags = []
@@ -119,7 +107,6 @@ const toAttributes = (data) => {
   return attrs
 }
 
-// Новый владелец мероприятия (передает администратор): организатор или администратор
 const assertOrganizerCandidate = async (userId, transaction) => {
   const owner = await User.findByPk(userId, { transaction, attributes: ['id', 'role', 'blocked'] })
   if (!owner || !['organizer', 'admin'].includes(owner.role)) {
@@ -139,8 +126,6 @@ const validationError = (details) => new ApiError(422, 'Ошибка валид�
 
 const LOCATION_ATTRS = ['locationCity', 'locationVenue', 'locationOnline', 'locationUrl']
 
-// Требования к мероприятию, которое публикуется (или уже опубликовано и изменяется):
-// корректные начало и окончание, данные выбранного формата, срок регистрации не позже начала
 const publicationErrors = (e) => {
   const details = []
   if (!e.startsAt) details.push({ field: 'body.startsAt', message: 'Для публикации укажите начало' })
@@ -173,8 +158,6 @@ const assertPublishable = (e) => {
   if (details.length) throw validationError(details)
 }
 
-// Полная проверка при публикации (в том числе повторной – после снятия с публикации):
-// требования публикации, порядок дат, начало в будущем, срок регистрации еще не истек
 const assertCanPublishNow = (e) => {
   const details = publicationErrors(e)
   const now = new Date()
@@ -188,10 +171,6 @@ const assertCanPublishNow = (e) => {
   if (details.length) throw validationError(details)
 }
 
-// Что можно менять у опубликованного мероприятия после начала.
-// Идет: начало, часовой пояс, формат, вместимость и параметры регистрации зафиксированы; окончание можно
-// только продлить; место и ссылку можно исправить (участники получают уведомление).
-// Завершено: можно исправить только описание (и передать мероприятие – это делает администратор)
 const EDITABLE_AFTER_START = {
   live: ['title', 'description', 'coverUrl', 'tags', 'categoryId', 'organizerId', 'endsAt', 'locationCity', 'locationVenue', 'locationUrl'],
   finished: ['description', 'organizerId']
@@ -213,8 +192,6 @@ const comparable = (v) => {
   return String(v)
 }
 
-// Атрибуты запроса, значение которых действительно отличается от текущего
-// (клиент может прислать форму целиком, вместе с неизменными полями)
 const changedAttributes = (event, attrs) => Object.keys(attrs).filter((k) => comparable(event.get(k)) !== comparable(attrs[k]))
 
 const assertEditableAfterStart = (event, attrs) => {
@@ -236,13 +213,10 @@ const assertEditableAfterStart = (event, attrs) => {
   }
 }
 
-// Результат действий владельца или администратора: ссылка подключения им доступна
 const reload = async (id) => (await Event.findByPk(id, {
   include: [includeCategory, { association: 'organizer', attributes: ['id', 'name'] }]
 })).revealLink()
 
-// Создает организатор или администратор; владелец – создатель (администратор может сразу назначить другого).
-// По умолчанию создается черновик; status = published – создать и сразу опубликовать
 const create = async (data, user) => {
   await assertOrganizerChange(data, user)
   const attrs = { organizerId: user.id, ...toAttributes(data), status: data.status || 'draft' }
@@ -258,16 +232,9 @@ const create = async (data, user) => {
 
 const sameTime = (a, b) => (a ? a.getTime() : null) === (b ? b.getTime() : null)
 
-// Изменение мероприятия. Отмененное не изменяется. Для опубликованного:
-// - перенос начала или окончания – новая версия расписания, пересчет напоминаний и уведомление участникам;
-//   у завершенного мероприятия расписание не меняется;
-// - смена места, формата или ссылки – уведомление участникам, напоминания не затрагиваются;
-// - после изменения мероприятие по-прежнему должно удовлетворять требованиям публикации.
-// Все изменения и уведомления – одна транзакция; отправка в Socket.IO – после фиксации
 const update = async (id, data, user) => {
   const attrs = toAttributes(data)
   const { eventId, notificationIds, previousOwner } = await sequelize.transaction(async (transaction) => {
-    // блокировка строки: регистрации и планировщик напоминаний ждут окончания изменения
     const event = await Event.findByPk(id, { transaction, lock: transaction.LOCK.UPDATE })
     if (!event || (event.status === 'draft' && !canManageEvent(user, event))) throw ApiError.notFound('Мероприятие не найдено')
     assertCanManageEvent(user, event)
@@ -302,7 +269,6 @@ const update = async (id, data, user) => {
           eventId: event.id,
           type: 'event_rescheduled',
           payload: {
-            // extended – идущее мероприятие продлено (начало не менялось)
             kind: before.phase === 'live' ? 'extended' : 'rescheduled',
             startsAt: event.startsAt,
             endsAt: event.endsAt,
@@ -317,7 +283,6 @@ const update = async (id, data, user) => {
       }
       const locationChanged = LOCATION_ATTRS.filter((a) => event.get(a) !== beforeLocation[a])
       if (locationChanged.length) {
-        // ссылка подключения в уведомление не попадает – только признак, что она изменилась
         ids.push(...await notificationService.createForEventParticipants({
           eventId: event.id,
           type: 'event_location_changed',
@@ -331,8 +296,6 @@ const update = async (id, data, user) => {
           includeWaiting: true
         }, transaction))
       }
-      // увеличение или снятие вместимости, открытие приема, продление срока записи – освободившиеся
-      // места занимает очередь по порядку. Пауза (прием закрыт) и истекший срок продвижение не допускают
       ids.push(...(await waitlist.promote(event.id, transaction)).notificationIds)
     } else {
       await event.save({ transaction })
@@ -340,12 +303,10 @@ const update = async (id, data, user) => {
     return { eventId: event.id, notificationIds: ids, previousOwner: beforeOwner !== event.organizerId ? beforeOwner : null }
   })
   await notificationService.deliver(notificationIds)
-  // прежний владелец (после передачи мероприятия) теряет доступ к чату, если он не участник
   if (previousOwner) notify.revokeChat(previousOwner, eventId, 'ownership_transferred')
   return reload(eventId)
 }
 
-// Действия с состоянием публикации. Строка мероприятия блокируется на время действия
 const withLockedEvent = (id, user, fn) => sequelize.transaction(async (transaction) => {
   const event = await Event.findByPk(id, { transaction, lock: transaction.LOCK.UPDATE })
   if (!event || (event.status === 'draft' && !canManageEvent(user, event))) throw ApiError.notFound('Мероприятие не найдено')
@@ -353,8 +314,6 @@ const withLockedEvent = (id, user, fn) => sequelize.transaction(async (transacti
   return fn(event, transaction)
 })
 
-// Публикация черновика (в том числе повторная) – полная проверка: начало и окончание (начало – в будущем),
-// данные формата, срок регистрации не истек и не позже начала
 const publish = async (id, user) => {
   const eventId = await withLockedEvent(id, user, async (event, transaction) => {
     if (event.status !== 'draft') throw ApiError.conflict('Опубликовать можно только черновик', 'EVENT_NOT_DRAFT')
@@ -365,9 +324,6 @@ const publish = async (id, user) => {
   return reload(eventId)
 }
 
-// Снятие с публикации (в черновик) – исправление ошибочной публикации: только до начала и только если
-// на мероприятие никогда не регистрировались (отмененные регистрации тоже считаются). В остальных случаях
-// мероприятие отменяют. Повторная публикация проходит ту же проверку, что и первая
 const unpublish = async (id, user) => {
   const eventId = await withLockedEvent(id, user, async (event, transaction) => {
     if (event.status !== 'published') throw ApiError.conflict('Снять с публикации можно только опубликованное мероприятие', 'EVENT_NOT_PUBLISHED')
@@ -383,11 +339,6 @@ const unpublish = async (id, user) => {
   return reload(eventId)
 }
 
-// Отмена опубликованного мероприятия: история регистраций сохраняется (регистрации и отметки
-// о посещении остаются как были), регистрация закрывается (бронь требует status = published),
-// ожидающие напоминания отменяются, активные участники и ожидающие в листе ожидания получают уведомление,
-// лист ожидания закрывается (ответы очереди удаляются) – в одной транзакции.
-// Идущее мероприятие отменяется только с причиной
 const cancel = async (id, user, { reason } = {}) => {
   const { eventId, ids } = await withLockedEvent(id, user, async (event, transaction) => {
     if (event.status === 'cancelled') throw ApiError.conflict('Мероприятие уже отменено', 'EVENT_CANCELLED')
@@ -398,7 +349,6 @@ const cancel = async (id, user, { reason } = {}) => {
     }
     await event.update({ status: 'cancelled', cancelledAt: new Date(), cancelReason: reason || null }, { transaction })
     await reminderService.cancelForEvent(event.id, transaction)
-    // уведомление получают и участники, и ожидающие в листе ожидания; затем очередь закрывается
     const created = await notificationService.createForEventParticipants({
       eventId: event.id,
       type: 'event_cancelled',
@@ -410,15 +360,10 @@ const cancel = async (id, user, { reason } = {}) => {
     return { eventId: event.id, ids: created }
   })
   await notificationService.deliver(ids)
-  // чат отмененного мероприятия становится доступен только для чтения
   notify.toRooms([notify.rooms.event(String(eventId))], 'chat:readonly', { eventId: String(eventId) })
   return reload(eventId)
 }
 
-// Удаление – только черновика без регистраций: история участия не уничтожается,
-// опубликованное мероприятие снимают с публикации или отменяют.
-// Избранное черновика удаляет PostgreSQL (ON DELETE CASCADE). Сообщения чата хранятся в MongoDB
-// и удаляются после фиксации; если MongoDB недоступна – сверкой после ее восстановления
 const remove = async (id, user) => {
   const removed = await withLockedEvent(id, user, async (event, transaction) => {
     if (event.status !== 'draft') {
@@ -434,7 +379,6 @@ const remove = async (id, user) => {
   return removed
 }
 
-// Мероприятия организатора (для администратора – все) с числом активных и отмененных регистраций
 const listManaged = async (user, query) => {
   const where = isAdmin(user) && query.all ? {} : { organizerId: user.id }
   if (query.status) where.status = query.status
@@ -443,7 +387,6 @@ const listManaged = async (user, query) => {
   const { rows, count } = await Event.findAndCountAll({
     where,
     include: [includeCategory, { association: 'organizer', attributes: ['id', 'name'] }],
-    // черновики без даты – первыми
     order: [[sequelize.literal('starts_at IS NULL'), 'DESC'], ['startsAt', 'DESC'], ['id', 'DESC']],
     offset: page.skip,
     limit: page.limit
@@ -466,7 +409,6 @@ const listManaged = async (user, query) => {
   return pageResult(items, count, page)
 }
 
-// Статистика одного мероприятия для его организатора и администратора
 const stats = async (id, user) => {
   const event = await Event.findByPk(id)
   if (!event || (event.status === 'draft' && !canManageEvent(user, event))) throw ApiError.notFound('Мероприятие не найдено')
@@ -495,7 +437,6 @@ const stats = async (id, user) => {
   }
 }
 
-// Похожие мероприятия: та же категория или общие теги, только будущие
 const similar = async (id, limit = 3) => {
   const event = await Event.findByPk(id)
   if (!event || event.status === 'draft') throw ApiError.notFound('Мероприятие не найдено')
@@ -509,7 +450,6 @@ const similar = async (id, limit = 3) => {
   })
 }
 
-// Список городов для фильтра каталога
 const cities = async () => {
   const rows = await sequelize.query(
         `SELECT DISTINCT location_city AS city FROM events

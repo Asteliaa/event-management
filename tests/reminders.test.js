@@ -9,7 +9,6 @@ useTestDB()
 
 const api = '/api/v1/reminders'
 const create = (user, body) => request(app).post(api).set('Authorization', user.auth).send(body)
-// Свои напоминания создаются только при активной регистрации; здесь – регистрация без автоматического напоминания
 const enroll = (event, ...users) => Promise.all(users.map((u) => Registration.create({ eventId: event.id, userId: u.id })))
 
 describe('CRUD напоминаний', () => {
@@ -76,7 +75,6 @@ describe('CRUD напоминаний', () => {
     expect((await request(app).delete(`${api}/${r.id}`).set('Authorization', user.auth)).status).toBe(204)
     expect((await Reminder.findByPk(r.id)).status).toBe('cancelled')
     expect((await request(app).get(api).set('Authorization', user.auth)).body).toEqual([])
-    // интервал отмененного напоминания можно снова использовать
     expect((await create(user, { event: event.id, offsetMinutes: 180 })).status).toBe(201)
   })
 })
@@ -88,8 +86,8 @@ describe('Планировщик напоминаний', () => {
     const user = await createUser()
     const event = await createEvent({ startsAt: new Date(Date.now() + 20 * 60e3) })
     await enroll(event, user)
-    await create(user, { event: event.id, offsetMinutes: 15 })   // через 5 минут
-    await create(user, { event: event.id, offsetMinutes: 5 })    // через 15 минут
+    await create(user, { event: event.id, offsetMinutes: 15 })
+    await create(user, { event: event.id, offsetMinutes: 5 })
 
     const emitted = []
     notify.setIO({ to: (rooms) => ({ emit: (name, payload) => emitted.push({ rooms, name, payload }) }) })
@@ -97,7 +95,7 @@ describe('Планировщик напоминаний', () => {
     expect(await scheduler.runOnce()).toBe(0)
     const later = new Date(Date.now() + 6 * 60e3)
     expect(await scheduler.runOnce(later)).toBe(1)
-    expect(await scheduler.runOnce(later)).toBe(0)      // повторно не отправляется
+    expect(await scheduler.runOnce(later)).toBe(0)
 
     expect(emitted).toHaveLength(1)
     expect(emitted[0]).toMatchObject({
@@ -105,7 +103,6 @@ describe('Планировщик напоминаний', () => {
       name: 'notification:new',
       payload: { type: 'reminder', payload: { offsetMinutes: 15, scheduleVersion: 1 }, event: { title: event.title } }
     })
-    // результат хранится в истории независимо от сокета
     expect(await Notification.count({ where: { userId: user.id, type: 'reminder' } })).toBe(1)
   })
 
@@ -125,7 +122,6 @@ describe('Планировщик напоминаний', () => {
     expect((await request(app).get(`${napi}/unread-count`).set('Authorization', user.auth)).body.unread).toBe(2)
     expect((await request(app).get(`${napi}?unread=true`).set('Authorization', user.auth)).body.data).toHaveLength(2)
 
-    // чужое уведомление недоступно
     const other = await createUser()
     expect((await request(app).patch(`${napi}/${first.id}`).set('Authorization', other.auth).send({ read: true })).status).toBe(404)
 
@@ -152,7 +148,6 @@ describe('Планировщик напоминаний', () => {
     await enroll(other, user)
     await create(user, { event: event.id, offsetMinutes: 15 })
     await create(user, { event: other.id, offsetMinutes: 15 })
-    // прямое изменение в БД, минуя сервис отмены (он сам отменил бы напоминания): проверяется защита планировщика
     await Event.update({ status: 'cancelled', cancelledAt: new Date() }, { where: { id: event.id } })
 
     const emitted = []
@@ -160,7 +155,6 @@ describe('Планировщик напоминаний', () => {
     const later = new Date(Date.now() + 6 * 60e3)
     expect(await scheduler.runOnce(later)).toBe(1)
     expect(emitted.map((p) => p.event.id)).toEqual([other.id])
-    // напоминание отмененного мероприятия не помечено отправленным и не попадает в историю уведомлений
     expect((await Reminder.findOne({ where: { eventId: event.id } })).status).toBe('pending')
     expect(await Notification.count({ where: { userId: user.id } })).toBe(1)
   })

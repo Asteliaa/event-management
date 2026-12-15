@@ -7,12 +7,6 @@ import { appendMessage, clientMsgIdFor } from '../../utils/chat.js'
 
 const TYPING_TIMEOUT = 2000
 
-// Чат мероприятия: комната event:<id> на сервере Socket.IO, сообщения хранятся в MongoDB.
-// Права проверяет сервер по PostgreSQL при входе и на каждом сообщении: после отмены участия доступ закрывается
-// (chat:revoked), после отмены мероприятия чат остается только для чтения (chat:readonly).
-// Если MongoDB недоступна, сервер сообщает об этом (unavailable в ответе, событие chat:status): отправка выключается,
-// после восстановления клиент входит заново и получает историю.
-// Каждое сообщение отправляется с clientMsgId: повтор после сбоя сети не создает дубль
 export default function EventChat ({ eventId }) {
   const { socket, connected } = useSocket()
   const { user } = useAuth()
@@ -26,7 +20,6 @@ export default function EventChat ({ eventId }) {
   const [denied, setDenied] = useState('')
   const [unavailable, setUnavailable] = useState(false)
   const typingTimer = useRef(null)
-  // неподтвержденное сообщение: { text, id } – повтор того же текста идет с тем же clientMsgId
   const pending = useRef(null)
   const listRef = useRef(null)
 
@@ -54,7 +47,6 @@ export default function EventChat ({ eventId }) {
     const onJoined = (d) => {
       if (d.eventId !== eventId) return
       setMembers(d.members)
-      // быстрый выход и повторный вход (переподключение, повторное открытие) не дублирует строку
       const text = `${d.user.name} присоединился к чату`
       setMessages((prev) => (prev.at(-1)?.text === text ? prev : [...prev, system(text)]))
     }
@@ -72,7 +64,6 @@ export default function EventChat ({ eventId }) {
       setMembers([])
     }
     const onReadonly = (d) => d.eventId === eventId && setReadOnly(true)
-    // доступность хранилища чата (MongoDB): после восстановления – повторный вход за историей
     const onStatus = ({ available }) => {
       if (available) join()
       else setUnavailable(true)
@@ -82,7 +73,6 @@ export default function EventChat ({ eventId }) {
     socket.on('chat:revoked', onRevoked)
     socket.on('chat:readonly', onReadonly)
     socket.on('chat:status', onStatus)
-    // после переподключения сервер не помнит комнаты старого сокета – входим заново
     socket.on('connect', join)
     socket.on('chat:message', onMessage)
     socket.on('chat:typing', onTyping)
@@ -126,8 +116,6 @@ export default function EventChat ({ eventId }) {
     stopTyping()
     const clientMsgId = clientMsgIdFor(pending.current, clean)
     pending.current = { text: clean, id: clientMsgId }
-    // подтверждение (acknowledgement): сервер отвечает сохраненным сообщением или ошибкой.
-    // Без ответа ключ сохраняется: повторная отправка того же текста не создаст второе сообщение
     const res = await socket.timeout(5000).emitWithAck('chat:message', { eventId, text: clean, clientMsgId })
       .catch(() => ({ ok: false, error: 'Сервер не ответил. Отправьте еще раз: дубль не появится' }))
     if (res.ok) {

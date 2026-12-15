@@ -4,12 +4,6 @@ const config = require('../config')
 const mail = require('./mail.service')
 const { formatEventMoment } = require('../utils/eventTime')
 
-// Email-напоминания: outbox на таблице notifications (docs/email-reminders.md).
-// Письмо никогда не отправляется внутри транзакции:
-// 1) claim – короткая транзакция выбирает подходящие уведомления FOR UPDATE SKIP LOCKED, увеличивает email_attempts,
-//    ставит email_last_attempt_at и фиксируется: другой проход не возьмет эти строки до истечения интервала между попытками;
-// 2) письма отправляются после фиксации; 3) итог записывается отдельными обновлениями.
-
 const claim = (now, { retryMs, maxAttempts, batch, maxAgeMs }) => sequelize.transaction(async (transaction) => {
   const rows = await sequelize.query(
         `SELECT n.id, u.email, u.name, e.id AS event_id, e.title, e.starts_at, e.timezone
@@ -36,8 +30,6 @@ const claim = (now, { retryMs, maxAttempts, batch, maxAgeMs }) => sequelize.tran
   return rows
 })
 
-// Текст письма: название, время в поясе мероприятия и ссылка на карточку.
-// Онлайн-ссылки подключения в письме нет: ее показывает только карточка мероприятия по правам доступа
 const buildMessage = (row) => {
   const when = formatEventMoment(row.starts_at, row.timezone)
   return {
@@ -57,7 +49,6 @@ const buildMessage = (row) => {
 
 const errorCode = (err) => String(err?.code || err?.name || 'SMTP_ERROR').slice(0, 100)
 
-// Один проход: возвращает число отправленных и неудачных писем. Без настроенной почты ничего не делает
 const runOnce = async (now = new Date(), options = config.emailReminders) => {
   if (!mail.isConfigured()) return { claimed: 0, sent: 0, failed: 0, skipped: true }
   const rows = await claim(now, options)

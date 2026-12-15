@@ -1,4 +1,3 @@
-// Маршрут POST /api/v1/assistant/chat: доступ гостя, валидация, лимиты, кеш, независимость /health от модели
 process.env.TEST_RATE_LIMIT = '1'
 process.env.ASSISTANT_RATE_PER_MIN = '4'
 process.env.ASSISTANT_RATE_PER_DAY = '6'
@@ -13,7 +12,6 @@ useTestDB()
 const URL = '/api/v1/assistant/chat'
 const msg = (text, role = 'user') => ({ role, text })
 let ipCounter = 0
-// каждый тест – со своего IP: счетчики лимитов не мешают друг другу
 const post = (body, { auth, ip } = {}) => {
   const req = request(app).post(URL).set('X-Forwarded-For', ip || `10.0.0.${++ipCounter}`)
   if (auth) req.set('Authorization', auth)
@@ -116,11 +114,9 @@ describe('Лимиты', () => {
   })
 
   it('суточный лимит считается на пользователя, а не на IP', async () => {
-    // счетчики лимита живут дольше таблиц (id пользователей после очистки начинаются заново), поэтому первый id пропускается
     await createUser()
     const a = await createUser()
     const b = await createUser()
-    // разные IP, чтобы не упереться в минутный лимит
     for (let i = 0; i < 6; i += 1) {
       expect((await post({ messages: [msg(`а ${i}`)] }, { auth: a.auth, ip: `10.7.0.${i}` })).status).toBe(200)
     }
@@ -131,7 +127,6 @@ describe('Лимиты', () => {
 
   it('без входа суточный лимит считается на IP', async () => {
     const ip = '10.6.6.6'
-    // минутный лимит – 4, поэтому окна сбрасываются переменной
     process.env.ASSISTANT_RATE_PER_MIN = '100'
     try {
       for (let i = 0; i < 6; i += 1) expect((await post({ messages: [msg(`в ${i}`)] }, { ip })).status).toBe(200)

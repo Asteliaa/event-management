@@ -1,4 +1,3 @@
-// Заголовки безопасности SPA (client/nginx/default.conf.template) и отсутствие inline-скриптов в index.html
 const fs = require('node:fs')
 const path = require('node:path')
 

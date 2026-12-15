@@ -3,7 +3,6 @@ const { sequelize, Event, User, Reminder } = require('../models')
 
 const select = (sql, replacements) => sequelize.query(sql, { replacements, type: QueryTypes.SELECT })
 
-// Сводка для панели администратора (агрегирующие запросы SQL)
 const overview = async () => {
   const now = new Date()
   const [events, upcoming, users, registrations, remindersSent, byType, byCategory, top, timeline] = await Promise.all([
@@ -26,7 +25,6 @@ const overview = async () => {
       order: [['seatsTaken', 'DESC'], ['startsAt', 'ASC'], ['id', 'ASC']],
       limit: 5
     }),
-    // регистрации по дням (UTC) за последние 14 дней
     select(`SELECT to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS date, count(*)::int AS count
                 FROM registrations WHERE created_at >= :since
                 GROUP BY 1 ORDER BY 1`, { since: new Date(now.getTime() - 14 * 864e5) })

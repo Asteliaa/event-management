@@ -2,10 +2,8 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 
 const ThemeContext = createContext(null)
 const KEY = 'meetgrid:theme'
-// Прежнее имя ключа (до переименования в MeetGrid): значение переносится один раз
 const OLD_KEY = 'eventhub:theme'
 
-// Тема: «system» (по умолчанию – системная настройка), «light» или «dark» (выбор в профиле, хранится в localStorage)
 function savedMode () {
   try {
     let saved = localStorage.getItem(KEY)
@@ -39,7 +37,7 @@ export function ThemeProvider ({ children }) {
     document.documentElement.dataset.theme = theme
     try {
       if (mode === 'system') localStorage.removeItem(KEY); else localStorage.setItem(KEY, mode)
-    } catch { /* хранилище недоступно: тема действует до перезагрузки */ }
+    } catch { }
   }, [theme, mode])
 
   const value = useMemo(() => ({ theme, mode, setMode }), [theme, mode])

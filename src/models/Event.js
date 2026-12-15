@@ -3,11 +3,8 @@ const { sequelize } = require('../db')
 const { compact, ref } = require('./serialize')
 
 const EVENT_TYPES = ['conference', 'webinar', 'meeting']
-// Состояние публикации. Доступность регистрации (registrationOpen, registrationDeadline)
-// и временная фаза (phase) – отдельные признаки
 const EVENT_STATUSES = ['draft', 'published', 'cancelled']
 
-// Действующий IANA-пояс: проверка через Intl (например, Europe/Minsk, Asia/Tokyo)
 const isValidTimeZone = (tz) => {
   try {
     Intl.DateTimeFormat('en-US', { timeZone: tz })
@@ -17,12 +14,9 @@ const isValidTimeZone = (tz) => {
   }
 }
 
-// Место проведения в API – вложенный объект location { city, venue, online, url },
-// в таблице – отдельные столбцы location_*
 const LOCATION_COLUMNS = { city: 'locationCity', venue: 'locationVenue', online: 'locationOnline', url: 'locationUrl' }
 
 class Event extends Model {
-  // Объект location из запроса → значения столбцов. Как и раньше, location заменяется целиком
   static locationToColumns (location) {
     const loc = location || {}
     return {
@@ -43,7 +37,6 @@ class Event extends Model {
     return compact(Object.fromEntries(Object.entries(LOCATION_COLUMNS).map(([key, attr]) => [key, this.get(attr)])))
   }
 
-  // Свободные места; null – вместимость не ограничена
   get seatsLeft () {
     const { capacity, seatsTaken } = this
     if (capacity === undefined || capacity === null) return null
@@ -54,8 +47,6 @@ class Event extends Model {
     return this.startsAt ? this.startsAt < new Date() : undefined
   }
 
-  // Временная фаза вычисляется по началу и окончанию: upcoming – до начала, live – идет, finished – завершено.
-  // Без окончания мероприятие считается завершенным с момента начала (как прежний isPast)
   get phase () {
     if (!this.startsAt) return null
     const now = Date.now()
@@ -64,7 +55,6 @@ class Event extends Model {
     return 'finished'
   }
 
-  // Открыта ли запись прямо сейчас (публикация + переключатель + срок + начало + места)
   get registrationAvailable () {
     if (this.status !== 'published' || !this.registrationOpen || !this.startsAt) return false
     const now = Date.now()
@@ -73,7 +63,6 @@ class Event extends Model {
     return this.capacity === null || this.capacity === undefined || this.seatsTaken < this.capacity
   }
 
-  // Можно ли встать в лист ожидания (К2): запись открыта во всем, кроме мест, а места заняты
   get waitlistOpen () {
     if (this.status !== 'published' || !this.registrationOpen || !this.startsAt) return false
     const now = Date.now()
@@ -82,9 +71,6 @@ class Event extends Model {
     return this.capacity !== null && this.capacity !== undefined && this.seatsTaken >= this.capacity
   }
 
-  // Ссылка подключения выдается только тем, кому она положена: активному участнику, организатору-владельцу
-  // и администратору. По умолчанию toJSON ее не содержит; сервис открывает ее явно (revealLink)
-  // после проверки прав – так ссылка не попадает в каталог, похожие, избранное, уведомления и рассылки
   revealLink () {
     this.linkVisible = true
     return this
@@ -140,25 +126,18 @@ Event.init({
   timezone: { type: DataTypes.TEXT, allowNull: false, validate: { isTimeZone (v) { if (!isValidTimeZone(v)) throw new Error('Неизвестный часовой пояс') } } },
   registrationOpen: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
   registrationDeadline: { type: DataTypes.DATE },
-  // увеличивается при изменении начала или окончания; напоминания рассчитаны для конкретной версии
   scheduleVersion: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },
-  // версия набора вопросов регистрационной формы: растет при любом изменении вопросов (К1)
   formVersion: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },
-  // первая регистрация мероприятия: после нее новые вопросы формы только необязательные
   formLockedAt: { type: DataTypes.DATE },
   publishedAt: { type: DataTypes.DATE },
   cancelledAt: { type: DataTypes.DATE },
   cancelReason: { type: DataTypes.STRING(500) },
   categoryId: { type: DataTypes.BIGINT },
   organizerId: { type: DataTypes.BIGINT },
-  // у черновика может отсутствовать; при публикации обязательно (проверка в сервисе и CHECK в БД)
   startsAt: { type: DataTypes.DATE },
   endsAt: { type: DataTypes.DATE },
   coverUrl: { type: DataTypes.TEXT, allowNull: false, defaultValue: '' },
-  // capacity = null – мест без ограничений
   capacity: { type: DataTypes.INTEGER, validate: { min: 1 } },
-  // счетчик занятых мест меняется только в транзакциях вместе с регистрациями (services/registration.service.js);
-  // БД дополнительно проверяет 0 <= seats_taken <= capacity
   seatsTaken: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0, validate: { min: 0 } },
   locationCity: { type: DataTypes.STRING(80) },
   locationVenue: { type: DataTypes.STRING(150) },

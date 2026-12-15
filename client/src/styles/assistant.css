@@ -1,16 +1,9 @@
-/* Помощник Грид: точки входа и чат. Цвета, шрифты, отступы и радиусы только из токенов */
-
-/* ---------- Блок на главной ---------- */
 .grid-intro { display: flex; align-items: center; gap: var(--sp-4); width: fit-content; max-width: 100%; margin-top: var(--sp-4); padding: var(--sp-3) var(--sp-5) var(--sp-3) var(--sp-3); background: var(--surface); border-radius: var(--radius-block); }
 .grid-intro__bubble { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-3) var(--sp-4); padding: var(--sp-4) var(--sp-4) var(--sp-4) var(--sp-6); background: var(--surface-2); border-radius: var(--radius-card); }
 .grid-intro__bubble::before { content: ''; position: absolute; left: -8px; top: 50%; width: 16px; height: 16px; margin-top: -8px; background: var(--surface-2); transform: rotate(45deg); border-radius: 4px; }
 .grid-intro__bubble p { margin: 0; font-size: var(--fs-lg); font-weight: 600; color: var(--ink); }
-
-/* ---------- Кнопка в шапке каталога ---------- */
 .ask-grid { gap: var(--sp-2); padding-left: var(--sp-3); }
 .ask-grid .grid-mascot { height: 28px; width: auto; }
-
-/* ---------- Чат ---------- */
 .assistant-scrim { display: none; }
 .assistant { position: fixed; z-index: 90; top: var(--sp-4); right: var(--sp-4); bottom: var(--sp-4); display: flex; flex-direction: column; width: 400px; max-width: calc(100vw - 32px); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow-lg); overflow: hidden; }
 .assistant__grip { display: none; }
@@ -42,8 +35,6 @@
 .assistant__row textarea { flex: 1; min-width: 0; min-height: 56px; max-height: 120px; resize: none; }
 .assistant__row .btn { flex: none; }
 .assistant__note { margin: var(--sp-2) 0 0; font-size: var(--fs-xs); color: var(--muted); }
-
-/* ---------- Телефон: нижний лист до 85% высоты экрана ---------- */
 @media (max-width: 720px) {
   .grid-intro { flex-direction: column; align-items: flex-start; gap: var(--sp-4); padding: var(--sp-5); }
   .grid-intro__bubble { padding: var(--sp-4); }
@@ -57,8 +48,6 @@
 .assistant__head .btn--sm:not(.btn--icon) { padding: 0 var(--sp-2); }
 .page-hero__tools { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-3) var(--sp-4); }
 .page-hero__tools p { margin: 0; }
-
-/* Узкий телефон: «Начать заново» только значком, чтобы заголовок чата не ломался по буквам */
 @media (max-width: 380px) {
   .assistant__restart-label { display: none; }
 }

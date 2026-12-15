@@ -2,8 +2,6 @@ const nodemailer = require('nodemailer')
 const config = require('../config')
 const logger = require('../logger')
 
-// Отправка писем через SMTP. Параметры – из окружения (config.mail); в разработке – Mailpit.
-// Письма только текстовые; вложения, файлы и внешние URL в содержимом запрещены
 let transport = null
 let testTransport = null
 
@@ -15,7 +13,6 @@ const getTransport = () => {
     port: config.mail.port,
     secure: config.mail.secure,
     auth: config.mail.user ? { user: config.mail.user, pass: config.mail.pass } : undefined,
-    // недоступный SMTP не должен держать запрос и соединения долго
     connectionTimeout: 10_000,
     greetingTimeout: 10_000,
     socketTimeout: 15_000,
@@ -31,16 +28,12 @@ const send = async ({ to, subject, text }) => {
   await t.sendMail({ from: config.mail.from, to, subject, text })
 }
 
-// Фоновая отправка: результат не влияет на ответ API. В журнал попадает только код ошибки –
-// без адреса, темы и текста письма (в тексте может быть ссылка с токеном)
 const sendInBackground = (message, purpose) => send(message).catch((err) => {
   logger.error(`Письмо не отправлено (${purpose})`, { reason: err.code || err.name || 'ошибка SMTP' })
 })
 
-// Настроена ли отправка (SMTP_HOST или тестовый транспорт)
 const isConfigured = () => Boolean(testTransport || config.mail.host)
 
-// Для тестов: подмена транспорта (null – вернуть обычный)
 const setTestTransport = (t) => { testTransport = t }
 
 module.exports = { send, sendInBackground, isConfigured, setTestTransport }

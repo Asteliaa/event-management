@@ -1,5 +1,3 @@
-// Чат мероприятий в MongoDB: повторная отправка (clientMsgId), устойчивый порядок истории,
-// недоступность MongoDB, удаление аккаунта и мероприятия, сверка с PostgreSQL
 const { useTestDB, createUser, createAdmin, createOrganizer, registerUser, createEvent } = require('./helpers')
 const http = require('node:http')
 const request = require('supertest')
@@ -44,7 +42,6 @@ const join = (socket, event) => socket.emitWithAck('event:join', { eventId: even
 const say = (socket, event, text, clientMsgId) => socket.emitWithAck('chat:message', { eventId: event.id, text, clientMsgId })
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
-// Мероприятие с двумя участниками, оба в комнате чата
 const room = async () => {
   const event = await createEvent({ title: 'Вебинар' })
   const anna = await createUser({ name: 'Анна' })
@@ -58,7 +55,6 @@ const room = async () => {
   return { event, anna, ivan, a, i }
 }
 
-// чат хранится только в MongoDB: в PostgreSQL таблицы messages нет (миграция 20261201000001)
 const messagesTableExists = async () => {
   const [{ exists }] = await sequelize.query("SELECT to_regclass('public.messages') IS NOT NULL AS exists", { type: 'SELECT' })
   return exists
@@ -80,13 +76,11 @@ describe('Хранение в MongoDB', () => {
     const { event, anna } = await room()
     const key = { eventId: String(event.id), eventCreatedAt: event.createdAt, userId: String(anna.id), author: 'Анна' }
     const same = new Date(Date.now() - 60e3)
-    // одинаковое время создания: порядок задает _id
     await ChatMessage.create({ ...key, text: 'первое', createdAt: same })
     await ChatMessage.create({ ...key, text: 'второе', createdAt: same })
     await ChatMessage.create({ ...key, text: 'третье', createdAt: same })
     const reader = await connectAs(anna)
     expect((await join(reader, event)).history.map((m) => m.text)).toEqual(['первое', 'второе', 'третье'])
-    // повторное чтение дает тот же порядок
     expect((await join(reader, event)).history.map((m) => m.text)).toEqual(['первое', 'второе', 'третье'])
 
     const base = Date.now()
@@ -138,7 +132,6 @@ describe('Повторная отправка (clientMsgId)', () => {
   it('без clientMsgId одинаковые сообщения сохраняются все; ключ действует в пределах пользователя', async () => {
     const { event, a, i } = await room()
     for (let n = 0; n < 3; n += 1) expect(await say(a, event, 'Ок')).toMatchObject({ ok: true })
-    // тот же ключ у другого пользователя – другое сообщение
     expect(await say(a, event, 'Мой', 'shared-key-01')).toMatchObject({ ok: true })
     expect(await say(i, event, 'Мой', 'shared-key-01')).toMatchObject({ ok: true })
     expect(await ChatMessage.countDocuments()).toBe(5)
@@ -162,13 +155,10 @@ describe('Недоступность MongoDB', () => {
     await mongo.close()
     expect(await down).toEqual({ available: false })
 
-    // вход: права проверены по PostgreSQL, истории нет, признак недоступности
     expect(await join(i, event)).toMatchObject({ ok: true, unavailable: true, history: [] })
     expect(await say(a, event, 'Во время сбоя')).toMatchObject({ ok: false, unavailable: true })
-    // посторонний по-прежнему не входит: проверка прав не зависит от MongoDB
     expect(await join(await connectAs(await createUser()), event)).toMatchObject({ ok: false })
 
-    // REST API и проверка готовности работают
     expect((await request(app).get('/api/v1/events')).status).toBe(200)
     const health = await request(app).get('/api/v1/ready')
     expect(health.status).toBe(200)
@@ -180,7 +170,6 @@ describe('Недоступность MongoDB', () => {
     expect((await request(app).get('/api/v1/ready')).body).toMatchObject({ status: 'ok', mongo: 'up' })
     expect((await join(i, event)).history.map((m) => m.text)).toEqual(['До сбоя'])
     expect(await say(a, event, 'После сбоя')).toMatchObject({ ok: true })
-    // таблицы messages в PostgreSQL нет: запасного хранилища чата не существует
     expect(await messagesTableExists()).toBe(false)
   })
 
@@ -218,10 +207,8 @@ describe('Удаление аккаунта', () => {
     await say(i, event, 'Мой email ivan@example.com')
     await mongo.close()
     expect((await request(app).delete('/api/v1/auth/me').set('Authorization', ivan.auth).send({ password: 'secret123' })).status).toBe(204)
-    // PostgreSQL зафиксировал удаление
     expect((await User.findByPk(ivan.id)).status).toBe('deleted')
 
-    // MongoDB восстановилась, сверка еще не прошла: в документе прежние данные, но при выдаче они скрыты
     await mongo.connect()
     expect(await ChatMessage.countDocuments({ author: 'Иван' })).toBe(1)
     const { history } = await join(a, event)
@@ -229,7 +216,6 @@ describe('Удаление аккаунта', () => {
 
     expect(await chat.reconcile()).toEqual({ removed: 0, anonymized: 1 })
     expect(await ChatMessage.countDocuments({ author: 'Иван' })).toBe(0)
-    // повторная сверка ничего не меняет
     expect(await chat.reconcile()).toEqual({ removed: 0, anonymized: 0 })
   })
 
@@ -238,13 +224,11 @@ describe('Удаление аккаунта', () => {
     const admin = await createAdmin()
     let othersGot = false
     a.on('chat:message', () => { othersGot = true })
-    // удаление фиксируется между проверкой прав и записью в MongoDB
     const create = ChatMessage.create.bind(ChatMessage)
     jest.spyOn(ChatMessage, 'create').mockImplementationOnce(async (...args) => {
       await accountService.deleteByAdmin(ivan.id, admin)
       return create(...args)
     })
-    // удаление аккаунта разрывает соединение, поэтому подтверждение может не прийти
     const ack = await say(i, event, 'Секрет: 1234').catch(() => ({ disconnected: true }))
     expect(ack.ok).not.toBe(true)
     for (let n = 0; n < 50 && !(await ChatMessage.countDocuments({ deletedAt: { $ne: null } })); n += 1) await pause(20)

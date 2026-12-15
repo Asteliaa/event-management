@@ -227,7 +227,6 @@ describe('Создание, изменение и удаление (админи
     const event = await createEvent({ startsAt: inDays(10) })
     await request(app).post(`${api}/${event.id}/registrations`).set('Authorization', user.auth).send({})
     const newStart = inDays(12)
-    // окончание раньше нового начала – 422, перенос не выполняется
     const bad = await request(app).patch(`${api}/${event.id}`).set('Authorization', admin.auth).send({ startsAt: newStart.toISOString() })
     expect(bad.status).toBe(422)
     await request(app).patch(`${api}/${event.id}`).set('Authorization', admin.auth)
@@ -279,7 +278,6 @@ describe('Организатор и владение мероприятиями'
     const stranger = await createOrganizer()
     const event = await createEvent({ organizerId: owner.id, status: 'draft' })
     const url = `${api}/${event.id}`
-    // чужой черновик для постороннего организатора не существует
     expect((await request(app).patch(url).set('Authorization', stranger.auth).send({ title: 'Чужое' })).status).toBe(404)
     await event.update({ status: 'published' })
     expect((await request(app).patch(url).set('Authorization', stranger.auth).send({ title: 'Чужое' })).status).toBe(403)

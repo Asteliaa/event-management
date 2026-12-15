@@ -29,7 +29,6 @@ test('организатор создаёт и публикует меропри
   expect(ev, 'мероприятие создано').toBeTruthy()
   expect(ev.status).toBe('published')
 
-  // отметка на входе открывается за 2 часа до начала: для неё берётся мероприятие, которое начнётся через час
   const soon = await createEvent(orgToken, { capacity: 5 }, 60)
   const guest = await register('Гость Входа')
   const reg = await registerFor(guest.token, soon.id)

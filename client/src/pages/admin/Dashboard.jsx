@@ -25,7 +25,7 @@ function Bars ({ items, label, value, color, dot, lead = false }) {
 export default function Dashboard () {
   useDocumentTitle('Админ-панель')
   const { data, loading, error, reload } = useFetch(() => adminApi.stats(), [])
-  const [now] = useState(() => Date.now()) // момент открытия страницы, чтобы отрисовка оставалась чистой
+  const [now] = useState(() => Date.now())
   if (loading && !data) return <Spinner />
   if (error) return <ErrorState message={error} onRetry={reload} />
   const { totals } = data
@@ -37,7 +37,6 @@ export default function Dashboard () {
     { label: 'Напоминаний', value: totals.remindersSent },
   ]
 
-  // последние 14 дней, включая дни без регистраций
   const days = Array.from({ length: 14 }, (_, i) => {
     const d = new Date(now - (13 - i) * 864e5)
     const key = d.toISOString().slice(0, 10)

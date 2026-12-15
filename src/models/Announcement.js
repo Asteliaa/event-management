@@ -2,7 +2,6 @@ const { DataTypes, Model } = require('sequelize')
 const { sequelize } = require('../db')
 const { compact, ref } = require('./serialize')
 
-// Объявление организатора (К3). Удаленное хранит только служебные поля: содержимое стерто
 const KINDS = ['info', 'materials']
 const AUDIENCES = ['participants', 'participants_and_waiting']
 const LIMITS = { title: 120, body: 2000, links: 5, label: 100, url: 500, perDay: 5, active: 100, windowDays: 30 }
@@ -12,7 +11,6 @@ class Announcement extends Model {
     return Boolean(this.deletedAt)
   }
 
-  // Видит ли объявление ожидающий из листа ожидания
   get forWaiting () {
     return this.audience === 'participants_and_waiting'
   }

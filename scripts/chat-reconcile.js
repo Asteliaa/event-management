@@ -1,7 +1,3 @@
-// Сверка сообщений чата (MongoDB) с PostgreSQL: npm run chat:reconcile
-// Удаляет сообщения мероприятий, которых нет в PostgreSQL, и обезличивает сообщения удаленных пользователей.
-// Сервер делает то же автоматически (при подключении к MongoDB и по расписанию); вручную – например,
-// после восстановления любой из баз из резервной копии. Повторный запуск безопасен
 const { sequelize, connect, describeTarget } = require('../src/db')
 const mongo = require('../src/db/mongo')
 const chat = require('../src/services/chat.service');

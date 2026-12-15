@@ -1,13 +1,3 @@
-// Мероприятия для скриншотов и демонстрации: npm run seed:showcase
-//
-// Десять реалистичных мероприятий трех форматов (конференция, вебинар, встреча) в разных состояниях:
-// открытая регистрация, почти нет мест, мест нет, регистрация закрыта, срок регистрации истек,
-// идет сейчас, отменено, прошло (с материалами), черновик. Все данные вымышленные.
-//
-// Скрипт можно запускать сколько угодно раз: мероприятие ищется по названию у того же организатора,
-// и существующее не изменяется. Новые создаются, уже созданные пропускаются, остальные данные не трогаются.
-// Нужен организатор (organizer@demo.meetgrid.local из npm run seed или любой пользователь с ролью organizer/admin).
-// Участники регистраций – пользователи с ролью user (демо: anna@, ivan@, olga@); если их нет, регистраций не будет
 const { Op } = require('sequelize')
 const { connect } = require('../src/db')
 const migrator = require('../src/db/migrator')
@@ -21,7 +11,6 @@ const announcementService = require('../src/services/announcement.service')
 const DEMO_DOMAIN = 'demo.meetgrid.local'
 const TZ = 'Europe/Minsk'
 
-// Момент через days дней в hour:minute по Минску (UTC+3)
 const at = (days, hour = 10, minute = 0) => {
   const d = new Date()
   d.setUTCDate(d.getUTCDate() + days)
@@ -38,7 +27,6 @@ const CATEGORIES = {
   career: ['Карьера', '#881337', 'Собеседования, soft skills, профориентация']
 }
 
-// state – что сделать после создания: участники, лист ожидания, отмена, материалы
 const showcaseEvents = () => {
   const nowStart = new Date(Date.now() - 40 * 60e3)
   const pastStart = at(-4, 18)
@@ -54,7 +42,6 @@ const showcaseEvents = () => {
                 'Восемь докладчиков из продуктовых компаний, круглый стол о найме и вечерняя afterparty для участников.',
       location: { city: 'Минск', venue: 'Prime Hall, пр. Победителей, 65' },
       tags: ['frontend', 'react', 'web-performance'],
-      // третий демо-участник (olga@) не записан: при показе он регистрируется вживую
       state: { participants: 2 }
     },
     {
@@ -81,7 +68,6 @@ const showcaseEvents = () => {
                 'и разбирают вопросы участников. Мест мало, чтобы каждый успел спросить.',
       location: { city: 'Минск', venue: 'Кофейня «Зерно», ул. Зыбицкая, 6' },
       tags: ['b2b', 'продажи', 'стартап'],
-      // почти нет мест: 2 из 3
       state: { participants: 2 }
     },
     {
@@ -95,8 +81,6 @@ const showcaseEvents = () => {
                 'что смотрят на собеседовании. Встреча на два места, при заполнении работает лист ожидания.',
       location: { city: 'Гродно', venue: 'Коворкинг «Станция», ул. Ожешко, 22' },
       tags: ['портфолио', 'ux', 'карьера'],
-      // мест нет: двое записаны. Третий демо-участник (olga@) встает в лист ожидания вживую на защите;
-      // лист ожидания с участником в очереди есть в npm run seed («Разбор резюме один на один»)
       state: { participants: 2 }
     },
     {
@@ -110,7 +94,6 @@ const showcaseEvents = () => {
                 'Лекция для студентов и всех, кто использует нейросети в учебе и работе.',
       location: { online: true, url: 'https://meet.example.com/llm-lecture' },
       tags: ['ии', 'наука', 'лекция'],
-      // регистрация закрыта организатором после первых записей
       state: { participants: 1, close: true }
     },
     {
@@ -125,7 +108,6 @@ const showcaseEvents = () => {
                 'Команды до пяти человек, менторы и финальные питчи перед жюри.',
       location: { city: 'Брест', venue: 'Центр молодежного творчества, ул. Ленина, 1' },
       tags: ['хакатон', 'урбанистика', 'прототип'],
-      // срок регистрации истек вчера, мероприятие еще впереди
       state: {}
     },
     {
@@ -139,7 +121,6 @@ const showcaseEvents = () => {
                 'Трансляция идет прямо сейчас, запись пришлем участникам.',
       location: { online: true, url: 'https://meet.example.com/sql-practice' },
       tags: ['sql', 'postgresql', 'практикум'],
-      // идет сейчас: участники записаны до начала
       state: { participants: 3, direct: true }
     },
     {
@@ -165,7 +146,6 @@ const showcaseEvents = () => {
                 'и стабильные end-to-end тесты в CI.',
       location: { city: 'Минск', venue: 'IT-хаб, ул. Кальварийская, 21' },
       tags: ['тестирование', 'qa', 'ci'],
-      // прошло: участники отмечены, опубликованы материалы
       state: { participants: 3, direct: true, attended: true, materials: true }
     },
     {
@@ -210,13 +190,10 @@ const findParticipants = async () => {
   return User.findAll({ where: { role: 'user' }, order: [['id', 'ASC']], limit: 3 })
 }
 
-// Состояние после создания мероприятия
 const applyState = async (event, data, { organizer, participants }) => {
   const { state } = data
   const users = participants.slice(0, state.participants || 0)
   if (state.direct) {
-    // мероприятие уже началось или прошло: сервис регистрации такую запись не примет, поэтому строки создаются
-    // напрямую (как в npm run seed), а счетчик мест и фиксация формы выставляются так же, как при обычной записи
     await Registration.bulkCreate(users.map((u) => ({
       userId: u.id,
       eventId: event.id,
@@ -248,7 +225,6 @@ const applyState = async (event, data, { organizer, participants }) => {
   }
 }
 
-// Создает недостающие мероприятия витрины. Возвращает { created, skipped } – названия
 async function seedShowcase ({ log = console.log } = {}) {
   const organizer = await findOrganizer()
   const participants = await findParticipants()

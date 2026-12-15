@@ -1,7 +1,3 @@
-// Построение диаграмм пояснительной записки: из одного описания получаются
-// исходник draw.io (*.drawio, открывается и правится в draw.io) и SVG, из которого
-// headless Chrome делает PNG; в PNG записывается разрешение 300 dpi.
-// Запуск: node docs/diagrams/build.js  (путь к Chrome – переменная CHROME)
 const fs = require('node:fs')
 const path = require('node:path')
 const zlib = require('node:zlib')
@@ -10,7 +6,7 @@ const { execFileSync } = require('node:child_process')
 
 const OUT = __dirname
 const FONT = 'Arial'
-const SCALE = 300 / 96 // 1 логический пиксель = 1/96 дюйма; PNG – 300 точек на дюйм
+const SCALE = 300 / 96
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe'
 
 const COLORS = {
@@ -24,7 +20,6 @@ const COLORS = {
   white: ['#ffffff', '#000000']
 }
 
-// ---------- модель ----------
 function diagram (name, title, W, H) {
   const d = { name, title, W, H, cells: [], byId: {} }
   d.node = (n) => { d.cells.push({ kind: 'node', ...n }); if (n.id) d.byId[n.id] = d.cells.at(-1); return d.cells.at(-1) }
@@ -33,7 +28,6 @@ function diagram (name, title, W, H) {
 }
 const center = (n) => [n.x + n.w / 2, n.y + n.h / 2]
 
-// Точка выхода линии из фигуры по направлению к точке p
 function clip (n, p) {
   const [cx, cy] = center(n)
   const dx = p[0] - cx
@@ -45,8 +39,6 @@ function clip (n, p) {
   return [cx + dx * t, cy + dy * t]
 }
 
-// Линия между фигурами: прямая по вертикали или горизонтали, если проекции перекрываются, иначе по центрам.
-// shift – сдвиг параллельной линии (две связи между одной парой)
 function link (a, b, shift = 0) {
   const ox = [Math.max(a.x, b.x), Math.min(a.x + a.w, b.x + b.w)]
   const oy = [Math.max(a.y, b.y), Math.min(a.y + a.h, b.y + b.h)]
@@ -63,9 +55,7 @@ function link (a, b, shift = 0) {
   return [clip(a, cb), clip(b, ca)]
 }
 
-// ---------- текст ----------
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-// строка подписи: 'текст', '*жирный*', '_курсив_'
 const parseLine = (l) => {
   if (/^\*.*\*$/.test(l)) return { t: l.slice(1, -1), b: true }
   if (/^_.*_$/.test(l)) return { t: l.slice(1, -1), i: true }
@@ -84,7 +74,6 @@ function svgText (label, x, y, { size = 14, anchor = 'middle', color = '#000', v
         `${l.b ? ' font-weight="bold"' : ''}${l.i ? ' font-style="italic"' : ''}>${esc(l.t)}</text>`).join('')
 }
 
-// ---------- SVG ----------
 const MARKERS = {
   block: '<path d="M10,-5 L24,0 L10,5 z" fill="#000"/>',
   open: '<path d="M12,-6 L24,0 L12,6" fill="none" stroke="#000" stroke-width="1.3"/>',
@@ -172,7 +161,6 @@ function svgEdge (e) {
 
 function toSvg (d) {
   const body = d.cells.map((c) => (c.kind === 'node' ? svgNode(c) : svgEdge(c))).join('\n')
-  // подписи связей – поверх линий
   const labels = d.cells.filter((c) => c.kind === 'edge' && c.label).map((e) => {
     const size = e.size || 12
     const lines = linesOf(e.label)
@@ -185,7 +173,6 @@ function toSvg (d) {
         `<defs>${markerDefs}</defs><rect width="100%" height="100%" fill="#fff"/>\n${body}\n${labels}</svg>\n`
 }
 
-// ---------- draw.io ----------
 function drawioStyle (n) {
   const [fill, stroke] = COLORS[n.color || 'white']
   const base = `html=1;whiteSpace=wrap;fontFamily=${FONT};fontSize=${n.size || 14};fillColor=${fill};strokeColor=${stroke};`
@@ -249,7 +236,6 @@ function toDrawio (d) {
         `      <root>\n        <mxCell id="0"/>\n        <mxCell id="1" parent="0"/>\n${cells.map((c) => `        ${c}`).join('\n')}\n      </root>\n    </mxGraphModel>\n  </diagram>\n</mxfile>\n`
 }
 
-// ---------- PNG 300 dpi ----------
 function setDpi (file, dpi) {
   const buf = fs.readFileSync(file)
   const ppm = Math.round(dpi / 0.0254)
@@ -262,7 +248,6 @@ function setDpi (file, dpi) {
   len.writeUInt32BE(9)
   const crc = Buffer.alloc(4)
   crc.writeUInt32BE(zlib.crc32(Buffer.concat([type, data])) >>> 0)
-  // убрать прежний pHYs и вставить новый сразу после IHDR
   const chunks = []
   let off = 8
   while (off < buf.length) {
@@ -277,7 +262,6 @@ function setDpi (file, dpi) {
 }
 
 function render (d) {
-  // SVG – промежуточный файл, в репозиторий не попадает
   const svgFile = path.join(os.tmpdir(), `meetgrid-${d.name}.svg`)
   const pngFile = path.join(OUT, `${d.name}.png`)
   fs.writeFileSync(path.join(OUT, `${d.name}.drawio`), toDrawio(d))

@@ -1,12 +1,7 @@
 const { DataTypes, Model } = require('sequelize')
 const { sequelize } = require('../db')
 
-// Ответ участника на вопрос формы (К1). Ровно одно значение (CHECK в БД): textValue – для text,
-// optionId – для choice, checked – для checkbox (false – полноценное значение «не отмечено»).
-// eventId дублируется намеренно: составные внешние ключи гарантируют, что вопрос и регистрация
-// относятся к одному мероприятию
 class RegistrationAnswer extends Model {
-  // значение в API: строка, id варианта или true/false
   get value () {
     if (this.textValue !== null && this.textValue !== undefined) return this.textValue
     if (this.optionId !== null && this.optionId !== undefined) return this.optionId

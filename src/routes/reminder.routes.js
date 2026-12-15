@@ -6,7 +6,6 @@ const schemas = require('../validators/misc')
 const { idParam } = require('../validators/common')
 const ctrl = require('../controllers/reminder.controller')
 
-// /api/v1/reminders – напоминания текущего пользователя
 router.use(authenticate)
 router.get('/', validate({ query: schemas.reminderList }), h(ctrl.list))
 router.post('/', validate({ body: schemas.reminderCreate }), h(ctrl.create))

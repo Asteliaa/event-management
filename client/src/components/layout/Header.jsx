@@ -4,7 +4,6 @@ import { useAuth } from '../../context/AuthContext.jsx'
 import NotificationBell from './NotificationBell.jsx'
 import { Logo } from '../ui/Star.jsx'
 
-// Шапка сайта: белая плашка 56 px. Активный пункт графитовый, «Войти» – текстовая ссылка
 export default function Header () {
   const { user, isAuthenticated, isAdmin, isOrganizer } = useAuth()
   const initials = user?.name?.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase()

@@ -4,7 +4,6 @@ import { useAuth } from './AuthContext.jsx'
 
 const FavoritesContext = createContext({ ids: new Set(), toggle: async () => {}, enabled: false })
 
-// Избранное пользователя: один запрос на сессию, сердечко на карточках переключает мероприятие
 export function FavoritesProvider ({ children }) {
   const { isAuthenticated } = useAuth()
   const [ids, setIds] = useState(() => new Set())

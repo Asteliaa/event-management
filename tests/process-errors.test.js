@@ -1,4 +1,3 @@
-// Необработанные ошибки процесса: запись в журнал и корректное завершение с кодом 1
 const { EventEmitter } = require('node:events')
 const logger = require('../src/logger')
 const { installProcessHandlers } = require('../src/processErrors')
@@ -39,7 +38,7 @@ describe('installProcessHandlers', () => {
     installProcessHandlers({ getShutdown: () => shutdown, proc, exit: jest.fn() })
     proc.emit('unhandledRejection', new Error('1'))
     proc.emit('unhandledRejection', new Error('2'))
-    expect(shutdown).toHaveBeenCalledTimes(2) // createShutdown сам возвращает уже начатое завершение
+    expect(shutdown).toHaveBeenCalledTimes(2)
   })
 })
 

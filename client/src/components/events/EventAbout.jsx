@@ -2,7 +2,6 @@ import { Link } from 'react-router'
 import { Video } from 'lucide-react'
 import { safeHref } from '../../utils/safeHref.js'
 
-// Описание мероприятия, ссылка на трансляцию (участникам и управляющим) и теги
 export default function EventAbout ({ event, canManage }) {
   return (
     <section className='card prose'>

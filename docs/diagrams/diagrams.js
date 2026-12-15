@@ -1,7 +1,5 @@
-// Описание диаграмм пояснительной записки (см. build.js)
 const { diagram, link, clip, center } = require('./build')
 
-// ---------- 1. Диаграмма вариантов использования (UML 2.5) ----------
 function useCases () {
   const d = diagram('01-use-case', 'Диаграмма вариантов использования', 1000, 1320)
   d.node({ type: 'frame', x: 170, y: 16, w: 810, h: 1290, label: '*Платформа мероприятий MeetGrid*', size: 15 })
@@ -62,19 +60,16 @@ function useCases () {
     actors.push(a)
     for (const [id] of g.cases) {
       const e = d.byId[id]
-      // линия заканчивается в левой вершине эллипса: не пересекает соседние варианты
       d.edge({ pts: [[a.x + a.w + 6, a.y + 26], [e.x, e.y + e.h / 2]] })
     }
     y += 34
   }
-  // обобщение акторов: Участник → Гость, Организатор → Участник, Администратор → Организатор
   for (let i = 1; i < actors.length; i += 1) {
     const child = actors[i]
     const parent = actors[i - 1]
     const x = child.x + child.w / 2
     d.edge({ pts: [[x, child.y - 4], [x, parent.y + parent.h + 30]], end: 'triangle' })
   }
-  // расширения
   const ext = [
     ['e1', 'Войти по QR-коду', 'g5', 'g6'],
     ['e2', 'Заполнить регистрационную\nформу мероприятия', 'u1', 'u1'],
@@ -93,7 +88,6 @@ function useCases () {
   return d
 }
 
-// ---------- 2. Физическая архитектура (Docker Compose) ----------
 function architecture () {
   const d = diagram('02-architecture', 'Физическая архитектура', 1000, 700)
   const user = d.node({ type: 'box', x: 330, y: 16, w: 340, h: 62, color: 'gray', label: '*Клиент*\nбраузер компьютера или телефона (React SPA)' })
@@ -130,10 +124,8 @@ function architecture () {
   d.edge({ pts: [n1, [420, 270], [325, 270], [325, b1.y]], end: 'block' })
   d.edge({ pts: [n2, [580, 270], [675, 270], [675, b2.y]], end: 'block' })
   d.node({ type: 'text', x: 676, y: 256, w: 170, h: 30, size: 12, align: 'left', label: 'HTTP и WebSocket (Socket.IO),\nпоочередно на экземпляры' })
-  // внешний провайдер ИИ для помощника Грид; вызывает каждый экземпляр, без ключа работает запасной режим
   const ai = d.node({ type: 'box', x: 764, y: 16, w: 220, h: 62, color: 'purple', dashed: true, label: '*Провайдер ИИ (внешний)*\nOpenAI-совместимый API,\nнеобязателен', size: 12 })
   d.edge({ pts: [[810, 350], [874, 350], [874, ai.y + ai.h]], end: 'block', dashed: true, label: 'HTTPS, помощник Грид', lpos: [884, 200] });
-  // каждый экземпляр подключен ко всем трем хранилищам
   [[b1, [250, 325, 400]], [b2, [600, 675, 750]]].forEach(([b, xs], k) => {
     [pg, mg, rd].forEach((db, i) => {
       d.edge({ pts: [[xs[i], b.y + b.h], [db.x + db.w / 2 + (k ? 40 : -40), db.y]], end: 'block' })
@@ -143,7 +135,6 @@ function architecture () {
   return d
 }
 
-// ---------- 3. ER-диаграммы (нотация Crow's Foot) ----------
 const ROW = 18
 const entity = (d, id, x, y, w, label, rows) => d.node({
   id,
@@ -156,7 +147,6 @@ const entity = (d, id, x, y, w, label, rows) => d.node({
   color: 'blue',
   rows: rows.map((r) => { const [key, name, type] = r.split('|'); return { key, name, type } })
 })
-// связь: from – сторона «один», to – сторона «много»
 function rel (d, a, b, startM, endM, label, { shift = 0, pts, lpos } = {}) {
   const p = pts || link(d.byId[a], d.byId[b], shift)
   const mid = lpos || [(p[0][0] + p.at(-1)[0]) / 2, (p[0][1] + p.at(-1)[1]) / 2]
@@ -246,7 +236,6 @@ function erFull () {
   return d
 }
 
-// ---------- 4. Схема аутентификации JWT ----------
 function jwtScheme () {
   const d = diagram('05-jwt', 'Схема аутентификации JWT', 1000, 840)
   d.node({ type: 'text', x: 20, y: 10, w: 440, h: 30, label: '*Выдача токена*', size: 15 })
@@ -312,7 +301,6 @@ function jwtScheme () {
   return d
 }
 
-// ---------- 5. Последовательность чек-ина по QR-билету ----------
 function checkIn () {
   const d = diagram('06-check-in-sequence', 'Диаграмма последовательности: чек-ин по QR-билету', 1130, 960)
   const names = ['Участник\n(телефон)', 'Сканер\nорганизатора', 'Backend,\nэкземпляр A', 'PostgreSQL', 'Redis', 'Backend,\nэкземпляр B', 'Другой сканер\nорганизатора']

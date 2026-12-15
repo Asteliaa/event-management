@@ -10,7 +10,6 @@ import { QUESTION_KIND_LABELS } from '../../utils/answers.js'
 const MAX_ACTIVE = 10
 const EMPTY = { kind: 'text', label: '', help: '', required: false, options: [{ label: '' }, { label: '' }] }
 
-// Тело запроса из черновика вопроса
 const toBody = (d, locked) => {
   if (locked) return { help: d.help.trim(), ...(d.required === false && { required: false }) }
   return {
@@ -22,12 +21,10 @@ const toBody = (d, locked) => {
   }
 }
 
-// Форма одного вопроса. У зафиксированного вопроса можно изменить только подсказку и снять обязательность
 function QuestionDraft ({ initial, locked, formLocked, busy, onSave, onCancel, errors }) {
   const [d, setD] = useState(initial)
   const set = (key) => (e) => setD((x) => ({ ...x, [key]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }))
   const setOption = (i, label) => setD((x) => ({ ...x, options: x.options.map((o, j) => (j === i ? { ...o, label } : o)) }))
-  // после первой регистрации новый или незафиксированный вопрос нельзя сделать обязательным
   const requiredBlocked = (locked || formLocked) && !initial.required
 
   return (
@@ -81,17 +78,14 @@ function QuestionDraft ({ initial, locked, formLocked, busy, onSave, onCancel, e
   )
 }
 
-// Вопросы регистрационной формы мероприятия (К1): добавление, правка, порядок, скрытие, удаление.
-// Правила фиксации проверяет сервер; здесь они только подсказываются
 export default function QuestionsEditor ({ event }) {
   const { notify } = useNotifications()
   const { data, loading, error, reload } = useFetch((signal) => eventsApi.questions(event.id, signal), [event.id])
-  const [editing, setEditing] = useState(null) // 'new' | id вопроса
+  const [editing, setEditing] = useState(null)
   const [errors, setErrors] = useState({})
   const [busy, setBusy] = useState(false)
   const [hiding, setHiding] = useState(null)
 
-  // фаза вычисляется сервером (upcoming – до начала); у черновика без даты фазы нет
   const editable = event.status !== 'cancelled' && (!event.startsAt || event.phase === 'upcoming')
   const all = data?.managed || []
   const active = all.filter((q) => !q.hidden)

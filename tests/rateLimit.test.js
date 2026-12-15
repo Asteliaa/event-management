@@ -1,6 +1,5 @@
 process.env.TEST_RATE_LIMIT = '1'
 process.env.AUTH_RATE_LIMIT = '3'
-// короткое окно: проверка, что после окна вход снова доступен
 process.env.AUTH_RATE_WINDOW_MS = '1500'
 const request = require('supertest')
 const app = require('../src/app')
@@ -29,7 +28,6 @@ describe('Ограничение попыток входа', () => {
     for (let i = 0; i < 8; i += 1) {
       expect((await login(user.email, 'secret123')).status).toBe(200)
     }
-    // и после множества успешных входов остаются все неудачные попытки лимита
     for (let i = 0; i < 3; i += 1) expect((await login(user.email, 'wrong-pass1')).status).toBe(401)
     expect((await login(user.email, 'wrong-pass1')).status).toBe(429)
   })

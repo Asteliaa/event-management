@@ -1,5 +1,3 @@
-// Этап Б3: блокировка, деактивация и удаление аккаунта – три разных действия;
-// видимость онлайн-ссылки во всех API
 const { QueryTypes } = require('sequelize')
 const { useTestDB, createUser, createAdmin, createOrganizer, registerUser, createEvent, inDays } = require('./helpers')
 const request = require('supertest')
@@ -35,7 +33,6 @@ describe('Деактивация', () => {
     expect(back.body.user.status).toBe('active')
     expect(back.body.reactivated).toBe(true)
     expect((await me(`Bearer ${back.body.token}`)).status).toBe(200)
-    // обычный вход – без признака восстановления
     expect((await login(user)).body.reactivated).toBeUndefined()
   })
 
@@ -67,14 +64,11 @@ describe('Деактивация', () => {
     }
     await request(app).post(`${api}/auth/me/deactivate`).set('Authorization', user.auth).send({ password: 'secret123' })
 
-    // за 25 минут: активному – отправлено, деактивированному – нет, но задание сохранено
     await scheduler.runOnce(new Date(Date.now() + 6 * 60e3))
     expect(await Notification.count({ where: { userId: active.id, type: 'reminder' } })).toBe(1)
     expect(await Notification.count({ where: { userId: user.id } })).toBe(0)
     expect((await Reminder.findOne({ where: { userId: user.id, offsetMinutes: 25 } })).status).toBe('pending')
 
-    // восстановление входом: задержанное напоминание приходит один раз, повторный проход не дублирует
-    // повторный вход и повторные проходы обработчика не создают дублей
     const back = await login(user)
     await login(user)
     await scheduler.runOnce(new Date(Date.now() + 22 * 60e3))
@@ -83,12 +77,10 @@ describe('Деактивация', () => {
     await scheduler.runOnce(new Date(Date.now() + 23 * 60e3))
     const notes = await Notification.findAll({ where: { userId: user.id, type: 'reminder' } })
     expect(notes.map((n) => [n.payload.offsetMinutes, Boolean(n.payload.delayed)])).toEqual([[25, true]])
-    // в отложенном уведомлении – актуальное начало и исходное время напоминания
     const reminder25 = await Reminder.findOne({ where: { userId: user.id, offsetMinutes: 25 } })
     expect(new Date(notes[0].payload.startsAt).getTime()).toBe(event.startsAt.getTime())
     expect(new Date(notes[0].payload.remindAt).getTime()).toBe(reminder25.remindAt.getTime())
 
-    // за 5 минут – снова деактивирован; к началу мероприятия напоминание пропускается
     await request(app).post(`${api}/auth/me/deactivate`).set('Authorization', `Bearer ${back.body.token}`).send({ password: 'secret123' })
     await scheduler.runOnce(new Date(Date.now() + 31 * 60e3))
     await login(user)
@@ -110,8 +102,6 @@ describe('Деактивация', () => {
     }
     await request(app).post(`${api}/auth/me/deactivate`).set('Authorization', user.auth).send({ password: 'secret123' })
     await scheduler.runOnce(new Date(Date.now() + 20 * 60e3))
-    // пока аккаунт деактивирован: регистрация 1 отменена организатором, мероприятие 2 отменено,
-    // у мероприятия 3 напоминание осталось от прежней версии расписания
     await request(app).delete(`${api}/registrations/${regs[0].id}`).set('Authorization', organizer.auth).send({ reason: 'Перенос в другую группу' })
     await request(app).post(`${api}/events/${e2.id}/cancel`).set('Authorization', organizer.auth).send({ reason: 'Болезнь спикера' })
     await Event.update({ scheduleVersion: 5 }, { where: { id: e3.id } })
@@ -155,7 +145,6 @@ describe('Удаление аккаунта (обезличивание)', () =>
     await request(app).post(`${api}/reminders`).set('Authorization', user.auth).send({ event: future.id, offsetMinutes: 60 })
     await request(app).put(`${api}/auth/me/favorites/${future.id}`).set('Authorization', user.auth)
     await Notification.create({ userId: user.id, type: 'event_cancelled', eventId: past.id, payload: {}, dedupKey: 'x' })
-    // сообщения чата – в MongoDB
     await ChatMessage.create({
       eventId: String(past.id),
       eventCreatedAt: past.createdAt,
@@ -180,12 +169,10 @@ describe('Удаление аккаунта (обезличивание)', () =>
     expect(stored).toMatchObject({ name: User.DELETED_NAME, email: null, city: null, role: 'user', status: 'deleted', blocked: false })
     expect(stored.deletedAt).toBeTruthy()
     expect(stored.tokenVersion).toBe(user.tokenVersion + 1)
-    // токен и вход недействительны, email освобожден
     expect((await me(user.auth)).status).toBe(401)
     expect((await login(user)).status).toBe(401)
     expect((await request(app).post(`${api}/auth/register`).send({ name: 'Новая Анна', email: user.email, password: 'secret123' })).status).toBe(201)
 
-    // будущая регистрация отменена системой, место освобождено; прошедшая осталась
     const regs = await Registration.findAll({ where: { userId: user.id }, order: [['id', 'ASC']] })
     expect(regs.map((r) => [r.eventId, r.status, r.cancelledBy, r.comment])).toEqual([
       [future.id, 'cancelled', 'system', ''],
@@ -203,7 +190,6 @@ describe('Удаление аккаунта (обезличивание)', () =>
     expect(await ChatMessage.countDocuments({ $or: [{ author: 'Анна Петрова' }, { text: /телефон/ }] })).toBe(0)
     expect(await Event.count({ where: { id: draft.id } })).toBe(0)
 
-    // ни в одной строке БД не осталось прежнего имени, email и текста комментария
     const leftovers = await sequelize.query(
             `SELECT 'users' AS t FROM users WHERE id = :id AND (name = :name OR email = :email)
              UNION ALL SELECT 'registrations' FROM registrations WHERE user_id = :id AND comment <> ''`,
@@ -226,7 +212,6 @@ describe('Удаление аккаунта (обезличивание)', () =>
     const participants = await request(app).get(`${api}/events/${past.id}/registrations`).set('Authorization', organizer.auth)
     expect(participants.body[0].user).toMatchObject({ name: User.DELETED_NAME })
     expect(participants.body[0].user.email ?? null).toBeNull()
-    // повторное удаление – 404
     expect((await request(app).delete(`${api}/admin/users/${user.id}`).set('Authorization', admin.auth)).status).toBe(404)
   })
 
@@ -242,7 +227,6 @@ describe('Удаление аккаунта (обезличивание)', () =>
 
     await request(app).post(`${api}/events/${event.id}/cancel`).set('Authorization', organizer.auth).send({ reason: 'Перенос в другой формат' })
     expect((await request(app).delete(`${api}/admin/users/${organizer.id}`).set('Authorization', admin.auth)).status).toBe(204)
-    // прошедшие и отмененные мероприятия остаются со ссылкой на обезличенного организатора
     expect(await Event.count({ where: { organizerId: organizer.id } })).toBe(2)
   })
 
@@ -280,7 +264,6 @@ describe('Онлайн-ссылка не раскрывается в обход 
       expect(res.status).toBe(200)
       expect(body(res)).not.toContain(URL_PART)
     }
-    // похожие мероприятия
     const other = await createEvent({ tags: ['онлайн'] })
     const similar = await request(app).get(`${api}/events/${other.id}/similar`)
     expect(similar.body.map((e) => e.id)).toContain(event.id)
@@ -299,7 +282,6 @@ describe('Онлайн-ссылка не раскрывается в обход 
     expect(ics.text).toContain('Онлайн-встреча')
     expect(ics.text).not.toContain(URL_PART)
 
-    // смена ссылки: уведомление сообщает только факт изменения
     await request(app).patch(`${api}/events/${event.id}`).set('Authorization', organizer.auth)
       .send({ location: { online: true, url: `https://meet.example.com/${URL_PART}-2` } })
     const notes = await request(app).get(`${api}/notifications`).set('Authorization', user.auth)

@@ -4,9 +4,6 @@ const { LOCK_KEYS, withAdvisoryLock } = require('./lock')
 const { createPeriodicJob } = require('./periodic')
 const logger = require('../logger')
 
-// Отдельный проход планировщика для писем-напоминаний (email-outbox: после фиксации уведомлений, со своим интервалом).
-// Интервал между попытками одного письма – config.emailReminders.retryMs; без SMTP_HOST проход ничего не делает.
-// Проход по таймеру выполняется под рекомендательной блокировкой LOCK_KEYS.emailOutbox
 const runLocked = (now) => withAdvisoryLock(LOCK_KEYS.emailOutbox, () => emailReminders.runOnce(now))
 
 const job = createPeriodicJob({

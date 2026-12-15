@@ -1,7 +1,6 @@
 import Grid from './Grid.jsx'
 import { useAssistant } from '../../context/AssistantContext.jsx'
 
-// Кнопка «Спросить Грида» в шапке каталога
 export default function AskGridButton () {
   const { openChat } = useAssistant()
   return (

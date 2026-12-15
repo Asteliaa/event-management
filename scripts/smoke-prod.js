@@ -1,7 +1,3 @@
-#!/usr/bin/env node
-// Проверка развернутого сайта: npm run smoke:prod -- https://адрес
-// Только чтение: выполняются одни GET-запросы, ничего не создаётся и не изменяется, пароли и ключи не нужны.
-// Код выхода 0 – все обязательные проверки пройдены, 1 – есть провал. Предупреждения (WARN) на код не влияют.
 const raw = process.argv[2] || process.env.SMOKE_BASE_URL
 if (!raw || raw.startsWith('-')) {
   console.error('Использование: npm run smoke:prod -- https://адрес-сайта')
@@ -24,7 +20,7 @@ async function get (url, init = {}) {
   const res = await fetch(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS), redirect: 'manual' })
   const text = await res.text()
   let json = null
-  try { json = JSON.parse(text) } catch { /* не JSON */ }
+  try { json = JSON.parse(text) } catch { }
   return { res, text, json, body: json?.data ?? json }
 }
 

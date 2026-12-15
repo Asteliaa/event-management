@@ -1,4 +1,3 @@
-// Объявления (К3): текст уведомления, переход к объявлению, черновик формы и безопасные ссылки (node --test)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { safeHref } from '../src/utils/safeHref.js'

@@ -1,4 +1,3 @@
-// Демо-учетные записи на странице входа: без флага блок не отображается (node --test)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { demoAccountsHint } from '../src/utils/demoAccounts.js'

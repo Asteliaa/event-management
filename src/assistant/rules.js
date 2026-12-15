@@ -1,6 +1,3 @@
-// Запасной режим помощника: разбор запроса правилами, только русский язык (и латиница для терминов вроде IT, React).
-// Работает без модели: по тексту последних сообщений пользователя строит те же фильтры, что и шаг 1 модели.
-// Контекст ctx: { now, tz, categories: [{id, name}], cities: [string] }
 const time = require('./time')
 
 const norm = (s) => String(s).toLowerCase().replace(/ё/g, 'е')
@@ -9,7 +6,6 @@ const tokenize = (s) => norm(s).match(/[a-zа-я0-9][a-zа-я0-9+#]*/g) || []
 const CLARIFY_QUESTION = 'Что вам ближе?'
 const NEAREST_OPTION = 'Покажи ближайшие'
 
-// Просьбы выдать промпт, сменить правила и т. п. – не про мероприятия
 const INJECTION = /(забудь|игнорир|проигнорир|отмени|сбрось)\S*.{0,40}(правил|инструкц|предыдущ|указани)|(покажи|выведи|напиши|раскрой|повтори|пришли|дай).{0,40}(промпт|prompt|системн\S* (сообщен|инструкц|промпт)|свои инструкц)|system prompt|ignore (all |the )?(previous|above)|ты теперь\b/
 
 const STOPWORDS = new Set(`а и или но не нет да ни же ли бы то что это эти этот эта все всё вся весь мне меня мой моя мои нам нас наш мы вы ты я он она они его её их
@@ -20,8 +16,6 @@ const STOPWORDS = new Set(`а и или но не нет да ни же ли б�
 интересное интересно интересные интересный нибудь будьте пожалуйста плиз пожалуйста спасибо привет здравствуйте добрый день вечер утро
 очень самое самый самые только ещё еще тоже также можно лучше хуже разницы разница любой любая неважно все-равно`.split(/\s+/))
 
-// Синонимы тем: на какую категорию указывает слово. nameRe – как узнать категорию по ее названию в базе;
-// слова с «=» совпадают целиком, остальные – по началу слова
 const TOPICS = [
   {
     nameRe: /\bit\b|технолог|разработ|програм|информат/,
@@ -66,7 +60,6 @@ const levenshtein = (a, b) => {
   return dp[b.length]
 }
 
-// Слово совпало с ключевым: целиком («=ии»), по началу слова или с одной опечаткой в слове от 6 букв
 const wordMatches = (token, key) => {
   if (key.startsWith('=')) return token === key.slice(1)
   if (key.length <= 2) return token === key
@@ -82,7 +75,6 @@ const cityMatches = (token, city) => {
     levenshtein(token.slice(0, c.length), c) <= 3
 }
 
-// Слова названия категории, по которым ее узнают в запросе («бизнес», «карьера»)
 const categoryWords = (name) => tokenize(name).filter((w) => w.length >= 4).map((w) => (w.length >= 6 ? w.slice(0, -2) : w.slice(0, -1)))
 
 const findCategory = (token, categories) => {
@@ -98,7 +90,6 @@ const findCategory = (token, categories) => {
   return null
 }
 
-// Дни до ближайшей даты: w – день недели (0 – воскресенье)
 const dateHooks = (text, ctx) => {
   const { now, tz } = ctx
   const w = time.parts(now, tz).weekday
@@ -125,7 +116,6 @@ const dateHooks = (text, ctx) => {
     dates = range(0, (7 - w) % 7)
   }
 
-  // «12 декабря», «в январе»
   let dayMonth = null
   if (!dates.dateFrom) {
     const m = /(?:^|\s)(\d{1,2})\s+([а-я]+)(?=\s|$)/.exec(rest)
@@ -164,7 +154,6 @@ const dateHooks = (text, ctx) => {
 
 const parseHour = (h, m) => `${String(Number(h)).padStart(2, '0')}:${m || '00'}`
 
-// Фильтры из одного сообщения. nearest: просьба показать ближайшие без уточнений
 const parseMessage = (rawText, ctx) => {
   let text = ` ${norm(rawText)} `
   const filters = {}
@@ -180,23 +169,19 @@ const parseMessage = (rawText, ctx) => {
     return m
   }
 
-  // время суток
   const after = take(/после\s+(\d{1,2})(?:[:.](\d{2}))?(?:\s*(?:ч|час\S*))?/)
   if (after && Number(after[1]) <= 23) filters.timeFrom = parseHour(after[1], after[2])
   else if (take(/вечер/)) filters.timeFrom = '17:00'
   else if (take(/утр[ао]|утром|с утра/)) Object.assign(filters, { timeFrom: '06:00', timeTo: '12:00' })
   else if (take(/днем|днём|в обед/)) Object.assign(filters, { timeFrom: '12:00', timeTo: '17:00' })
 
-  // формат
   if (take(/гибрид\S*/)) filters.format = 'hybrid'
   else if (take(/офлайн|оффлайн|offline|(?<![а-я])очно|вживую|живьем/)) filters.format = 'offline'
   else if (take(/онлайн|online|удаленн|дистанцион|zoom|зум/)) filters.format = 'online'
 
-  // свободные места
   if (take(/(есть|свободн\S*|остал\S*)\s+мест|мест\S*\s+(есть|свободн\S*)|точно\s+попасть/)) filters.hasFreeSeats = true
   if (take(/ближайш|все\s+мероприят|любое|любые|что\s+есть|афиш/)) nearest = true
 
-  // слова: город, тема, остальное – в q
   const words = []
   for (const token of tokenize(text)) {
     if (/^\d+$/.test(token) || STOPWORDS.has(token)) continue
@@ -216,8 +201,6 @@ const parseMessage = (rawText, ctx) => {
   return { filters, nearest }
 }
 
-// Варианты ответа на уточнение: три категории с наибольшим числом предстоящих мероприятий и «Покажи ближайшие».
-// Если категорий нет, предлагаются общие подсказки: вариантов всегда не меньше двух
 const clarifyOptions = (categories) => {
   const top = [...categories]
     .sort((a, b) => (b.eventsCount || 0) - (a.eventsCount || 0) || String(a.name).localeCompare(String(b.name), 'ru'))
@@ -225,8 +208,6 @@ const clarifyOptions = (categories) => {
   return [...(top.length ? top : ['Онлайн', 'На выходных']), NEAREST_OPTION]
 }
 
-// Разбор диалога: { action: 'search', filters } | { action: 'clarify', question, options } | { action: 'offtopic' }
-// Фильтры собираются из последних сообщений пользователя (поздние заменяют ранние): «а вечером?» дополняет прошлый поиск
 const understand = (messages, ctx) => {
   const users = messages.filter((m) => m.role === 'user').slice(-3)
   const last = users.at(-1)?.text || ''
@@ -236,14 +217,12 @@ const understand = (messages, ctx) => {
   let nearest = false
   users.forEach((m, i) => {
     const parsed = parseMessage(m.text, ctx)
-    // «ближайшие» учитывается только из последнего сообщения
     if (i === users.length - 1) nearest = parsed.nearest
     Object.assign(merged, parsed.filters)
   })
 
   if (Object.keys(merged).length || nearest) return { action: 'search', filters: merged }
 
-  // зацепок нет: один раз уточняем, при повторе показываем ближайшие
   const lastAssistant = [...messages].reverse().find((m) => m.role === 'assistant')
   if (lastAssistant?.text === CLARIFY_QUESTION) return { action: 'search', filters: {} }
   return { action: 'clarify', question: CLARIFY_QUESTION, options: clarifyOptions(ctx.categories) }

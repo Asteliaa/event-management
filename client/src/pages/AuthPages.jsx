@@ -22,7 +22,6 @@ function PasswordInput (props) {
   )
 }
 
-// Простая проверка на клиенте; окончательная валидация выполняется на сервере
 function validate ({ name, email, password }, isRegister) {
   const errors = {}
   if (isRegister && (!name || name.trim().length < 2)) errors.name = 'Имя не короче 2 символов'
@@ -62,7 +61,6 @@ function AuthForm ({ mode }) {
         : await login({ email: form.email, password: form.password })
       if (reactivated) notify(`Аккаунт восстановлен. С возвращением, ${user.name}. Регистрации и напоминания снова активны.`, 'success')
       else notify(isRegister ? `Аккаунт создан, ${user.name}` : `Вход выполнен, ${user.name}`, 'success')
-      // возврат на страницу, с которой пользователь пришел на вход (useNavigate)
       navigate(location.state?.from?.pathname || (user.role === 'admin' ? '/admin' : '/profile'), { replace: true })
     } catch (err) {
       setErrors(getFieldErrors(err))

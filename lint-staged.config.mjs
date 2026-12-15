@@ -1,4 +1,3 @@
-// Pre-commit: проверяются только изменённые файлы. Сервер и клиент линтятся своими конфигами
 import path from 'node:path'
 
 const clientDir = path.resolve('client')

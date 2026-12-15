@@ -1,12 +1,9 @@
 const { z, recordId } = require('./common')
 const { RegistrationQuestion } = require('../models')
 
-// Вопросы регистрационной формы (К1). Схема проверяет форму данных; правила фиксации,
-// лимиты и права – в services/question.service.js
 const label = z.string().trim().min(3, 'Формулировка не короче 3 символов').max(200, 'Формулировка не длиннее 200 символов')
 const help = z.string().trim().max(300, 'Подсказка не длиннее 300 символов')
 const optionLabel = z.string().trim().min(1, 'Пустой вариант').max(100, 'Вариант не длиннее 100 символов')
-// при правке можно передать id существующего варианта – он сохранится
 const option = z.object({ id: z.string().regex(/^o[0-9a-z]{1,15}$/, 'Некорректный id варианта').optional(), label: optionLabel }).strict()
 const options = z.array(option).min(2, 'Нужно от 2 до 10 вариантов').max(10, 'Нужно от 2 до 10 вариантов')
   .refine((list) => new Set(list.map((o) => o.label.toLowerCase())).size === list.length, 'Варианты не должны повторяться')
@@ -32,7 +29,6 @@ const create = z.object({
   options: options.optional()
 }).strict().superRefine(kindRule)
 
-// hidden – только true: скрытие окончательное (восстановления на К1 нет)
 const update = z.object({
   kind: z.enum(RegistrationQuestion.KINDS).optional(),
   label: label.optional(),
@@ -46,8 +42,6 @@ const reorder = z.object({ ids: z.array(recordId).min(1).max(RegistrationQuestio
 
 const params = z.object({ id: recordId, questionId: recordId })
 
-// Ответы: значение без неявного преобразования типов – строка для текста и выбора, boolean для флажка
-// (строка "false" не считается false). Повтор одного вопроса в запросе отклоняется
 const answers = z.array(z.object({
   question: recordId,
   value: z.union([z.string().max(2000, 'Слишком длинный ответ'), z.boolean()], {

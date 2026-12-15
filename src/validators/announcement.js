@@ -1,14 +1,11 @@
 const { z, recordId } = require('./common')
 const { Announcement } = require('../models')
 
-// Объявления (К3). Схема проверяет форму данных; адреса ссылок (разбор по компонентам), закрытая ссылка,
-// окно публикации, лимиты и права – в services/announcement.service.js
 const { LIMITS } = Announcement
 
 const title = z.string().trim().min(3, 'Заголовок не короче 3 символов').max(LIMITS.title, `Заголовок не длиннее ${LIMITS.title} символов`)
 const body = z.string().trim().min(1, 'Напишите текст объявления').max(LIMITS.body, `Текст не длиннее ${LIMITS.body} символов`)
 const link = z.object({
-  // длина адреса после нормализации проверяется сервисом (до 500); здесь – грубая граница входа
   url: z.string({ invalid_type_error: 'Адрес должен быть строкой' }).max(LIMITS.url + 100, `Адрес не длиннее ${LIMITS.url} символов`),
   label: z.string().trim().min(1, 'Подпись ссылки не может быть пустой').max(LIMITS.label, `Подпись не длиннее ${LIMITS.label} символов`)
 }).strict()
@@ -22,7 +19,6 @@ const create = z.object({
   links: links.default([])
 }).strict()
 
-// kind и audience принимаются схемой, чтобы сервис ответил понятной ошибкой: после публикации они не меняются
 const update = z.object({
   kind: z.enum(Announcement.KINDS).optional(),
   audience: z.enum(Announcement.AUDIENCES).optional(),

@@ -1,6 +1,3 @@
-// Клиент языковой модели, не зависящий от провайдера: только OpenAI-совместимый POST {AI_BASE_URL}/chat/completions
-// с заголовком Authorization: Bearer и полем model. Без стриминга, tools и других возможностей конкретного провайдера.
-// Ключ не попадает ни в сообщения ошибок, ни в журналы: наружу выходит только короткая причина (LlmError.reason).
 const config = require('../config')
 
 class LlmError extends Error {
@@ -13,7 +10,6 @@ class LlmError extends Error {
 
 const isConfigured = () => Boolean(config.ai.apiKey && config.ai.model)
 
-// Один запрос с таймаутом. Возвращает { status, json } или бросает LlmError (таймаут, сеть)
 const request = async (body) => {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), config.ai.timeoutMs)
@@ -38,8 +34,6 @@ const request = async (body) => {
   }
 }
 
-// Текст ответа модели. При AI_JSON_MODE=true передается response_format; если провайдер отвечает 400,
-// запрос один раз повторяется без него. Других повторов нет
 const complete = async ({ system, user, temperature, maxTokens }) => {
   if (!isConfigured()) throw new LlmError('no_key')
   const body = {
@@ -64,7 +58,6 @@ const complete = async ({ system, user, temperature, maxTokens }) => {
   return content
 }
 
-// Первый JSON-объект из текста ответа (модель может обернуть его в пояснения или ```json). Не найден → null
 const extractJson = (text) => {
   const src = String(text).replace(/<think>[\s\S]*?<\/think>/gi, '')
   for (let start = src.indexOf('{'); start !== -1; start = src.indexOf('{', start + 1)) {

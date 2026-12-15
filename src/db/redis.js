@@ -1,15 +1,9 @@
-// Redis – необязательное хранилище для работы нескольких экземпляров backend (REDIS_URL).
-// - Адаптер Socket.IO (@socket.io/redis-adapter): события, комнаты и список «онлайн» общие для всех экземпляров.
-// - Лимиты запросов (rate-limit-redis): счетчики общие для всех экземпляров.
-// Без REDIS_URL модуль выключен (state() === 'disabled'), и приложение работает как один экземпляр.
-// При отказе Redis экземпляр продолжает работать локально: клиент переподключается сам (reconnectStrategy),
-// /ready показывает redis: down, Socket.IO рассылает события только своим клиентам, лимиты считаются в памяти.
 const { createClient } = require('redis')
 const config = require('../config')
 const logger = require('../logger')
 
-let pub = null   // команды и публикация сообщений адаптера
-let sub = null   // подписка адаптера (соединение в режиме подписки не выполняет другие команды)
+let pub = null
+let sub = null
 let wasReady = false
 const listeners = new Set()
 
@@ -17,7 +11,6 @@ const log = (...args) => {
   logger.info(args.join(' '))
 }
 
-// Адрес без пароля – для журналов
 const describeTarget = (url = config.redis.url) => {
   if (!url) return '(REDIS_URL не задан)'
   try {
@@ -31,7 +24,6 @@ const describeTarget = (url = config.redis.url) => {
 const isEnabled = () => Boolean(pub)
 const isReady = () => Boolean(pub && sub && pub.isReady && sub.isReady)
 
-// disabled – REDIS_URL не задан; up – оба соединения готовы; down – Redis недоступен (идет переподключение)
 const state = () => {
   if (!pub) return 'disabled'
   return isReady() ? 'up' : 'down'
@@ -50,11 +42,9 @@ const makeClient = (url) => {
     url,
     socket: {
       connectTimeout: config.redis.connectTimeoutMs,
-      // пауза между попытками переподключения растет до retryMaxMs; попытки не прекращаются
       reconnectStrategy: (retries) => Math.min(100 * 2 ** Math.min(retries, 10), config.redis.retryMaxMs)
     }
   })
-  // ошибки соединения не завершают процесс: состояние отражают события ready и end
   client.on('error', () => notify())
   client.on('ready', () => notify())
   client.on('end', () => notify())
@@ -62,8 +52,6 @@ const makeClient = (url) => {
   return client
 }
 
-// Создать клиенты и начать подключение в фоне: запуск сервера не ждет Redis.
-// url – для тестов (несколько «экземпляров» в одном процессе создают свои клиенты через createClients)
 const createClients = (url) => {
   const p = makeClient(url)
   const s = p.duplicate()
@@ -75,15 +63,12 @@ const createClients = (url) => {
   return { pub: p, sub: s }
 }
 
-// Глобальные клиенты процесса (server.js); вызывается один раз при загрузке модулей, если задан REDIS_URL
 const start = () => {
   if (pub || !config.redis.url) return isEnabled();
   ({ pub, sub } = createClients(config.redis.url))
   return true
 }
 
-// Публикация адаптера Socket.IO без необработанных ошибок: если соединение оборвалось во время отправки,
-// событие для других экземпляров теряется, а локальные клиенты его уже получили
 const safePublisher = (client) => new Proxy(client, {
   get (target, prop) {
     if (prop === 'publish') return (...args) => target.publish(...args).catch(() => 0)

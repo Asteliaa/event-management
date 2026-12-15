@@ -9,16 +9,6 @@ const mail = require('./mail.service')
 const notify = require('../socket/notify')
 const logger = require('../logger')
 
-// Восстановление пароля.
-// - Запрос: одинаковый ответ для любого адреса; письмо получает только аккаунт, которому восстановление
-//   разрешено (активный или деактивированный самим пользователем, не заблокированный и не удаленный).
-// - Токен: 256 бит из CSPRNG, в БД – только SHA-256 хеш, срок 30 минут, одноразовый;
-//   новый запрос отзывает прежние токены, смена или сброс пароля отзывают все.
-// - Сброс: погашение токена и смена пароля – одна транзакция; условный UPDATE гарантирует, что из
-//   двух параллельных сбросов одним токеном успешен только один. После сброса token_version
-//   увеличивается: все JWT и Socket.IO-соединения перестают действовать. Сброс не активирует
-//   деактивированный аккаунт – это делает последующий вход по существующему правилу.
-
 const hashToken = (token) => crypto.createHash('sha256').update(token).digest('hex')
 
 const canRecover = (user) => Boolean(user) && !user.blocked &&
@@ -42,7 +32,6 @@ const resetMessage = (user, token) => ({
         '',
         `Кто-то (возможно, вы) запросил сброс пароля для вашей учетной записи ${brand.name}.`,
         `Чтобы задать новый пароль, откройте ссылку в течение ${config.passwordReset.ttlMinutes} минут:`,
-        // токен – во фрагменте (#): браузер не отправляет его на сервер и в заголовке Referer
         `${config.appUrl}/reset-password#token=${token}`,
         '',
         'Ссылка одноразовая. Если вы не запрашивали сброс, просто проигнорируйте письмо – пароль не изменится.'
@@ -62,9 +51,6 @@ const changedMessage = (user) => ({
   ].join('\n')
 })
 
-// Возвращает { delivery } – промис фоновой работы (null, если письмо не положено). API его не ждет:
-// выпуск токена и отправка письма идут после ответа, поэтому время ответа почти не зависит от того,
-// существует ли аккаунт, а сбой БД или почты не меняет ответ
 const requestReset = async ({ email }) => {
   const user = await User.findOne({ where: { email } })
   if (!canRecover(user)) return { delivery: null }
@@ -78,8 +64,6 @@ const requestReset = async ({ email }) => {
 const issueAndSend = async (user) => {
   const token = crypto.randomBytes(32).toString('base64url')
   await sequelize.transaction(async (transaction) => {
-    // блокировка строки пользователя: параллельные запросы выполняются по очереди
-    // и в итоге остается один действующий токен
     await User.findByPk(user.id, { transaction, lock: transaction.LOCK.UPDATE, attributes: ['id'] })
     await revokeAll(user.id, transaction)
     await sequelize.query(
@@ -92,7 +76,6 @@ const issueAndSend = async (user) => {
 }
 
 const resetPassword = async ({ token, password }) => {
-  // хеш пароля – до транзакции: блокировки не держатся во время bcrypt
   const passwordHash = await bcrypt.hash(password, config.bcryptRounds)
   const user = await sequelize.transaction(async (transaction) => {
     const rows = await sequelize.query(
@@ -103,7 +86,6 @@ const resetPassword = async ({ token, password }) => {
     )
     if (!rows.length) throw invalidToken()
     const u = await User.findByPk(rows[0].user_id, { transaction, lock: transaction.LOCK.UPDATE })
-    // за время жизни токена аккаунт могли заблокировать, удалить или деактивировать администратором
     if (!canRecover(u)) throw invalidToken()
     await u.update({ passwordHash, tokenVersion: u.tokenVersion + 1 }, { transaction })
     await revokeAll(u.id, transaction)

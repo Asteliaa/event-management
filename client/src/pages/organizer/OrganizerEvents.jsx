@@ -28,7 +28,6 @@ function StatsOverview ({ eventId }) {
   )
 }
 
-// Статистика мероприятия: вкладки «Обзор» (PostgreSQL) и «Вход» (журнал сканов в MongoDB)
 function StatsModal ({ event, onClose }) {
   const [tab, setTab] = useState('overview')
   return (
@@ -56,8 +55,6 @@ function StatsModal ({ event, onClose }) {
   )
 }
 
-// Кабинет организатора: только свои мероприятия (права проверяет сервер),
-// участники с email и выгрузкой CSV, статистика
 export default function OrganizerEvents () {
   useDocumentTitle('Мои мероприятия')
   const [page, setPage] = useState(1)

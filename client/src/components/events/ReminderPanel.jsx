@@ -5,12 +5,11 @@ import { getErrorMessage } from '../../api/client.js'
 import { useNotifications } from '../../context/NotificationContext.jsx'
 import { REMINDER_PRESETS, formatDateTime, formatOffset } from '../../utils/format.js'
 
-// Напоминания пользователя о мероприятии: список, добавление по шаблону, удаление
 export default function ReminderPanel ({ event, reminders, onChange }) {
   const { notify } = useNotifications()
   const [offset, setOffset] = useState(60)
   const [busy, setBusy] = useState(false)
-  const [now] = useState(() => Date.now()) // момент открытия панели, чтобы отрисовка оставалась чистой
+  const [now] = useState(() => Date.now())
 
   const startsAt = new Date(event.startsAt).getTime()
   const available = REMINDER_PRESETS.filter((p) => startsAt - p.value * 60000 > now &&
@@ -32,7 +31,7 @@ export default function ReminderPanel ({ event, reminders, onChange }) {
 
   async function remove (id) {
     const prev = reminders
-    onChange(reminders.filter((r) => r.id !== id))   // оптимистичное удаление
+    onChange(reminders.filter((r) => r.id !== id))
     try {
       await remindersApi.remove(id)
     } catch (err) {

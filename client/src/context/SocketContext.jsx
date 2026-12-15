@@ -6,10 +6,8 @@ import { useAuth } from './AuthContext.jsx'
 
 const SocketContext = createContext({ socket: null, connected: false, online: [] })
 
-// Socket.IO работает на том же сервере, что и REST API, но без пути /api/v1
 const SOCKET_URL = resolveSocketUrl(API_URL, window.location.origin)
 
-// Одно соединение на приложение для вошедшего пользователя; JWT передается при рукопожатии
 export function SocketProvider ({ children }) {
   const { token, isAuthenticated } = useAuth()
   const [socket, setSocket] = useState(null)
@@ -18,8 +16,6 @@ export function SocketProvider ({ children }) {
 
   useEffect(() => {
     if (!isAuthenticated || !token) return undefined
-    // Только транспорт websocket: за nginx работают два экземпляра backend с балансировкой по кругу,
-    // а long-polling требует, чтобы все запросы одной сессии попадали в один экземпляр (docs/architecture.md)
     const s = io(SOCKET_URL, { auth: { token }, transports: ['websocket'], reconnectionAttempts: 10 })
     // eslint-disable-next-line react-hooks/set-state-in-effect -- соединение создаётся в эффекте (внешняя система), его экземпляр отдаётся потребителям
     setSocket(s)

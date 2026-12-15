@@ -6,7 +6,6 @@ import { authApi } from '../../api/index.js'
 import { getErrorMessage } from '../../api/client.js'
 import { Field, Modal } from '../../components/ui/index.jsx'
 
-// Деактивация и удаление – разные действия, оба подтверждаются паролем
 const ACCOUNT_ACTIONS = {
   deactivate: {
     title: 'Деактивировать аккаунт',

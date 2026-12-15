@@ -1,6 +1,3 @@
-// К2. Лист ожидания: постановка и согласие, ответы формы (правила К1), порядок и продвижение при всех
-// способах освобождения места, пропуск неактивных с сохранением очереди, пауза и сроки, закрытие очереди,
-// отмена мероприятия, удаление и восстановление аккаунта, доступ до продвижения и гонки
 const request = require('supertest')
 const { QueryTypes } = require('sequelize')
 const { useTestDB, createUser, createAdmin, createOrganizer, createEvent, inDays } = require('./helpers')
@@ -23,7 +20,6 @@ const addQuestion = (event, user, body) => auth(request(app).post(`${api}/events
 
 const select = (sql, replacements = {}) => sequelize.query(sql, { replacements, type: QueryTypes.SELECT })
 
-// Инвариант: seats_taken = число активных регистраций и не больше вместимости
 const assertSeats = async (event) => {
   const [row] = await select(
         `SELECT e.seats_taken, e.capacity, count(r.id) FILTER (WHERE r.status <> 'cancelled')::int AS active
@@ -38,7 +34,6 @@ const assertSeats = async (event) => {
 const statuses = async (event) => (await WaitlistEntry.findAll({ where: { eventId: event.id }, order: [['id', 'ASC']] }))
   .map((e) => [String(e.userId), e.status])
 
-// Заполненное мероприятие: вместимость capacity, все места заняты участниками
 const fullEvent = async (capacity = 1, data = {}) => {
   const organizer = await createOrganizer()
   const event = await createEvent({ organizerId: organizer.id, capacity, ...data })
@@ -177,7 +172,6 @@ describe('ответы на вопросы формы в очереди (общ�
 
     await cancelReg(reg.body.id, p)
     expect((await putAnswers(entry.id, user, { formVersion, answers: [] })).body.error.code).toBe('WAITLIST_PROMOTED')
-    // ответы перенесены в регистрацию
     const mine = await auth(request(app).get(`${api}/auth/me/registrations`), user)
     expect(mine.body[0].answers.map((a) => a.display)).toEqual(['Б'])
   })
@@ -202,7 +196,6 @@ describe('продвижение', () => {
     expect(await statuses(event)).toEqual([[String(a.id), 'promoted'], [String(b.id), 'waiting']])
     await assertSeats(event)
 
-    // карточка: у продвинутого – регистрация, у второго – место в очереди
     expect((await getEvent(event, a)).body).toMatchObject({ myRegistration: { status: 'registered' }, myWaitlist: null })
     expect((await getEvent(event, b)).body.myWaitlist).toMatchObject({ status: 'waiting', ahead: 0 })
   })
@@ -239,16 +232,13 @@ describe('продвижение', () => {
     await cancelReg(participants[0].registrationId, participants[0].user)
     expect(await statuses(event)).toEqual([[String(a.id), 'waiting'], [String(b.id), 'waiting'], [String(c.id), 'promoted']])
 
-    // восстановление при занятых местах ничего не отзывает
     await auth(request(app).patch(`${api}/admin/users/${a.id}`), admin).send({ blocked: false })
     expect((await WaitlistEntry.findByPk(a.entryId)).status).toBe('waiting')
     await assertSeats(event)
 
-    // следующее место – первому по очереди (A снова активен), B по-прежнему пропускается
     await cancelReg(participants[1].registrationId, participants[1].user)
     expect(await statuses(event)).toEqual([[String(a.id), 'promoted'], [String(b.id), 'waiting'], [String(c.id), 'promoted']])
 
-    // очередь у организатора: B помечен как неактивный
     const queue = await auth(request(app).get(`${api}/events/${event.id}/waitlist`), admin)
     expect(queue.body).toHaveLength(1)
     expect(queue.body[0]).toMatchObject({ status: 'waiting', inactive: true, ahead: 0 })
@@ -305,7 +295,6 @@ describe('продвижение', () => {
     expect(await statuses(event)).toEqual([[String(a.id), 'waiting'], [String(b.id), 'waiting']])
     await patchEvent(event, organizer, { capacity: null })
     expect(await statuses(event)).toEqual([[String(a.id), 'waiting'], [String(b.id), 'waiting']])
-    // напрямую на паузе записаться нельзя
     expect((await register(event, await createUser())).body.error.code).toBe('REGISTRATION_CLOSED')
 
     await patchEvent(event, organizer, { registrationOpen: true })
@@ -325,7 +314,6 @@ describe('продвижение', () => {
   it('прямая запись не перехватывает место у подходящего ожидающего (WAITLIST_PRIORITY)', async () => {
     const { event, participants } = await fullEvent(1)
     const [a] = await joinMany(event, 1)
-    // искусственно: место свободно, ожидающий еще не продвинут (например, сбой между шагами)
     await sequelize.query('UPDATE registrations SET status = \'cancelled\', cancelled_at = now(), cancelled_by = \'system\' WHERE id = :id',
       { replacements: { id: participants[0].registrationId } })
     await Event.update({ seatsTaken: 0 }, { where: { id: event.id } })
@@ -351,7 +339,7 @@ describe('выход и закрытие очереди', () => {
     const res = await leave(entry.id, a)
     expect(res.body).toMatchObject({ status: 'left', answers: [] })
     expect(await WaitlistAnswer.count({ where: { entryId: entry.id } })).toBe(0)
-    expect((await leave(entry.id, a)).status).toBe(200)           // повторный выход ничего не меняет
+    expect((await leave(entry.id, a)).status).toBe(200)
     expect((await leave(entry.id, b)).status).toBe(403)
 
     const again = await join(event, a, { autoPromote: true, formVersion, answers: [] })
@@ -535,8 +523,6 @@ describe('гонки', () => {
     const res = await Promise.all([patchEvent(event, organizer, { capacity: 4 }), ...users.map((u) => join(event, u))])
     expect(res[0].status).toBe(200)
     res.slice(1).forEach((r) => expect([201, 409]).toContain(r.status))
-    // в зависимости от порядка: постановки раньше – продвинуты трое, позже – двое (остальным SEATS_AVAILABLE).
-    // В любом случае: никто не ждет при свободном месте, а продвинутых столько, сколько добавлено занятых мест
     const row = await assertSeats(event)
     const waiting = await WaitlistEntry.count({ where: { eventId: event.id, status: 'waiting' } })
     if (waiting) expect(row.seats_taken).toBe(4)
@@ -557,7 +543,6 @@ describe('гонки', () => {
       const one = await fullEvent(1)
       const two = await fullEvent(1)
       const user = await createUser()
-      // пользователь ждет на первом и зарегистрирован на втором
       await join(one.event, user)
       await sequelize.query('UPDATE events SET capacity = 2 WHERE id = :id', { replacements: { id: two.event.id } })
       expect((await register(two.event, user)).status).toBe(201)
@@ -570,9 +555,7 @@ describe('гонки', () => {
       expect(res.map((r) => [r.status, r.body.error?.message])).toEqual([[204, undefined], [200, undefined], [200, undefined]])
       await assertSeats(one.event)
       await assertSeats(two.event)
-      // на втором мероприятии освободились два места (удаление и отмена) – ожидающий продвинут
       expect((await WaitlistEntry.findByPk(w2.entryId)).status).toBe('promoted')
-      // у удаленного не осталось активного места на первом (мог быть продвинут до удаления – тогда регистрация отменена)
       expect(await Registration.count({ where: { eventId: one.event.id, userId: user.id, status: 'registered' } })).toBe(0)
       expect((await WaitlistEntry.findOne({ where: { eventId: one.event.id, userId: user.id } })).status).not.toBe('waiting')
     }

@@ -1,11 +1,3 @@
-// К3. Объявления и ссылки на материалы.
-// - announcements – объявления организатора мероприятия: info (обычное) и materials (материалы: текст и 1–5 ссылок).
-//   audience: participants – активные участники; participants_and_waiting – еще ожидающие в листе ожидания (у materials
-//   только participants). Тип и аудитория неизменяемы. links – [{ url, label }], url – нормализованный https-адрес.
-//   Удаление мягкое и без восстановления: deleted_at + deleted_by, заголовок, текст и ссылки стираются (CHECK).
-// - notifications.type: + announcement (payload – только id объявления и тип).
-// Существующие данные не меняются; откат удаляет только новое.
-
 const OLD_TYPES = ['reminder', 'event_rescheduled', 'event_location_changed', 'event_cancelled', 'registration_cancelled',
   'waitlist_promoted', 'waitlist_closed']
 const NEW_TYPES = [...OLD_TYPES, 'announcement']
@@ -36,7 +28,6 @@ const up = async ({ context: queryInterface }) => {
         CONSTRAINT announcements_deleted_check CHECK ((deleted_at IS NULL) = (deleted_by IS NULL))
     )`)
   await q('CREATE INDEX announcements_event_idx ON announcements (event_id, created_at DESC, id DESC) WHERE deleted_at IS NULL')
-  // частотный лимит считает все созданные, включая удаленные
   await q('CREATE INDEX announcements_event_created_idx ON announcements (event_id, created_at)')
 
   await q('ALTER TABLE notifications DROP CONSTRAINT notifications_type_check')

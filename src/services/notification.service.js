@@ -4,17 +4,8 @@ const ApiError = require('../utils/ApiError')
 const notify = require('../socket/notify')
 const { paginate, pageResult } = require('../utils/pagination')
 
-// История уведомлений. Уведомление записывается в БД в той же транзакции, что и его причина;
-// в Socket.IO оно отправляется только после фиксации транзакции (deliver), поэтому клиент
-// не получит уведомление об изменении, которое затем откатилось. Если пользователь не в сети,
-// уведомление дождется его в истории.
-
 const includeEvent = { association: 'event', attributes: ['id', 'title', 'startsAt', 'endsAt', 'timezone', 'status', 'type'] }
 
-// Уведомления всем активным участникам мероприятия (INSERT ... SELECT одним запросом).
-// includeWaiting – и ожидающим в листе ожидания (К2): существенные изменения (перенос, место, отмена)
-// касаются и их; у таких уведомлений нет registration_id.
-// dedupKey – шаблон ключа: одинаковый ключ у одного пользователя не создаст второе уведомление
 const createForEventParticipants = async ({ eventId, type, payload, dedupKey, includeWaiting = false }, transaction) => {
   const waiting = includeWaiting
     ? `UNION ALL
@@ -56,7 +47,6 @@ const createForUser = async ({ userId, type, eventId, registrationId, reminderId
   return rows.map((r) => r.id)
 }
 
-// Отправка в личные комнаты пользователей после фиксации транзакции
 const deliver = async (ids) => {
   if (!ids.length) return []
   const list = await Notification.findAll({ where: { id: ids }, include: [includeEvent], order: [['id', 'ASC']] })

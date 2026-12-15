@@ -1,17 +1,6 @@
-// Начальная схема MeetGrid в PostgreSQL: перенос шести коллекций MongoDB
-// (users, categories, events, registrations, reminders, messages) и избранного,
-// которое в MongoDB хранилось массивом ссылок в users.favorites.
-//
-// Соглашения:
-// - первичные ключи bigint GENERATED ALWAYS AS IDENTITY, в API передаются строками;
-// - моменты времени – timestamptz;
-// - перечисления – text + CHECK (проще менять миграциями, чем тип ENUM);
-// - инварианты счетчика мест (неотрицательность, не больше вместимости) проверяет сама БД.
-
 const up = async ({ context: queryInterface }) => {
   const q = (sql) => queryInterface.sequelize.query(sql)
 
-  // Сортировка названий по правилам русского языка (кириллица раньше латиницы, как в MongoDB collation ru)
   await q('CREATE COLLATION IF NOT EXISTS ru_icu (provider = icu, locale = \'ru\')')
 
   await q(`
@@ -102,7 +91,6 @@ const up = async ({ context: queryInterface }) => {
             updated_at     timestamptz NOT NULL DEFAULT now(),
             CONSTRAINT reminders_user_event_offset_key UNIQUE (user_id, event_id, offset_minutes)
         )`)
-  // планировщик выбирает только неотправленные – частичный индекс
   await q('CREATE INDEX reminders_pending_remind_at_idx ON reminders (remind_at) WHERE status = \'pending\'')
   await q('CREATE INDEX reminders_event_idx ON reminders (event_id)')
 

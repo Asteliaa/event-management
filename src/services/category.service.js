@@ -38,11 +38,9 @@ const TRANSLIT = {
   я: 'ya'
 }
 
-// «Бизнес и стартапы» → «biznes-i-startapy»: человекочитаемый идентификатор для URL
 const slugify = (s) => s.toLowerCase().split('').map((c) => TRANSLIT[c] ?? c).join('')
   .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'category'
 
-// Категории с числом предстоящих опубликованных мероприятий; сортировка по правилам русского языка
 const list = async () => {
   const [categories, counts] = await Promise.all([
     Category.findAll({ order: [[sequelize.literal('name COLLATE ru_icu'), 'ASC']] }),
@@ -74,7 +72,6 @@ const update = async (id, data) => {
   return category
 }
 
-// При удалении категории мероприятия остаются, но без категории (внешний ключ ON DELETE SET NULL)
 const remove = async (id) => {
   const category = await findOrFail(id)
   await category.destroy()

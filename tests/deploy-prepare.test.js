@@ -1,5 +1,3 @@
-// npm run deploy:prepare (scripts/deploy-prepare.js): миграции, seed только при SEED_ON_DEPLOY=true,
-// повторный деплой не меняет данные; пароль администратора в production – только из SEED_ADMIN_PASSWORD
 const bcrypt = require('bcrypt')
 const { useTestDB, createUser } = require('./helpers')
 const { User, Event, Registration } = require('../src/models')
@@ -44,7 +42,6 @@ describe('deploy:prepare', () => {
     expect(second).toEqual({ migrated: 0, seeded: false, showcase: 0 })
     expect(await counts()).toEqual(before)
 
-    // администратор получил пароль из переменной, демо-пароль не подходит
     const admin = await User.unscoped().findOne({ where: { role: 'admin' } })
     expect(await bcrypt.compare('deploy-test-password-1', admin.passwordHash)).toBe(true)
     expect(await bcrypt.compare(DEMO_ADMIN_PASSWORD, admin.passwordHash)).toBe(false)

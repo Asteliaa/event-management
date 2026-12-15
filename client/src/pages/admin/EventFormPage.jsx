@@ -11,8 +11,6 @@ import QuestionsEditor from '../../components/events/QuestionsEditor.jsx'
 import { Field, Spinner } from '../../components/ui/index.jsx'
 import { DEFAULT_TIME_ZONE, EVENT_STATUS_LABELS, TYPE_LABELS, browserTimeZone, fromZonedInput, toZonedInput, zonedInputIssue } from '../../utils/format.js'
 
-// Список IANA-поясов браузера (если недоступен – только пояс пользователя и UTC)
-// Пояс пользователя всегда есть в списке, иначе select показал бы первый пункт вместо него
 const TIME_ZONES = (() => {
   const list = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : [DEFAULT_TIME_ZONE, 'UTC']
   const own = browserTimeZone()
@@ -38,7 +36,6 @@ const EMPTY = {
   tags: '',
 }
 
-// Даты в форме – «настенное» время по поясу мероприятия
 const toForm = (e) => ({
   title: e.title,
   description: e.description || '',
@@ -58,7 +55,6 @@ const toForm = (e) => ({
   tags: (e.tags || []).join(', '),
 })
 
-// Данные формы → тело запроса API (пустые строки → null, время по поясу мероприятия → ISO)
 const toBody = (f) => ({
   title: f.title,
   description: f.description,
@@ -87,7 +83,6 @@ export default function EventFormPage () {
   const { data: categories } = useFetch(() => categoriesApi.list(), [])
   const existing = useFetch((signal) => (isEdit ? eventsApi.get(id, signal) : Promise.resolve(null)), [id])
 
-  // форма заполняется данными мероприятия, когда они загрузились (корректировка состояния во время отрисовки)
   const [loadedFrom, setLoadedFrom] = useState(null)
   if (existing.data && existing.data !== loadedFrom) {
     setLoadedFrom(existing.data)
@@ -96,11 +91,8 @@ export default function EventFormPage () {
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }))
 
-  // Новое мероприятие: «Сохранить черновик» или «Опубликовать» (требования публикации проверяет сервер).
-  // У существующего состояние меняется действиями на странице мероприятия и в списке
   async function handleSubmit (e, publish = false) {
     e.preventDefault()
-    // несуществующее местное время (перевод часов вперед) не сохраняется – см. zonedInputIssue
     const zoneErrors = Object.fromEntries(['startsAt', 'endsAt', 'registrationDeadline']
       .map((k) => [k, zonedInputIssue(form[k], form.timezone).error]).filter(([, v]) => v))
     if (Object.keys(zoneErrors).length) {
@@ -113,8 +105,6 @@ export default function EventFormPage () {
     try {
       const body = toBody(form)
       if (isEdit) {
-        // отправляются только измененные поля: форма хранит время с точностью до минуты, и повторная
-        // отправка неизмененного начала не должна считаться переносом
         const initial = toBody(toForm(existing.data))
         const changes = Object.fromEntries(Object.entries(body).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(initial[k])))
         if (!Object.keys(changes).length) {
@@ -141,11 +131,7 @@ export default function EventFormPage () {
 
   if (isEdit && existing.loading) return <Spinner />
 
-  // После начала опубликованного мероприятия часть полей зафиксирована (то же проверяет сервер):
-  // идет – нельзя менять начало, пояс, вместимость, регистрацию и формат, окончание – только продлить;
-  // завершено – можно исправить только описание
   const phase = existing.data?.status === 'published' ? existing.data.phase : null
-  // лист ожидания (К2): при сохранении освободившиеся места сразу займут ожидающие по порядку
   const waiting = existing.data?.waitlistCount || 0
   const before = existing.data
   const moreSeats = before && (form.capacity === '' ? before.capacity !== null : Number(form.capacity) > (before.capacity ?? Infinity))
@@ -272,7 +258,6 @@ export default function EventFormPage () {
           </aside>
         </div>
       </form>
-      {/* вопросы формы сохраняются отдельно от полей мероприятия – после первого сохранения черновика */}
       {isEdit && existing.data
         ? <QuestionsEditor event={existing.data} />
         : <p className='muted small'>Вопросы регистрации можно добавить после сохранения черновика.</p>}

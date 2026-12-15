@@ -10,10 +10,8 @@ import App from './App.jsx'
 import { loadPlausible } from './analytics/plausible.js'
 import './styles/index.css'
 
-// Веб-аналитика: только в production-сборке с VITE_PLAUSIBLE_DOMAIN (src/analytics/plausible.js)
 loadPlausible()
 
-// Порядок провайдеров важен: уведомлениям нужен сокет, сокету – данные входа
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>

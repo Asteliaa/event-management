@@ -76,7 +76,6 @@ describe('POST /auth/login', () => {
       const res = await request(app).post(`${api}/login`).send({ email: 'nobody@test.local', password: 'wrong123' })
       expect(res.status).toBe(401)
       expect(compare).toHaveBeenCalledTimes(1)
-      // сравнение идет с настоящим bcrypt-хешем той же стоимости, а не с произвольной строкой
       expect(compare.mock.calls[0][1]).toMatch(/^\$2[aby]\$10\$/)
     } finally {
       compare.mockRestore()

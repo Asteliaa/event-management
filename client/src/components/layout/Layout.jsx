@@ -9,8 +9,6 @@ import { AssistantProvider } from '../../context/AssistantContext.jsx'
 import AssistantPanel from '../assistant/AssistantPanel.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 
-// Общий каркас всех страниц: шапка, содержимое текущего маршрута (Outlet), подвал,
-// на телефоне – нижняя панель «Афиша / Билеты / Профиль»
 export default function Layout () {
   const { isAuthenticated } = useAuth()
   return (

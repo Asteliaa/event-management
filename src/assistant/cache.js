@@ -1,4 +1,3 @@
-// Кеш ответов помощника на 10 минут: в Redis (общий для экземпляров backend), без Redis или при его отказе – в памяти процесса
 const crypto = require('node:crypto')
 const config = require('../config')
 const redis = require('../db/redis')
@@ -14,7 +13,6 @@ const get = async (key) => {
       const raw = await redis.clients().pub.get(key)
       return raw ? JSON.parse(raw) : null
     } catch {
-      // Redis оборвался – смотрим в памяти
     }
   }
   const hit = local.get(key)
@@ -32,7 +30,6 @@ const set = async (key, value) => {
       await redis.clients().pub.set(key, JSON.stringify(value), { expiration: { type: 'EX', value: config.ai.cacheTtlSec } })
       return
     } catch {
-      // запасной вариант ниже
     }
   }
   if (local.size >= MAX_LOCAL) local.delete(local.keys().next().value)

@@ -1,12 +1,9 @@
-// Поиск мероприятий для помощника: та же функция сервиса, что и у GET /events (только опубликованные и будущие).
-// Фильтры, которых нет в каталоге (формат hybrid/offline, время суток, свободные места), применяются после выборки.
 const eventService = require('../services/event.service')
 const time = require('./time')
 
 const CANDIDATES = 10
 const FETCH_LIMIT = 100
 
-// Формат по данным мероприятия: онлайн без адреса, очное или гибрид (есть и онлайн-доступ, и место)
 const eventFormat = (event) => {
   const loc = event.location || {}
   const place = Boolean(loc.city || loc.venue)
@@ -14,7 +11,6 @@ const eventFormat = (event) => {
   return 'offline'
 }
 
-// Начало слова для поиска подстрокой: «программирование» найдет и «программирования»
 const stem = (word) => {
   const w = word.toLowerCase()
   if (w.length >= 7) return w.slice(0, -2)
@@ -39,7 +35,6 @@ const minutesOf = (hhmm) => {
   return h * 60 + m
 }
 
-// Мероприятия по фильтрам: до CANDIDATES штук, ближайшие первыми (при нескольких ключевых словах – сначала подошедшие по большему числу слов)
 const find = async (filters, { tz }) => {
   const keywords = filters.q ? filters.q.split(/\s+/).filter(Boolean).slice(0, 3) : []
   const pages = await Promise.all((keywords.length ? keywords : [null]).map((k) => fetchFor(filters, k)))
@@ -66,7 +61,6 @@ const find = async (filters, { tz }) => {
   return entries.slice(0, CANDIDATES).map((e) => e.event)
 }
 
-// Порядок ослабления: время суток → даты → город → формат и места (остаются только q и категория)
 const RELAX_STEPS = [
   { name: 'timeFrom', drop: ['timeFrom', 'timeTo'] },
   { name: 'dates', drop: ['dateFrom', 'dateTo'] },
@@ -75,7 +69,6 @@ const RELAX_STEPS = [
   { name: 'hasFreeSeats', drop: ['hasFreeSeats'] }
 ]
 
-// { events, filters (примененные), relaxed: [имена ослабленных фильтров] }
 const findWithRelax = async (filters, ctx) => {
   let current = { ...filters }
   let events = await find(current, ctx)

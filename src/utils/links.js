@@ -1,12 +1,7 @@
-// Ссылки в объявлениях (К3): проверка и нормализация до сохранения, сравнение с закрытой ссылкой подключения.
-// Только разбор строки (WHATWG URL) – без DNS-запросов и обращений к сайтам.
-
 const { isHttpsUrl } = require('../validators/common')
 
 const URL_MAX = 500
 
-// Управляющие символы, невидимые символы и символы смены направления текста (bidi): в адресе – признак
-// неоднозначного ввода, в тексте объявления – запрещены (кроме перевода строки и табуляции)
 // eslint-disable-next-line no-control-regex -- намеренно: ищем именно управляющие символы
 const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/
 const INVISIBLE = /[\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/
@@ -15,9 +10,6 @@ const LABEL = /^(?!-)[a-z0-9-]{1,63}(?<!-)$/
 
 const hasForbiddenChars = (text) => CONTROL.test(text) || INVISIBLE.test(text)
 
-// Проверка https-адреса по разобранным компонентам. Возвращает { href, host } или { error }.
-// Требования: явная схема https://, без userinfo, порт отсутствует или 443, hostname – доменное имя с точкой
-// (не IP, не localhost), без процентных кодов и обратных слэшей в адресе сервера, без пробелов и невидимых символов
 const normalizeHttpsUrl = (input) => {
   if (typeof input !== 'string') return { error: 'Адрес должен быть строкой' }
   const raw = input.trim()
@@ -27,7 +19,6 @@ const normalizeHttpsUrl = (input) => {
     return { error: 'Неоднозначный адрес: пробелы, обратный слэш или невидимые символы' }
   }
   if (!isHttpsUrl(raw)) return { error: 'Разрешены только адреса https://' }
-  // часть до первого /, ? или # – то, что пользователь написал как адрес сервера
   const authority = raw.slice(8).split(/[/?#]/)[0]
   if (authority.includes('@')) return { error: 'Адрес не должен содержать имя пользователя или пароль' }
   if (authority.includes('%')) return { error: 'Неоднозначный адрес сервера' }
@@ -46,7 +37,6 @@ const normalizeHttpsUrl = (input) => {
   if (host.startsWith('[') || IPV4.test(host)) return { error: 'Укажите доменное имя, а не IP-адрес' }
   if (host === 'localhost' || !host.includes('.')) return { error: 'Укажите полное доменное имя' }
   if (!host.split('.').every((l) => LABEL.test(l))) return { error: 'Некорректное доменное имя' }
-  // написанный сервер и разобранный должны совпадать (с точностью до регистра, IDN и точки в конце)
   const written = authority.replace(/:443$/, '').replace(/\.$/, '')
   let writtenHost
   try {
@@ -60,8 +50,6 @@ const normalizeHttpsUrl = (input) => {
   return { href: url.href, host }
 }
 
-// Ключ страницы для сравнения с закрытой ссылкой: сервер без www. и путь без завершающего /.
-// Запрос, фрагмент, порт и схема не учитываются: ссылка на ту же страницу с другими параметрами – та же страница
 const pageKey = (value) => {
   let url
   try {
@@ -75,10 +63,8 @@ const pageKey = (value) => {
   return `${host}${path}`
 }
 
-// Все похожие на адрес фрагменты текста: со схемой и без нее (example.com/path)
 const URL_LIKE = /(?:[a-z][a-z0-9+.-]*:\/\/)?(?:[\p{L}\p{N}-]+\.)+[\p{L}\p{N}-]{2,}\.?(?::\d+)?(?:[/?#][^\s<>"'«»()]*)?/giu
 
-// Упоминается ли в тексте закрытая страница (privateKey – ключ pageKey ссылки подключения)
 const mentionsPage = (text, privateKey) => {
   if (!privateKey || !text) return false
   for (const match of text.matchAll(URL_LIKE)) {

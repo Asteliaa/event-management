@@ -2,8 +2,6 @@ import { useEffect } from 'react'
 import useScrollLock from '../../hooks/useScrollLock.js'
 import { AlertTriangle, ChevronLeft, ChevronRight, Inbox, RotateCw, X } from 'lucide-react'
 
-// Небольшие переиспользуемые компоненты интерфейса
-
 export function Spinner ({ label = 'Загрузка…', inline = false }) {
   return (
     <div className={inline ? 'spinner spinner--inline' : 'spinner'} role='status'>

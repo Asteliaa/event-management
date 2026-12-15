@@ -1,20 +1,8 @@
-// К1. Вопросы регистрационной формы.
-// - registration_questions – вопросы мероприятия: короткий текст, выбор одного варианта, флажок подтверждения.
-//   options – варианты выбора [{ id, label }] со стабильными id. hidden_at – вопрос скрыт (окончательно):
-//   его больше не задают, прежние ответы остаются. locked_at – структура вопроса зафиксирована
-//   (первой регистрацией мероприятия; вопрос, добавленный после нее, – сразу при создании;
-//   не снимается при отменах и очистке ответов).
-// - registration_answers – ответы участника: ровно одно значение (текст, id варианта или флажок, false – тоже значение).
-// - events.form_version – версия набора вопросов: растет при любом изменении, запись проверяет ее в транзакции.
-// - events.form_locked_at – первая регистрация мероприятия: после нее новые вопросы только необязательные.
-// Существующие данные не меняются; откат удаляет только новое.
-
 const up = async ({ context: queryInterface }) => {
   const q = (sql) => queryInterface.sequelize.query(sql)
   await q(`ALTER TABLE events
         ADD COLUMN form_version integer NOT NULL DEFAULT 1 CHECK (form_version >= 1),
         ADD COLUMN form_locked_at timestamptz`)
-  // у мероприятий, где уже есть регистрации, форма считается зафиксированной с первой из них
   await q(`UPDATE events e SET form_locked_at = r.first
              FROM (SELECT event_id, min(created_at) AS first FROM registrations GROUP BY event_id) r
              WHERE r.event_id = e.id`)
@@ -40,7 +28,6 @@ const up = async ({ context: queryInterface }) => {
     )`)
   await q('CREATE INDEX registration_questions_event_idx ON registration_questions (event_id, position, id)')
 
-  // (id, event_id) регистрации – чтобы ответ нельзя было привязать к вопросу другого мероприятия
   await q('ALTER TABLE registrations ADD CONSTRAINT registrations_id_event_key UNIQUE (id, event_id)')
 
   await q(`CREATE TABLE registration_answers (

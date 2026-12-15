@@ -1,7 +1,6 @@
 const { test, expect } = require('@playwright/test')
 const { organizerToken, createEvent } = require('../helpers')
 
-// Ближайший выходной день, в который мероприятие начнется не раньше чем через полчаса (20:00 UTC – вечер и в Минске, и в Варшаве)
 function nextWeekendStart () {
   const now = Date.now()
   for (let d = 0; d < 9; d += 1) {
@@ -12,7 +11,6 @@ function nextWeekendStart () {
   throw new Error('нет выходного дня в ближайшие дни')
 }
 
-// Сценарий идет в режиме правил: AI_API_KEY на стенде не задан, обращений к языковой модели нет
 test('помощник Грид: главная → «Да, давай» → «онлайн на выходных» → карточка → страница мероприятия', async ({ page }) => {
   const start = nextWeekendStart()
   const ev = await createEvent(await organizerToken(), {
@@ -34,7 +32,6 @@ test('помощник Грид: главная → «Да, давай» → «�
   await input.fill('онлайн на выходных')
   await chat.getByRole('button', { name: 'Отправить' }).click()
 
-  // режим правил: без строки про языковую модель, с карточками из базы и ссылкой в каталог
   const card = chat.locator('a.assistant-card').first()
   await expect(card).toBeVisible({ timeout: 15_000 })
   await expect(chat.getByText('Ответы готовит языковая модель')).toHaveCount(0)

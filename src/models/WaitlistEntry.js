@@ -2,8 +2,6 @@ const { DataTypes, Model } = require('sequelize')
 const { sequelize } = require('../db')
 const { compact, ref } = require('./serialize')
 
-// Запись в листе ожидания (К2). Порядок очереди – по id. waiting – ждет места; promoted – получил место
-// (registrationId); left – вышел сам; closed – очередь закрыта (closeReason)
 const STATUSES = ['waiting', 'promoted', 'left', 'closed']
 const CLOSE_REASONS = ['deadline', 'started', 'event_cancelled', 'account_deleted']
 

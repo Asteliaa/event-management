@@ -1,6 +1,5 @@
 import { safeHref } from '../../utils/safeHref.js'
 
-// Обложка показывается, только если организатор указал https-ссылку на изображение
 export default function EventCover ({ event }) {
   const src = safeHref(event.coverUrl)
   if (!src) return null

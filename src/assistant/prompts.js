@@ -1,6 +1,3 @@
-// Системные промпты помощника Грид. Подстановки {{...}} выполняет render (service.js).
-// Примеры в UNDERSTAND_PROMPT строятся от {{today}}: идентификаторы категорий и даты подставляются из базы и текущей даты.
-
 const UNDERSTAND_PROMPT = `Ты модуль разбора запросов в помощнике поиска мероприятий сайта MeetGrid. Ты не разговариваешь с пользователем, твой ответ читает программа. Верни ровно один JSON-объект без пояснений и без markdown.
 
 КОНТЕКСТ
@@ -70,10 +67,8 @@ const REPLY_PROMPT = `Ты Грид, кот-помощник сайта MeetGrid
 {"reply":"...","eventIds":[12,7]}
 eventIds — только из <events>.`
 
-// Подстановка {{name}}; неизвестные имена остаются как есть
 const render = (template, values) => template.replace(/\{\{(\w+)\}\}/g, (m, name) => (name in values ? String(values[name]) : m))
 
-// Фрагменты, по которым вывод модели распознается как пересказ промпта
 const LEAK_MARKERS = ['модуль разбора запросов', 'ПРАВИЛА ДЛЯ ФИЛЬТРОВ', 'Ты Грид, кот-помощник', 'user_messages', 'eventIds']
 
 module.exports = { UNDERSTAND_PROMPT, REPLY_PROMPT, render, LEAK_MARKERS }

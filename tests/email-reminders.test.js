@@ -1,4 +1,3 @@
-// Email-напоминания: outbox на notifications (docs/email-reminders.md)
 const request = require('supertest')
 const app = require('../src/app')
 const config = require('../src/config')
@@ -11,7 +10,6 @@ const { useTestDB, createUser, createAdmin, createOrganizer, createEvent, regist
 useTestDB()
 
 const api = '/api/v1'
-// мероприятие в далеком будущем: 5 декабря 2030, 15:00 UTC = 18:00 в Минске
 const STARTS = new Date('2030-12-05T15:00:00.000Z')
 const ONLINE_URL = 'https://meet.example.com/secret-room-4711'
 const RETRY_MS = config.emailReminders.retryMs
@@ -30,7 +28,6 @@ beforeEach(() => {
 })
 afterAll(() => mail.setTestTransport(null))
 
-// Уведомление-напоминание для зарегистрированного участника
 const setup = async ({ eventData = {}, userData = {} } = {}) => {
   const organizer = await createOrganizer()
   const user = await createUser({ name: 'Анна Петрова', ...userData })
@@ -81,7 +78,6 @@ describe('Отправка писем', () => {
     const user = await createUser({ name: 'Анна Петрова' })
     const event = await createEvent({ organizerId: organizer.id, title: 'Вебинар про Node.js', startsAt: STARTS, timezone: 'Europe/Minsk' })
     const { registration } = await registerUser(event, user)
-    // автоматическое напоминание создано при регистрации; приводим его к наступившему и запускаем планировщик
     await Reminder.update({ remindAt: new Date(Date.now() - 1000) }, { where: { registrationId: registration.id } })
     expect(await reminderScheduler.runOnce()).toBeGreaterThan(0)
     const [n] = await Notification.findAll({ where: { userId: user.id, type: 'reminder' } })
@@ -145,15 +141,12 @@ describe('Повторы и лимит попыток', () => {
     expect(await emailReminders.runOnce(now)).toMatchObject({ claimed: 1, sent: 0, failed: 1 })
     let r = await row(notification.id)
     expect(r).toMatchObject({ email_attempts: 1, email_last_error: 'ECONNREFUSED', email_sent_at: null })
-    // адрес и текст письма в ошибку не попадают
     expect(r.email_last_error).not.toContain('@')
 
-    // до истечения интервала письмо не берется повторно
     smtpDown = false
     expect(await emailReminders.runOnce(new Date(now.getTime() + RETRY_MS - 1000))).toMatchObject({ claimed: 0 })
     expect(outbox).toHaveLength(0)
 
-    // после интервала – успешная повторная отправка, ошибка очищается
     expect(await emailReminders.runOnce(new Date(now.getTime() + RETRY_MS + 1000))).toMatchObject({ claimed: 1, sent: 1 })
     r = await row(notification.id)
     expect(r).toMatchObject({ email_attempts: 2, email_last_error: null })
@@ -272,7 +265,6 @@ describe('Настройка пользователя', () => {
     const owner = await createUser()
     const stranger = await createUser()
     const admin = await createAdmin()
-    // попытка указать чужой id: меняется только профиль вошедшего, чужой остается прежним
     for (const extra of [{ id: owner.id }, { userId: owner.id }, { user: owner.id }]) {
       const res = await request(app).patch(`${api}/auth/me`).set('Authorization', stranger.auth).send({ emailReminders: false, ...extra })
       expect(res.status).toBe(200)
@@ -280,10 +272,8 @@ describe('Настройка пользователя', () => {
       expect((await User.findByPk(owner.id)).emailReminders).toBe(true)
     }
     expect((await User.findByPk(stranger.id)).emailReminders).toBe(false)
-    // изменение чужого профиля через маршрут администратора не касается настройки
     await request(app).patch(`${api}/admin/users/${owner.id}`).set('Authorization', admin.auth).send({ emailReminders: false, blocked: false })
     expect((await User.findByPk(owner.id)).emailReminders).toBe(true)
-    // маршрута для изменения настройки по id пользователя нет
     const noRoute = await request(app).patch(`${api}/auth/users/${owner.id}`).set('Authorization', stranger.auth).send({ emailReminders: false })
     expect(noRoute.status).toBe(404)
     expect((await User.findByPk(owner.id)).emailReminders).toBe(true)

@@ -1,25 +1,6 @@
-// Этап Б2: разделенные состояния мероприятия, расписание с версией и история уведомлений.
-//
-// events:
-// - публикация: status draft / published / cancelled (черновик может быть неполным: starts_at допускает NULL);
-// - доступность регистрации: registration_open + registration_deadline (независимо от публикации);
-// - временная фаза (до начала / идет / завершено) не хранится – вычисляется по starts_at и ends_at;
-// - timezone – IANA-пояс мероприятия (моменты времени по-прежнему timestamptz);
-// - schedule_version увеличивается только при изменении начала или окончания: смена места
-//   или описания не трогает напоминания;
-// - published_at, cancelled_at, cancel_reason.
-// reminders.schedule_version – версия расписания, для которой рассчитано напоминание.
-// notifications – история уведомлений пользователя (прочтение, пагинация). Socket.IO только ускоряет
-// доставку. dedup_key уникален в пределах пользователя: повторная обработка не создает дубликат.
-// Отправленные напоминания переносятся в notifications (вместе с отметкой о прочтении), reminders.read_at удаляется.
-//
-// Существующим мероприятиям (данные этапа А – демонстрационные, по Минску) присваивается пояс Europe/Minsk;
-// новые мероприятия передают пояс явно.
-
 const up = async ({ context: queryInterface }) => {
   const q = (sql) => queryInterface.sequelize.query(sql)
 
-  // --- events ---
   await q('ALTER TABLE events DROP CONSTRAINT events_status_check')
   await q('ALTER TABLE events ADD CONSTRAINT events_status_check CHECK (status IN (\'draft\', \'published\', \'cancelled\'))')
   await q('ALTER TABLE events ALTER COLUMN status SET DEFAULT \'draft\'')
@@ -43,10 +24,8 @@ const up = async ({ context: queryInterface }) => {
         ADD CONSTRAINT events_cancelled_at_check CHECK ((status = 'cancelled') = (cancelled_at IS NOT NULL))`)
   await q('CREATE INDEX events_status_starts_at_idx ON events (status, starts_at)')
 
-  // --- reminders ---
   await q('ALTER TABLE reminders ADD COLUMN schedule_version integer NOT NULL DEFAULT 1')
 
-  // --- notifications ---
   await q(`
         CREATE TABLE notifications (
             id              bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -68,7 +47,6 @@ const up = async ({ context: queryInterface }) => {
   await q('CREATE INDEX notifications_user_created_idx ON notifications (user_id, created_at DESC, id DESC)')
   await q('CREATE INDEX notifications_user_unread_idx ON notifications (user_id) WHERE read_at IS NULL')
 
-  // история отправленных напоминаний → notifications
   await q(`INSERT INTO notifications (user_id, type, event_id, registration_id, reminder_id, payload, dedup_key, read_at, created_at)
         SELECT user_id, 'reminder', event_id, registration_id, id,
                jsonb_build_object('offsetMinutes', offset_minutes, 'scheduleVersion', 1),
@@ -85,7 +63,6 @@ const down = async ({ context: queryInterface }) => {
   await q('DROP TABLE notifications')
   await q('ALTER TABLE reminders DROP COLUMN schedule_version')
 
-  // черновики не существовали до этапа Б2: откат невозможен, пока они есть
   await q('DROP INDEX events_status_starts_at_idx')
   await q(`ALTER TABLE events DROP CONSTRAINT events_dates_unless_draft,
         DROP CONSTRAINT events_deadline_before_start, DROP CONSTRAINT events_cancelled_at_check`)

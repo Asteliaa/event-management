@@ -1,5 +1,3 @@
-// Два экземпляра backend с общим Redis (адаптер Socket.IO): чат, «онлайн» и события между экземплярами.
-// Нужен TEST_REDIS_URL (например, redis://127.0.0.1:6379); без него набор пропускается, остальные тесты Redis не требуют
 const http = require('node:http')
 const request = require('supertest')
 const { io: Client } = require('socket.io-client')
@@ -25,7 +23,6 @@ const until = async (check, ms = 5000) => {
   throw new Error('Условие не выполнилось вовремя')
 }
 
-// «Экземпляр» backend: свой HTTP-сервер, свой Socket.IO и свои соединения с Redis
 const startInstance = async () => {
   const clients = redis.createClients(REDIS_URL)
   const server = http.createServer(app)
@@ -47,7 +44,6 @@ describeRedis('Два экземпляра с общим Redis', () => {
     await admin.close()
     one = await startInstance()
     two = await startInstance()
-    // подписки адаптеров успевают установиться
     await sleep(200)
   })
 
@@ -109,7 +105,6 @@ describeRedis('Два экземпляра с общим Redis', () => {
     expect((await both).map((u) => u.name).sort()).toEqual(['Анна', 'Иван'])
     expect(await connected).toMatchObject({ name: 'Иван' })
 
-    // вторая вкладка Ивана на другом экземпляре не объявляется заново, а закрытие одной вкладки – не уход
     const ivanTab2 = await connect(one, ivan)
     await sleep(200)
     const left = waitFor(a, 'user:disconnected')
@@ -152,7 +147,6 @@ describeRedis('Два экземпляра с общим Redis', () => {
     await registerUser(event, ivan)
     const a = await connect(one, anna)
     const i = await connect(one, ivan)
-    // имитация отказа: соединения экземпляра one считаются неготовыми
     const isReady = one.io.cluster.isReady
     one.io.cluster.isReady = () => false
     try {
@@ -192,7 +186,6 @@ describe('/ready при недоступном Redis', () => {
   })
 
   it('redis: down и status degraded, код 200; экземпляр продолжает обслуживать запросы', async () => {
-    // порт, на котором Redis нет: клиент пытается переподключаться в фоне
     process.env.REDIS_URL = 'redis://127.0.0.1:1'
     expect(redis.start()).toBe(true)
     const res = await request(app).get('/ready')

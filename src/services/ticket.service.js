@@ -1,4 +1,3 @@
-// QR-билеты и чек-ин (отметка прихода на мероприятие)
 const QRCode = require('qrcode')
 const { sequelize, Event, Registration } = require('../models')
 const ApiError = require('../utils/ApiError')
@@ -10,16 +9,13 @@ const checkinLog = require('./checkin-log.service')
 
 const EVENT_FIELDS = ['id', 'title', 'type', 'status', 'startsAt', 'endsAt', 'timezone', 'organizerId']
 
-// Отказ в чек-ине: код ответа и машиночитаемая причина (клиент показывает текст сообщения)
 const refuse = (status, code, message) => new ApiError(status, message, { code })
 
-// GET /registrations/:id/ticket – билет владельцу активной регистрации: токен и QR-код в SVG
 const issue = async (registrationId, user) => {
   const registration = await Registration.findByPk(registrationId, {
     include: [{ association: 'event', attributes: EVENT_FIELDS }]
   })
   if (!registration || String(registration.userId) !== String(user.id)) {
-    // чужая регистрация не раскрывается
     throw ApiError.notFound('Регистрация не найдена')
   }
   if (registration.status === 'cancelled') throw ApiError.conflict('Регистрация отменена', 'REGISTRATION_CANCELLED')
@@ -41,7 +37,6 @@ const issue = async (registrationId, user) => {
   }
 }
 
-// Счетчики для экрана сканера: пришло / зарегистрировано (активные регистрации)
 const counts = async (eventId, transaction) => {
   const [row] = await sequelize.query(
         `SELECT count(*) FILTER (WHERE attended)::int AS arrived, count(*)::int AS registered
@@ -51,21 +46,15 @@ const counts = async (eventId, transaction) => {
   return row
 }
 
-// Окно чек-ина: за 2 часа до начала и до окончания мероприятия
 const windowOf = (event) => ({
   opensAt: new Date(new Date(event.startsAt).getTime() - config.ticket.checkInBeforeMinutes * 60_000),
   closesAt: ticket.expiresAtFor(event)
 })
 
-// POST /events/:id/check-in { token } – организатор мероприятия или администратор.
-// Проверки по порядку: права → подпись и срок → совпадение мероприятия → активная регистрация →
-// мероприятие не отменено → окно. Отметка идемпотентна: повтор возвращает alreadyCheckedIn и время первой отметки.
-// Строка регистрации блокируется FOR UPDATE: два сканера с одним билетом не отметят его дважды
 const performCheckIn = async (eventId, user, token, now, ctx) => {
   const event = await Event.findByPk(eventId, { attributes: EVENT_FIELDS })
   if (!event || event.status === 'draft') throw ApiError.notFound('Мероприятие не найдено')
   if (!canManageEvent(user, event)) throw ApiError.forbidden('Отмечать приход может только организатор мероприятия или администратор')
-  // с этого места каждая попытка попадает в журнал сканов
   ctx.eventId = event.id
 
   const parsed = ticket.verify(token, now)
@@ -107,16 +96,12 @@ const performCheckIn = async (eventId, user, token, now, ctx) => {
     participant: result.participant,
     ...stats
   }
-  // После фиксации транзакции – событие организаторам мероприятия (повтор не рассылается)
   if (!result.already) {
     notify.toRooms(notify.eventStaffRooms(event), 'checkin:new', { eventId: String(event.id), ...body })
   }
   return body
 }
 
-// Отметка с записью в журнал сканов (MongoDB). Транзакция PostgreSQL в performCheckIn не меняется;
-// запись выполняется после того, как ответ сканеру сформирован, и не задерживает его.
-// method – как введен код: camera (QR с камеры) или manual (вручную)
 const checkIn = async (eventId, user, token, { now = new Date(), method = 'camera' } = {}) => {
   const ctx = {}
   const entry = (result, reason) => ({
@@ -127,7 +112,6 @@ const checkIn = async (eventId, user, token, { now = new Date(), method = 'camer
     checkinLog.recordLater(entry(body.alreadyCheckedIn ? 'already' : 'admitted'))
     return body
   } catch (err) {
-    // отказ в журнал попадает, только если попытка дошла до проверки билета (права проверены)
     if (ctx.eventId !== undefined && err instanceof ApiError) {
       checkinLog.recordLater(entry('rejected', ctx.reason || checkinLog.REASON_BY_CODE[err.code] || 'INVALID_SIGNATURE'))
     }
@@ -135,7 +119,6 @@ const checkIn = async (eventId, user, token, { now = new Date(), method = 'camer
   }
 }
 
-// GET /events/:id/check-in – сводка для экрана сканера: счетчики и список пришедших (последние сверху)
 const summary = async (eventId, user) => {
   const event = await Event.findByPk(eventId, { attributes: EVENT_FIELDS })
   if (!event || (event.status === 'draft' && !canManageEvent(user, event))) throw ApiError.notFound('Мероприятие не найдено')

@@ -4,7 +4,6 @@ import { useNotifications } from '../../context/NotificationContext.jsx'
 
 const ICONS = { success: CheckCircle2, error: TriangleAlert, warning: TriangleAlert, info: Info, reminder: BellRing }
 
-// Всплывающие уведомления (toast) в правом нижнем углу
 export default function Toasts () {
   const { toasts, dismiss } = useNotifications()
   return (

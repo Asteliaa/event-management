@@ -1,4 +1,3 @@
-// Помощник Грид: чистые функции клиента (история для сервера, ссылка в каталог, подписи карточек)
 import { browserTimeZone, formatEventMoment, placeOf, seatsLeftText } from './format.js'
 
 export const MAX_TEXT = 300
@@ -10,7 +9,6 @@ export const NETWORK_ERROR = 'Не получилось связаться, по
 export const LIMIT_ERROR = 'Я немного устал, попробуйте через минуту'
 export const LLM_NOTE = 'Ответы готовит языковая модель. Личные данные ей не передаются'
 
-// Последние сообщения для сервера: только роль и текст; приветствие и ошибки не отправляются
 export function toRequestMessages (messages) {
   return messages
     .filter((m) => !m.local && !m.error && typeof m.text === 'string' && m.text.trim())
@@ -18,10 +16,8 @@ export function toRequestMessages (messages) {
     .slice(-MAX_HISTORY)
 }
 
-// Тело запроса: сообщения и пояс пользователя
 export const buildRequest = (messages) => ({ messages: toRequestMessages(messages), tz: browserTimeZone() })
 
-// «0», «1-3» для события аналитики: количество, без самих мероприятий
 export const resultsBucket = (count) => (count > 0 ? '1-3' : '0')
 
 const isoDay = (value) => (/^\d{4}-\d{2}-\d{2}/.test(String(value)) ? String(value).slice(0, 10) : '')
@@ -31,7 +27,6 @@ const nextDay = (day) => {
   return d.toISOString().slice(0, 10)
 }
 
-// Фильтры помощника → параметры каталога /events (search, category, city, online, from, to)
 export function catalogUrl (filters = {}) {
   const params = new URLSearchParams()
   if (filters.q) params.set('search', String(filters.q))
@@ -42,13 +37,11 @@ export function catalogUrl (filters = {}) {
   const from = isoDay(filters.dateFrom)
   const to = isoDay(filters.dateTo)
   if (from) params.set('from', from)
-  // в каталоге «до» – начало суток, поэтому берется следующий день
   if (to) params.set('to', nextDay(to))
   const query = params.toString()
   return query ? `/events?${query}` : '/events'
 }
 
-// Формат мероприятия для карточки чата
 function formatLabel (event) {
   const loc = event.location || {}
   const place = Boolean(loc.city || loc.venue)
@@ -56,7 +49,6 @@ function formatLabel (event) {
   return 'Очно'
 }
 
-// Подписи компактной карточки: дата и время, формат и место, свободные места
 export function cardInfo (event) {
   const when = event.startsAt ? formatEventMoment(event.startsAt, event.timezone, { date: 'short' }) : 'Дата не задана'
   const loc = event.location || {}

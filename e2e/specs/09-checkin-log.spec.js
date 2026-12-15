@@ -1,7 +1,6 @@
 const { test, expect } = require('@playwright/test')
 const { organizerToken, createEvent, register, registerFor, asUser, auth, api, unwrap } = require('../helpers')
 
-// Журнал сканов чек-ина (MongoDB): два скана одного билета и поддельный код видны на вкладке «Вход» статистики мероприятия
 test('вкладка «Вход»: впущен, повторная попытка и отказ попадают в журнал и в статистику', async ({ browser }) => {
   const orgToken = await organizerToken()
   const http = await api()
@@ -15,7 +14,6 @@ test('вкладка «Вход»: впущен, повторная попытк
   expect((await scan(ticket.token, 'camera')).ok()).toBeTruthy()
   expect((await scan('EH1.поддельный.код', 'manual')).status()).toBe(422)
 
-  // запись в журнал идет после ответа сканеру: ждем появления всех трех попыток
   await expect.poll(async () => {
     const stats = await unwrap(await http.get(`/api/v1/events/${soon.id}/check-in/stats`, { headers: auth(orgToken) }))
     return stats.totals.total
@@ -25,7 +23,6 @@ test('вкладка «Вход»: впущен, повторная попытк
   expect(stats.reasons).toEqual([{ reason: 'INVALID_SIGNATURE', count: 1 }])
   expect(JSON.stringify(stats)).not.toContain(ticket.token)
 
-  // участник не видит журнал
   expect((await http.get(`/api/v1/events/${soon.id}/check-in/stats`, { headers: auth(guest.token) })).status()).toBe(403)
 
   const ctx = await browser.newContext()
@@ -33,7 +30,6 @@ test('вкладка «Вход»: впущен, повторная попытк
   const page = await ctx.newPage()
   await page.goto('/organizer')
   await page.waitForLoadState('networkidle')
-  // список мероприятий постраничный: листаем, пока не найдем свое
   const row = page.getByRole('row').filter({ hasText: soon.title }).first()
   for (let i = 0; i < 10; i++) {
     if (await row.waitFor({ timeout: 2500 }).then(() => true, () => false)) break

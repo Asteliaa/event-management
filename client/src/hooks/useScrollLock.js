@@ -1,7 +1,5 @@
 import { useEffect } from 'react'
 
-// Блокировка прокрутки страницы под модальным окном и нижним листом. Счётчик нужен, чтобы вложенные окна
-// (например, подтверждение поверх списка участников) не снимали блокировку раньше времени.
 let locks = 0
 let saved = null
 
@@ -9,7 +7,6 @@ export function lockScroll () {
   if (typeof document === 'undefined') return () => {}
   if (locks === 0) {
     const html = document.documentElement
-    // место под полосу прокрутки сохраняется, иначе на десктопе страница дёргается вбок
     const gap = window.innerWidth - html.clientWidth
     saved = { htmlOverflow: html.style.overflow, bodyOverflow: document.body.style.overflow, paddingRight: document.body.style.paddingRight }
     html.style.overflow = 'hidden'

@@ -2,13 +2,8 @@ const { DataTypes, Model } = require('sequelize')
 const { sequelize } = require('../db')
 const { compact, ref } = require('./serialize')
 
-// Посещение хранится отдельно (attended), статус – только активна или отменена
 const REGISTRATION_STATUSES = ['registered', 'cancelled']
 
-// Регистрация пользователя на мероприятие (связь User — Event с атрибутами).
-// Одна регистрация – одно место. Активной (не cancelled) может быть только одна регистрация пары
-// (event_id, user_id) – это гарантирует частичный уникальный индекс; повторная запись после отмены
-// создает новую строку, отмененные остаются в истории
 const CANCELLED_BY = ['user', 'organizer', 'admin', 'system']
 class Registration extends Model {
   toJSON () {
@@ -19,7 +14,6 @@ class Registration extends Model {
       user: ref(this, 'user', 'userId'),
       status: v.status,
       comment: v.comment,
-      // число билетов регистрации, созданной до перехода на модель «одно место» (только для истории)
       legacyTickets: v.legacyTickets,
       cancelledAt: v.cancelledAt,
       cancelledBy: v.cancelledBy,

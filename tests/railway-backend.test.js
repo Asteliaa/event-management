@@ -1,4 +1,3 @@
-// Backend на Railway: адрес прослушивания ::, имя экземпляра из RAILWAY_REPLICA_ID, CSP с источником Plausible
 const http = require('node:http')
 const request = require('supertest')
 const { listen } = require('../src/listen')
@@ -45,7 +44,6 @@ describe('Запуск backend на Railway', () => {
   it('при недоступном IPv6 сервер переходит на 0.0.0.0', async () => {
     const server = http.createServer((req, res) => res.end('ok'))
     const realListen = server.listen.bind(server)
-    // имитация системы без IPv6: первая попытка на :: завершается ошибкой EAFNOSUPPORT
     server.listen = (port, host, cb) => {
       if (host === '::') {
         process.nextTick(() => server.emit('error', Object.assign(new Error('нет IPv6'), { code: 'EAFNOSUPPORT' })))

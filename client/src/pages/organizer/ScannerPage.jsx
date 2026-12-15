@@ -10,12 +10,9 @@ import { ErrorState, Spinner } from '../../components/ui/index.jsx'
 import { formatDateTime } from '../../utils/format.js'
 import { track } from '../../analytics/plausible.js'
 
-// Пауза между распознаваниями кадров и защита от повторной отправки того же кода
 const SCAN_INTERVAL_MS = 250
 const SAME_CODE_PAUSE_MS = 3000
 
-// Распознавание QR-кода в кадре видео: встроенный BarcodeDetector (Chrome, Edge, Android),
-// если его нет – библиотека jsQR по пикселям кадра на canvas
 async function createDecoder () {
   if ('BarcodeDetector' in window) {
     try {
@@ -28,7 +25,6 @@ async function createDecoder () {
         }
       }
     } catch {
-      // переход на jsQR
     }
   }
   const canvas = document.createElement('canvas')
@@ -46,7 +42,6 @@ async function createDecoder () {
   }
 }
 
-// Результат отметки: впущен, уже отмечен, отказ с причиной
 function ResultView ({ result }) {
   if (!result) return <p className='muted'>Наведите камеру на QR-код билета или введите код вручную.</p>
   if (result.kind === 'admitted') {
@@ -58,8 +53,6 @@ function ResultView ({ result }) {
   return <p className='notice notice--danger'><strong>Отказ:</strong> {result.reason}</p>
 }
 
-// Экран «Сканер» организатора: камера, ручной ввод, результат, живой счетчик и список пришедших.
-// Функциональный экран без собственного оформления (дизайн внедряется отдельно)
 export default function ScannerPage () {
   const { id } = useParams()
   const { socket } = useSocket()
@@ -91,7 +84,6 @@ export default function ScannerPage () {
     return () => { alive = false }
   }, [id])
 
-  // Живой счетчик: отметки с других сканеров и экземпляров приходят событием checkin:new
   useEffect(() => {
     if (!socket) return undefined
     const onCheckIn = (p) => {
@@ -106,7 +98,6 @@ export default function ScannerPage () {
       }))
     }
     socket.on('checkin:new', onCheckIn)
-    // после переподключения сокета сводка перечитывается: события за время разрыва не потеряются
     socket.on('connect', load)
     return () => {
       socket.off('checkin:new', onCheckIn)
@@ -126,7 +117,6 @@ export default function ScannerPage () {
         : { kind: 'admitted', name: r.participant.name, arrived: r.arrived, registered: r.registered })
       setSummary((s) => s && ({ ...s, arrived: r.arrived, registered: r.registered }))
       if (!r.alreadyCheckedIn) {
-        // аналитика: успешный чек-ин (только id мероприятия, без данных участника)
         track('Check In', { eventId: id })
         load()
       }
@@ -156,7 +146,6 @@ export default function ScannerPage () {
     }
   }
 
-  // Цикл распознавания, пока камера включена
   useEffect(() => {
     if (!camera.on || !camera.decoder) return undefined
     let stopped = false

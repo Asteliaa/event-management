@@ -5,7 +5,6 @@ import { useNotifications } from '../../context/NotificationContext.jsx'
 import { formatDateTime } from '../../utils/format.js'
 import { notificationHref, notificationText } from '../../utils/notifications.js'
 
-// Центр уведомлений: последние уведомления из истории (напоминания, перенос, смена места, отмена)
 export default function NotificationBell () {
   const { inbox, unreadCount, markRead, markAllRead } = useNotifications()
   const [open, setOpen] = useState(false)

@@ -1,5 +1,3 @@
-# Dependabot: еженедельные запросы на обновление зависимостей (docs/ci-cd.md).
-# Каждый запрос проходит CI (тесты, gitleaks, npm audit), прежде чем его можно слить
 version: 2
 updates:
   - package-ecosystem: npm

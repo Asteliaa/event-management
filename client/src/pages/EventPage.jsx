@@ -30,8 +30,6 @@ export default function EventPage () {
   const { data: similar } = useFetch(() => eventsApi.similar(id), [id])
   const { socket } = useSocket()
 
-  // Изменения мероприятия в реальном времени: перенос, отмена, снятие с публикации, места, отмена участия.
-  // В событиях нет персональных данных и ссылки подключения, поэтому карточка запрашивается заново
   useEffect(() => {
     if (!socket) return undefined
     const same = (eventId) => String(eventId) === String(id)
@@ -46,7 +44,6 @@ export default function EventPage () {
     return () => Object.entries(handlers).forEach(([name, fn]) => socket.off(name, fn))
   }, [socket, id, reload])
   useDocumentTitle(event?.title || 'Мероприятие')
-  // аналитика: открыта карточка мероприятия (один раз на мероприятие, без данных пользователя)
   const viewedId = event?.id
   const viewedType = event?.type
   useEffect(() => {
@@ -55,7 +52,7 @@ export default function EventPage () {
 
   async function toggleFavorite () {
     const next = !event.isFavorite
-    setData((e) => ({ ...e, isFavorite: next }))    // оптимистичное обновление
+    setData((e) => ({ ...e, isFavorite: next }))
     try {
       await (next ? authApi.addFavorite(id) : authApi.removeFavorite(id))
       notify(next ? 'Добавлено в избранное' : 'Удалено из избранного', 'success', { duration: 2500 })
@@ -77,7 +74,6 @@ export default function EventPage () {
   if (loading && !event) return <div className='container page'><Spinner /></div>
   if (error) return <div className='container page'><ErrorState message={error} onRetry={reload} /></div>
 
-  // признак рассчитывает сервер (администратор или организатор-владелец); права действий проверяются там же
   const { canManage } = event
   const canChat = isAuthenticated && (event.myRegistration || canManage)
 
@@ -99,7 +95,6 @@ export default function EventPage () {
                 <Heart size={16} fill={event.isFavorite ? 'currentColor' : 'none'} /> {event.isFavorite ? 'В избранном' : 'В избранное'}
               </button>
             )}
-            {/* файл календаря отдается только для опубликованного мероприятия с датой */}
             {event.status === 'published' && event.startsAt && (
               <a className='btn btn--secondary btn--sm' href={eventsApi.calendarUrl(event.id)} download><CalendarPlus size={16} /> Добавить в календарь</a>
             )}
@@ -109,7 +104,6 @@ export default function EventPage () {
 
           <EventAbout event={event} canManage={canManage} />
 
-          {/* объявления: участникам, ожидающим (только для листа ожидания), организатору и администратору */}
           {isAuthenticated && (canManage || event.myRegistration || event.myWaitlist || anchorFromHash(location.hash)) && <AnnouncementsPanel event={event} />}
 
           {canChat && <EventChat eventId={event.id} />}

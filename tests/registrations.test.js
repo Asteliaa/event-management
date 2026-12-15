@@ -92,7 +92,6 @@ describe('PATCH и DELETE /registrations/:id', () => {
 
   it('отметку о посещении ставят организатор мероприятия и администратор с момента начала; места не меняются', async () => {
     const { organizer, user, event, reg } = await setup()
-    // до начала – нельзя
     expect((await patch(reg, organizer, { attended: true })).body.error.code).toBe('EVENT_NOT_STARTED')
     await Event.update({ startsAt: new Date(Date.now() - 3600e3), endsAt: new Date(Date.now() + 3600e3) }, { where: { id: event.id } })
     expect((await patch(reg, user, { attended: true })).status).toBe(403)
@@ -100,10 +99,8 @@ describe('PATCH и DELETE /registrations/:id', () => {
     const marked = await patch(reg, organizer, { attended: true })
     expect(marked.body).toMatchObject({ status: 'registered', attended: true })
     expect(marked.body.attendanceMarkedAt).toBeDefined()
-    // исправление отметки администратором
     expect((await patch(reg, await createAdmin(), { attended: false })).body).toMatchObject({ status: 'registered', attended: false })
     expect(await seats(event)).toBe(1)
-    // прежний способ (status: attended) больше не принимается
     expect((await patch(reg, organizer, { status: 'attended' })).status).toBe(422)
   })
 
@@ -122,7 +119,6 @@ describe('PATCH и DELETE /registrations/:id', () => {
     expect(again.body.id).not.toBe(reg.id)
     expect(again.body.autoReminder.registration).toBe(again.body.id)
     expect(await seats(event)).toBe(1)
-    // история: обе регистрации сохранены, активна только новая
     const history = await Registration.findAll({ where: { userId: user.id }, order: [['id', 'ASC']] })
     expect(history.map((r) => r.status)).toEqual(['cancelled', 'registered'])
   })
@@ -180,7 +176,6 @@ describe('Мои регистрации и список участников', (
     expect(csv.text).toContain('Имя;Email;Статус')
     expect(csv.text).toContain('"Анна; Петрова"')
 
-    // email не выдается участникам и другим организаторам
     expect((await request(app).get(url).set('Authorization', user.auth)).status).toBe(403)
     expect((await request(app).get(`${url}?format=csv`).set('Authorization', (await createOrganizer()).auth)).status).toBe(403)
   })

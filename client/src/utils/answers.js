@@ -1,14 +1,9 @@
-// Ответы на вопросы регистрационной формы (К1): значения полей формы ↔ тело запроса.
-// Значения хранятся по id вопроса: строка для текста, id варианта для выбора, boolean для флажка.
-// Сервер проверяет все то же самое; клиентская проверка только подсказывает до отправки
-
 export const TEXT_MAX = 500
 
 export const QUESTION_KIND_LABELS = { text: 'Короткий текст', choice: 'Один вариант из списка', checkbox: 'Флажок подтверждения' }
 
 const emptyValue = (q) => (q.kind === 'checkbox' ? false : '')
 
-// Совместимо ли значение с вопросом (тот же вид, вариант существует)
 function isCompatible (question, value) {
   if (value === undefined || value === null) return false
   if (question.kind === 'checkbox') return typeof value === 'boolean'
@@ -17,7 +12,6 @@ function isCompatible (question, value) {
   return true
 }
 
-// Начальные значения: из прежних ответов (prefill или собственные ответы), только совместимые
 export function initialValues (questions, answers = []) {
   const given = new Map(answers.map((a) => [String(a.question?.id ?? a.question), a.value]))
   return Object.fromEntries(questions.map((q) => {
@@ -26,12 +20,10 @@ export function initialValues (questions, answers = []) {
   }))
 }
 
-// После FORM_CHANGED: введенное сохраняется для вопросов, которые остались и совместимы
 export function mergeValues (questions, values = {}) {
   return Object.fromEntries(questions.map((q) => [q.id, isCompatible(q, values[q.id]) ? values[q.id] : emptyValue(q)]))
 }
 
-// Тело запроса: пустые необязательные текст и выбор не отправляются, флажок – всегда boolean
 export function toAnswers (questions, values) {
   return questions.flatMap((q) => {
     const v = values[q.id]
@@ -41,7 +33,6 @@ export function toAnswers (questions, values) {
   })
 }
 
-// Ошибки по вопросам; ключ – как в ответе сервера: answers.<id>
 export function validateValues (questions, values) {
   const errors = {}
   for (const q of questions) {
@@ -60,5 +51,4 @@ export function validateValues (questions, values) {
   return errors
 }
 
-// Ответ для показа: «вопрос – значение», скрытые вопросы помечаются
 export const answerLine = (a) => `${a.question.label}${a.question.hidden ? ' (вопрос скрыт)' : ''}: ${a.display || '—'}`

@@ -9,10 +9,9 @@ const wasClosed = () => {
   try { return localStorage.getItem(KEY) === '1' } catch { return false }
 }
 const remember = () => {
-  try { localStorage.setItem(KEY, '1') } catch { /* хранилище недоступно: облачко просто появится снова */ }
+  try { localStorage.setItem(KEY, '1') } catch { }
 }
 
-// Блок на главной: Грид и облачко «Помочь с выбором?». Крестик прячет облачко, но не Грида
 export default function GridIntro () {
   const { openChat } = useAssistant()
   const [closed, setClosed] = useState(wasClosed)

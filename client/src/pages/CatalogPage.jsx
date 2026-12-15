@@ -14,7 +14,6 @@ import { plural } from '../utils/format.js'
 
 const FILTER_KEYS = ['search', 'type', 'category', 'city', 'online', 'when', 'period', 'from', 'to', 'sort', 'page']
 
-// Каталог: параметры фильтров хранятся в URL (useSearchParams), поиск – с задержкой (debounce)
 export default function CatalogPage () {
   useDocumentTitle('Мероприятия')
   const [params, setParams] = useSearchParams()
@@ -22,7 +21,6 @@ export default function CatalogPage () {
   const [search, setSearch] = useState(values.search)
   const debouncedSearch = useDebounce(search, 400)
 
-  // введенный текст попадает в URL через 400 мс после последнего нажатия
   useEffect(() => {
     if (debouncedSearch !== values.search) update('search', debouncedSearch)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- эффект должен срабатывать только при изменении текста поиска, update и values берутся актуальные
@@ -36,7 +34,6 @@ export default function CatalogPage () {
   }
 
   const { period, from, to, ...rest } = values
-  // from/to из ссылки главной (YYYY-MM-DD) – границы суток по местному времени; период из списка имеет приоритет
   const day = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(`${v}T00:00:00`).toISOString() : '')
   const range = period ? periodRange(period) : { from: day(from), to: day(to) }
   const query = Object.fromEntries(Object.entries({ ...rest, ...range, limit: 12 }).filter(([, v]) => v))

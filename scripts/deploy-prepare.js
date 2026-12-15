@@ -1,9 +1,3 @@
-// Подготовка базы при деплое: npm run deploy:prepare (Railway выполняет его как preDeployCommand – railway.json).
-// 1) миграции PostgreSQL (выполняются один раз до запуска реплик, поэтому две реплики не применяют их одновременно);
-// 2) только при SEED_ON_DEPLOY=true – демо-данные и мероприятия для скриншотов:
-//    - npm run seed в режиме ifEmpty: если в базах уже есть данные, ничего не меняется;
-//    - npm run seed:showcase: создаются только отсутствующие мероприятия витрины, существующие не изменяются.
-// Ошибка любого шага завершает процесс с кодом 1, и Railway не переключает трафик на новую версию
 const { sequelize, connect } = require('../src/db')
 const migrator = require('../src/db/migrator')
 const mongo = require('../src/db/mongo')

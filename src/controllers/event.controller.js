@@ -6,14 +6,11 @@ const { eventToIcs } = require('../utils/ics')
 const { toCsv } = require('../utils/csv')
 const ApiError = require('../utils/ApiError')
 
-// Контроллер только разбирает запрос и формирует ответ; логика – в сервисах
-
 const list = async (req, res) => res.json(await eventService.list(req.valid.query))
 const cities = async (req, res) => res.json(await eventService.cities())
 const getById = async (req, res) => res.json(await eventService.getById(req.params.id, req.user))
 const similar = async (req, res) => res.json(await eventService.similar(req.params.id))
 
-// Рассылка всем подключенным: только видимые в каталоге мероприятия и без ссылки подключения
 const publicPayload = (event) => {
   const json = event.toJSON()
   if (json.location) {
@@ -58,14 +55,10 @@ const cancel = async (req, res) => {
 
 const remove = async (req, res) => {
   await eventService.remove(req.params.id, req.user)
-  // удаляются только черновики – в каталоге их не было, рассылка не нужна
   res.status(204).send()
 }
 
-// GET /events/:id/calendar.ics – файл для добавления в календарь, только для опубликованного мероприятия
-// (черновик – 404 всем, включая владельца: в календарь добавляют то, что уже объявлено)
 const calendar = async (req, res) => {
-  // ссылка подключения в файл календаря не включается: файл скачивается без авторизации и пересылается
   const event = await eventService.findOrFail(req.params.id, req.user)
   if (event.status !== 'published') throw ApiError.notFound('Мероприятие не найдено')
   if (!event.startsAt) throw ApiError.conflict('Дата мероприятия еще не назначена', 'EVENT_NO_DATE')
@@ -82,7 +75,6 @@ const register = async (req, res) => {
   res.status(201).json({ ...registration.toJSON(), answers, autoReminder: reminder ? reminder.toJSON() : null })
 }
 
-// Список участников (организатор мероприятия или администратор); ?format=csv – выгрузка для Excel
 const registrations = async (req, res) => {
   const list = await registrationService.listForEvent(req.params.id, req.user, req.valid.query)
   if (req.valid.query.format !== 'csv') return res.json(list)
@@ -96,7 +88,6 @@ const registrations = async (req, res) => {
     { title: 'Дата регистрации', value: (r) => r.createdAt.toISOString() },
     { title: 'Дата отмены', value: (r) => r.cancelledAt?.toISOString() },
     { title: 'Причина отмены', value: (r) => r.cancelReason },
-    // по столбцу на каждый вопрос формы, включая скрытые (прежние ответы остаются в истории)
     ...questions.map((q) => ({
       title: q.isHidden ? `${q.label} (скрыт)` : q.label,
       value: (r) => r.answers.find((a) => a.question.id === String(q.id))?.display
@@ -105,7 +96,6 @@ const registrations = async (req, res) => {
   res.type('text/csv; charset=utf-8').attachment(`participants-${req.params.id}.csv`).send(csv)
 }
 
-// Мероприятия организатора и статистика мероприятия
 const managed = async (req, res) => res.json(await eventService.listManaged(req.user, req.valid.query))
 const stats = async (req, res) => res.json(await eventService.stats(req.params.id, req.user))
 

@@ -6,7 +6,6 @@ const MAX_MESSAGES = 6
 const MAX_TEXT = 300
 const FORMATS = ['online', 'offline', 'hybrid']
 
-// Тело запроса POST /assistant/chat. Последнее сообщение – от пользователя
 const chatRequest = z.object({
   messages: z.array(z.object({
     role: z.enum(['user', 'assistant']),
@@ -19,11 +18,9 @@ const chatRequest = z.object({
   }
 })
 
-// Поле, которое не прошло проверку, молча отбрасывается (null, неверный тип и т. п.), остальные сохраняются
 const lenient = (schema) => schema.optional().catch(undefined)
 const hhmm = z.string().trim().regex(/^([01]?\d|2[0-3]):[0-5]\d$/)
 
-// Белый список фильтров. Лишние поля Zod отбрасывает сам (strip)
 const rawFilters = z.object({
   q: lenient(z.string()),
   categoryId: lenient(z.union([z.number(), z.string()])),
@@ -32,12 +29,10 @@ const rawFilters = z.object({
   dateFrom: lenient(z.string()),
   dateTo: lenient(z.string()),
   timeFrom: lenient(hhmm),
-  // timeTo выставляют только правила («утром»); промпт модели его не упоминает
   timeTo: lenient(hhmm),
   hasFreeSeats: lenient(z.boolean())
 })
 
-// Шаг 1: ответ модели. Для search filters может отсутствовать
 const understanding = z.discriminatedUnion('action', [
   z.object({ action: z.literal('search'), filters: rawFilters.catch({}).default({}) }),
   z.object({
@@ -48,7 +43,6 @@ const understanding = z.discriminatedUnion('action', [
   z.object({ action: z.literal('offtopic') })
 ])
 
-// Шаг 2: ответ модели
 const replyOutput = z.object({
   reply: z.string(),
   eventIds: z.array(z.union([z.number(), z.string()])).catch([])
@@ -56,8 +50,6 @@ const replyOutput = z.object({
 
 const pad = (s) => (s.length === 4 ? `0${s}` : s)
 
-// Сырые фильтры → проверенные по справочникам. Неизвестные категория и город отбрасываются.
-// ctx: { categories: [{id, name}], cities: [string], tz }
 const sanitizeFilters = (raw, ctx) => {
   const f = rawFilters.parse(raw || {})
   const out = {}
@@ -76,7 +68,6 @@ const sanitizeFilters = (raw, ctx) => {
     const city = ctx.cities.find((c) => c.toLowerCase() === f.city.trim().toLowerCase())
     if (city) out.city = city
   }
-  // дата без времени: dateFrom – начало дня, dateTo – конец дня (в поясе пользователя)
   const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/
   const bound = (value, end) => {
     const date = parseIso(value, ctx.tz)

@@ -1,9 +1,6 @@
 import { useEffect, useState } from 'react'
 import { GRID_STATES } from './gridStates.js'
 
-// Кот Грид: плоский векторный персонаж без растровых файлов.
-// Состояния (проп state): idle, greet, thinking, found, empty. Позы и анимации заданы в styles/grid.css.
-
 function reducedMotion () {
   try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches } catch { return false }
 }
@@ -12,7 +9,6 @@ export default function Grid ({ state = 'idle', size = 96, className = '' }) {
   const current = GRID_STATES.includes(state) ? state : 'idle'
   const [blink, setBlink] = useState(false)
 
-  // Моргание раз в несколько секунд, только в покое и без запрета на анимации
   useEffect(() => {
     if (current !== 'idle' || reducedMotion()) return undefined
     let timer
@@ -38,10 +34,8 @@ export default function Grid ({ state = 'idle', size = 96, className = '' }) {
       aria-label='Кот Грид'
     >
       <g className='gm-head'>
-        {/* ушки */}
         <g className='gm-ear gm-ear--l'><path className='gm-dark' d='M26 50 L28 12 L52 32 Z' /></g>
         <g className='gm-ear gm-ear--r'><path className='gm-dark' d='M94 50 L92 12 L68 32 Z' /></g>
-        {/* голова и мордочка */}
         <ellipse className='gm-dark' cx='60' cy='58' rx='37' ry='31' />
         <ellipse className='gm-light' cx='60' cy='69' rx='17' ry='12' />
         <g className='gm-face'>
@@ -57,9 +51,7 @@ export default function Grid ({ state = 'idle', size = 96, className = '' }) {
           <path className='gm-mouth' d='M54 73 Q57 76.5 60 72 Q63 76.5 66 73' />
         </g>
       </g>
-      {/* ошейник: единственная цветная деталь */}
       <path className='gm-collar' d='M33 84 Q60 102 87 84' />
-      {/* три точки рядом, пока идёт запрос */}
       <g className='gm-dots'>
         <circle cx='100' cy='12' r='2.6' />
         <circle cx='108' cy='12' r='2.6' />

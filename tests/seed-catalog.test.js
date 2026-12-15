@@ -1,4 +1,3 @@
-// Каталог демо-мероприятий scripts/seed-events.js: объем, уникальность и допустимые значения
 const { ROWS } = require('../scripts/seed-events')
 
 describe('демо-каталог seed', () => {

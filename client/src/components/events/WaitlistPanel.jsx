@@ -7,16 +7,12 @@ import { ConfirmDialog } from '../ui/index.jsx'
 import AnswersModal from './AnswersModal.jsx'
 import { track } from '../../analytics/plausible.js'
 
-// Лист ожидания на странице мероприятия (К2): постановка с согласием на автоматическую запись,
-// место в очереди, правка ответов и выход. Правила (порядок, пауза, сроки) проверяет сервер.
-// form – вопросы формы мероприятия { formVersion, questions, prefill }; onFormChanged – обновить их
 export default function WaitlistPanel ({ event, form, onFormChanged, onReload }) {
   const { notify } = useNotifications()
   const entry = event.myWaitlist
   const [consent, setConsent] = useState(false)
   const [busy, setBusy] = useState(false)
   const [confirmLeave, setConfirmLeave] = useState(false)
-  // окно с вопросами: { mode: 'join' | 'edit', form, initialAnswers, notice }
   const [answering, setAnswering] = useState(null)
 
   async function submitJoin (body) {
@@ -72,7 +68,6 @@ export default function WaitlistPanel ({ event, form, onFormChanged, onReload })
       setAnswering(null)
       notify('Ответы сохранены', 'success')
     } catch (err) {
-      // место уже получено – карточка обновится и покажет регистрацию
       if (err.response?.data?.error?.code === 'WAITLIST_PROMOTED') {
         setAnswering(null)
         onReload()

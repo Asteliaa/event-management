@@ -1,5 +1,3 @@
-// Восстановление пароля: одинаковый ответ, одноразовый токен с хешем в БД, срок, отзыв,
-// атомарный сброс, отзыв сеансов, недоступный SMTP, ограничение частоты
 const { useTestDB, createUser, createAdmin } = require('./helpers')
 const request = require('supertest')
 const app = require('../src/app')
@@ -24,7 +22,6 @@ beforeEach(() => {
 })
 afterAll(() => mail.setTestTransport(null))
 
-// фоновая отправка письма завершается после ответа API
 const flush = () => new Promise((resolve) => setTimeout(resolve, 150))
 const forgot = (email, host) => {
   const req = request(app).post(`${api}/password/forgot`)
@@ -181,7 +178,6 @@ describe('Ограничение частоты', () => {
   })
 
   it('не больше 10 запросов с одного IP за 15 минут', async () => {
-    // предыдущий тест уже израсходовал 8 запросов с этого IP
     expect((await forgot('a1@test.local')).status).toBe(202)
     expect((await forgot('a2@test.local')).status).toBe(202)
     expect((await forgot('a3@test.local')).status).toBe(429)

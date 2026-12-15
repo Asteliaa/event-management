@@ -1,5 +1,3 @@
-// Журнал сканов чек-ина в MongoDB: запись попыток и статистика по ним.
-// Запись не влияет на ответ сканеру: она выполняется после ответа и при любой ошибке только пишет предупреждение
 const { QueryTypes } = require('sequelize')
 const { sequelize, Event } = require('../models')
 const mongo = require('../db/mongo')
@@ -12,7 +10,6 @@ const { assertCanManageEvent } = require('./access')
 const INTERVAL_MINUTES = 10
 const INTERVAL_MS = INTERVAL_MINUTES * 60_000
 const RECENT_LIMIT = 20
-// Коды ошибок чек-ина (ответ сканеру) → причина отказа в журнале
 const REASON_BY_CODE = {
   TICKET_INVALID: 'INVALID_SIGNATURE',
   TICKET_EXPIRED: 'EXPIRED',
@@ -28,7 +25,6 @@ const unavailable = () => new ApiError(503, 'Журнал сканов врем�
   code: 'CHECKIN_LOG_UNAVAILABLE'
 })
 
-// Запись одной попытки. Возвращает promise, который никогда не отклоняется
 const record = async ({ eventId, registrationId = null, scannedBy, result, reason = null, method = 'camera', at = new Date() }) => {
   try {
     if (!mongo.isAvailable()) throw new Error('MongoDB недоступна')
@@ -47,12 +43,10 @@ const record = async ({ eventId, registrationId = null, scannedBy, result, reaso
   }
 }
 
-// Запись после ответа сканеру: ответ не ждет MongoDB
 const recordLater = (entry) => {
   setImmediate(() => { record(entry) })
 }
 
-// Тип 10-минутного интервала: начало интервала (UTC) и число впущенных
 const fillGaps = (rows) => {
   if (rows.length === 0) return []
   const byStart = new Map(rows.map((r) => [r.start.getTime(), r.count]))
@@ -63,7 +57,6 @@ const fillGaps = (rows) => {
   return out
 }
 
-// GET /events/:id/check-in/stats – организатор мероприятия или администратор
 const stats = async (eventId, user) => {
   const event = await Event.findByPk(eventId, { attributes: ['id', 'title', 'status', 'organizerId', 'startsAt', 'endsAt', 'timezone'] })
   if (!event) throw ApiError.notFound('Мероприятие не найдено')
@@ -103,7 +96,6 @@ const stats = async (eventId, user) => {
   const totals = { admitted: 0, already: 0, rejected: 0 }
   for (const row of facet.results) totals[row._id] = row.count
 
-  // имя участника – из PostgreSQL по регистрации (этот метод виден только организатору мероприятия и администратору)
   const ids = [...new Set(facet.recent.map((s) => s.registrationId).filter(Boolean))]
   const names = new Map()
   if (ids.length > 0) {

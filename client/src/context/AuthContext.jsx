@@ -4,8 +4,6 @@ import { tokenStorage } from '../api/client.js'
 
 const AuthContext = createContext(null)
 
-// Состояние аутентификации меняется только через действия (actions) редьюсера –
-// тот же принцип «единственного источника истины», что и в хранилищах Vuex/Pinia
 const initialState = { status: 'loading', user: null, token: tokenStorage.get() }
 
 function authReducer (state, action) {
@@ -33,7 +31,6 @@ export function AuthProvider ({ children }) {
     dispatch({ type: 'LOGOUT' })
   }, [])
 
-  // При запуске приложения проверяем сохраненный токен запросом профиля
   useEffect(() => {
     if (!state.token) {
       dispatch({ type: 'LOGOUT' })
@@ -45,7 +42,6 @@ export function AuthProvider ({ children }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- проверка сессии выполняется один раз при запуске
   }, [])
 
-  // Перехватчик axios сообщает об истекшем токене
   useEffect(() => {
     window.addEventListener('auth:expired', logout)
     return () => window.removeEventListener('auth:expired', logout)
@@ -62,15 +58,11 @@ export function AuthProvider ({ children }) {
     isAuthenticated: state.status === 'authenticated',
     isAdmin: state.user?.role === 'admin',
     isOrganizer: state.user?.role === 'organizer',
-    // создавать мероприятия и управлять своими могут организаторы и администраторы
     canOrganize: ['organizer', 'admin'].includes(state.user?.role),
-    // reactivated – вход вернул аккаунт, деактивированный самим пользователем (страница входа сообщает об этом)
     login: (credentials) => authApi.login(credentials).then((res) => ({ user: applyAuth(res), reactivated: Boolean(res.reactivated) })),
     register: (data) => authApi.register(data).then(applyAuth),
-    // вход по QR-коду: токен и пользователь пришли событием Socket.IO после подтверждения на телефоне
     loginWithToken: ({ user, token }) => applyAuth({ user, token }),
     updateUser: (user) => dispatch({ type: 'USER_UPDATED', user }),
-    // новый токен после смены пароля: сокет переподключается с ним
     updateToken: (token) => {
       tokenStorage.set(token)
       dispatch({ type: 'TOKEN_UPDATED', token })

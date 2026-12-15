@@ -7,7 +7,6 @@ const OPTIONS = [
   { value: 'dark', label: 'Тёмная', icon: Moon },
 ]
 
-// Переключатель темы в профиле: системная настройка, светлая или тёмная
 export default function ThemeSwitch () {
   const { mode, setMode } = useTheme()
   return (

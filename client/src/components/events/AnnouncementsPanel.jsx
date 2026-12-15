@@ -13,21 +13,17 @@ import {
 } from '../../utils/announcements.js'
 import { safeHref } from '../../utils/safeHref.js'
 
-// Объявления мероприятия (К3): лента для участников (ожидающим – только объявления для листа ожидания),
-// публикация, правка и удаление – организатору и администратору. Содержимое хранится только в состоянии
-// страницы: после удаления или события announcement:changed список запрашивается заново
 export default function AnnouncementsPanel ({ event }) {
   const { notify } = useNotifications()
   const { socket } = useSocket()
   const location = useLocation()
-  const [editing, setEditing] = useState(null)       // { id?, draft }
+  const [editing, setEditing] = useState(null)
   const [removing, setRemoving] = useState(null)
   const [busy, setBusy] = useState(false)
   const { canManage } = event
   const writable = canManage && canWrite(event)
   const accessKey = `${event.myRegistration?.id || ''}:${event.myWaitlist?.id || ''}:${event.status}`
 
-  // нет доступа (403) – null: панель не показывается
   const { data: items, loading, error: loadError, reload: load, setData: setItems } = useFetch(
     (signal) => announcementsApi.list(event.id, signal).catch((err) => {
       if (err.response?.status === 403) return null
@@ -36,7 +32,6 @@ export default function AnnouncementsPanel ({ event }) {
     [event.id, accessKey]
   )
 
-  // изменение объявлений – событие без содержимого: перечитываем список
   useEffect(() => {
     if (!socket) return undefined
     const onChanged = ({ eventId }) => String(eventId) === String(event.id) && load()
@@ -44,7 +39,6 @@ export default function AnnouncementsPanel ({ event }) {
     return () => socket.off('announcement:changed', onChanged)
   }, [socket, event.id, load])
 
-  // переход из уведомления (#announcement-<id>): если объявления нет в списке – выяснить, удалено ли оно
   const wanted = anchorFromHash(location.hash)
   const present = Boolean(wanted && items?.some((a) => a.id === wanted))
   const missing = Boolean(wanted && !loading && !present)
@@ -71,7 +65,6 @@ export default function AnnouncementsPanel ({ event }) {
     setBusy(true)
     try {
       await announcementsApi.remove(removing.id)
-      // содержимое сразу убирается из состояния страницы
       setItems((list) => (list || []).filter((a) => a.id !== removing.id))
       notify('Объявление удалено', 'info')
     } catch (err) {
@@ -84,7 +77,6 @@ export default function AnnouncementsPanel ({ event }) {
   }
 
   if (loading && !items) return <section className='card panel'><Spinner label='Загрузка объявлений…' /></section>
-  // нет доступа к списку: показывается только отметка об объявлении из уведомления (например, «удалено»)
   if (!items && !loadError && !target) return null
   const list = items || []
   if (!list.length && !canManage && (!target || target === 'visible') && !loadError) return null

@@ -7,14 +7,11 @@ const notify = require('../socket/notify')
 
 const register = async (req, res) => res.status(201).json(await authService.register(req.body))
 const login = async (req, res) => res.json(await authService.login(req.body))
-// 202 и одинаковый текст для любого адреса: по ответу нельзя узнать, есть ли аккаунт.
-// Письмо отправляется в фоне, сбой SMTP не меняет ответ
 const forgotPassword = async (req, res) => {
   await passwordReset.requestReset(req.body)
   res.status(202).json({ message: 'Если аккаунт с этим адресом существует, мы отправили письмо со ссылкой для сброса пароля' })
 }
 
-// Новый пароль по токену. Автоматического входа нет: все сеансы завершаются, дальше – обычный вход
 const resetPassword = async (req, res) => {
   await passwordReset.resetPassword(req.body)
   res.json({ message: 'Пароль изменен. Войдите с новым паролем' })
@@ -44,7 +41,6 @@ const removeFavorite = async (req, res) => {
   res.status(204).send()
 }
 
-// Деактивация и удаление своего аккаунта – с подтверждением паролем
 const deactivateMe = async (req, res) => {
   await accountService.deactivateSelf(req.user.id, req.body)
   res.status(204).send()

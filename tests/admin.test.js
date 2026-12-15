@@ -79,7 +79,6 @@ describe('Администрирование пользователей', () => 
     expect(login.status).toBe(403)
     const self = await request(app).patch(`/api/v1/admin/users/${admin.id}`).set('Authorization', admin.auth).send({ role: 'user' })
     expect(self.status).toBe(400)
-    // разблокировка: вход снова возможен
     await request(app).patch(`/api/v1/admin/users/${user.id}`).set('Authorization', admin.auth).send({ blocked: false })
     expect((await request(app).post('/api/v1/auth/login').send({ email: user.email, password: 'secret123' })).status).toBe(200)
   })
@@ -103,7 +102,6 @@ describe('Статистика', () => {
       { name: 'Без категории', color: '#94a3b8', events: 1, seats: 0 }
     ]))
     expect(res.body.topEvents[0].title).toBe(event.title)
-    // пояс нужен клиенту, чтобы показать время мероприятия по месту проведения
     expect(res.body.topEvents[0].timezone).toEqual(expect.any(String))
     expect(res.body.timeline).toHaveLength(1)
   })

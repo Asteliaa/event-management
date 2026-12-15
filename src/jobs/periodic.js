@@ -1,11 +1,6 @@
 const { withAdvisoryLock } = require('./lock')
 const logger = require('../logger')
 
-// Периодическая фоновая задача: проход раз в intervalMs под рекомендательной блокировкой PostgreSQL.
-// - Пока предыдущий проход этого экземпляра не завершен, новый не начинается.
-// - Если блокировку держит другой экземпляр, проход пропускается до следующего срабатывания таймера.
-// - stop() останавливает таймер и возвращает промис, который завершится после текущего прохода
-//   (нужно для корректного завершения процесса по SIGTERM)
 const createPeriodicJob = ({ name, lockKey, run, onResult }) => {
   let current = null
 
@@ -28,7 +23,7 @@ const createPeriodicJob = ({ name, lockKey, run, onResult }) => {
 
   const start = (intervalMs) => {
     const timer = setInterval(tick, intervalMs)
-    timer.unref()                // таймер не мешает завершению процесса
+    timer.unref()
     tick()
     return async () => {
       clearInterval(timer)

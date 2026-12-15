@@ -7,7 +7,6 @@ import { useNotifications } from '../../context/NotificationContext.jsx'
 import { ConfirmDialog, Field, Modal } from '../ui/index.jsx'
 import { EVENT_STATUS_LABELS, PHASE_LABELS } from '../../utils/format.js'
 
-// Действия организатора-владельца и администратора с состоянием мероприятия (права проверяет сервер)
 export default function ManagePanel ({ event, onChange }) {
   const { isAdmin } = useAuth()
   const { notify } = useNotifications()
@@ -48,7 +47,6 @@ export default function ManagePanel ({ event, onChange }) {
       )}
       {event.status === 'published' && (
         <>
-          {/* снять с публикации можно до начала и если регистраций не было (точнее проверяет сервер) */}
           {event.seatsTaken === 0 && event.phase === 'upcoming' && (
             <button type='button' className='btn btn--soft btn--block' disabled={busy} onClick={() => run('unpublish', 'Мероприятие снято с публикации')}>Снять с публикации</button>
           )}

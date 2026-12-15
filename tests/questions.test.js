@@ -1,5 +1,3 @@
-// К1. Вопросы регистрационной формы: правила фиксации, проверка ответов, права, правка ответов,
-// CSV, удаление аккаунта и гонки между изменением формы, записью, правкой ответов и отменой
 const request = require('supertest')
 const { QueryTypes } = require('sequelize')
 const { useTestDB, createUser, createAdmin, createOrganizer, createEvent, inDays } = require('./helpers')
@@ -59,7 +57,6 @@ describe('вопросы формы: создание и проверка', () =
     ids.forEach((id) => expect(id).toMatch(/^o[0-9a-f]{8}$/))
     expect(await formVersion(event)).toBe(4)
 
-    // правка до первой регистрации: переданный id варианта сохраняется
     const edited = await patchQuestion(event, c.body, organizer, {
       label: 'Ваш уровень', options: [{ id: ids[0], label: 'Новичок' }, { label: 'Опытный' }]
     })
@@ -166,7 +163,6 @@ describe('фиксация структуры', () => {
     expect(order.body.map((q) => q.id)).toEqual([c.id, t.id])
     const hidden = await patchQuestion(event, t, organizer, { hidden: true })
     expect(hidden.body.hidden).toBe(true)
-    // скрытие окончательное: ни вернуть, ни изменить
     expect((await patchQuestion(event, t, organizer, { hidden: false })).status).toBe(422)
     expect((await patchQuestion(event, t, organizer, { help: 'Еще' })).status).toBe(409)
     expect((await getForm(event)).body.questions.map((q) => q.id)).toEqual([c.id])
@@ -191,7 +187,6 @@ describe('фиксация структуры', () => {
     expect([choice.locked, text.locked]).toEqual([true, true])
     const before = await Registration.count({ where: { eventId: event.id } })
 
-    // структура: тип, формулировка, варианты, обязательность, удаление – отклоняются
     for (const body of [{ label: 'Другая формулировка' }, { kind: 'text' }, { options: [{ label: 'А' }, { label: 'Б' }] }, { required: true }]) {
       const res = await patchQuestion(event, choice, organizer, body)
       expect(res.status).toBe(409)
@@ -199,7 +194,6 @@ describe('фиксация структуры', () => {
     }
     expect((await deleteQuestion(event, text, organizer)).body.error.code).toBe('QUESTION_HAS_ANSWERS')
 
-    // существующий участник отвечает через правку – фиксация остается прежней
     const version = await formVersion(event)
     const answered = await putAnswers(reg.id, user, {
       formVersion: version,
@@ -208,13 +202,11 @@ describe('фиксация структуры', () => {
     expect(answered.status).toBe(200)
     expect((await patchQuestion(event, choice, organizer, { label: 'После ответа' })).status).toBe(409)
 
-    // разрешенное: подсказка, порядок, снятие обязательности (уже необязателен), скрытие
     expect((await patchQuestion(event, choice, organizer, { help: 'Уточнение без изменения смысла' })).body.help).toBe('Уточнение без изменения смысла')
     expect((await patchQuestion(event, choice, organizer, { required: false })).status).toBe(200)
     const ids = (await getForm(event, organizer)).body.managed.filter((q) => !q.hidden).map((q) => q.id).reverse()
     expect((await request(app).put(`${questionsUrl(event)}/order`).set('Authorization', organizer.auth).send({ ids })).status).toBe(200)
     expect((await patchQuestion(event, text, organizer, { hidden: true })).body.hidden).toBe(true)
-    // ни одной новой регистрации не было
     expect(await Registration.count({ where: { eventId: event.id } })).toBe(before)
   })
 
@@ -285,7 +277,6 @@ describe('ответы при записи', () => {
     expect(dup.status).toBe(422)
     const num = await register(event, user, { formVersion: version, answers: [{ question: t.id, value: 5 }, ...ok.slice(1)] })
     expect(num.status).toBe(422)
-    // ни одна неудачная попытка не заняла место
     expect((await Event.findByPk(event.id)).seatsTaken).toBe(0)
     expect((await register(event, user, { formVersion: version, answers: ok })).status).toBe(201)
   })
@@ -293,7 +284,6 @@ describe('ответы при записи', () => {
   it('FORM_CHANGED: устаревшая версия или запись без версии при наличии вопросов, место не занимается', async () => {
     const { organizer, event } = await setup()
     const user = await createUser()
-    // без вопросов – запись в один клик
     const plain = await createEvent({ organizerId: organizer.id })
     expect((await register(plain, user)).status).toBe(201)
 
@@ -378,7 +368,6 @@ describe('правка своих ответов', () => {
     expect(ok.status).toBe(200)
     const old = ok.body.find((a) => a.question.id === t.id)
     expect(old).toMatchObject({ value: 'Первая', question: { hidden: true } })
-    // в «Моих записях» участник видит и ответ на скрытый вопрос
     const mine = await request(app).get(`${api}/auth/me/registrations`).set('Authorization', user.auth)
     expect(mine.body[0].answers.map((a) => a.question.label)).toEqual(expect.arrayContaining(['Компания', 'Новый вопрос']))
   })
@@ -432,7 +421,6 @@ describe('выдача организатору, CSV и удаление акк�
     expect(text).toContain('"\'+Иван ""Ваня"""')
     expect(text).not.toMatch(/(^|;)[=+@]/m)
 
-    // участник и посторонний организатор списка не видят
     expect((await request(app).get(`${api}/events/${event.id}/registrations`).set('Authorization', user.auth)).status).toBe(403)
   })
 
@@ -472,14 +460,12 @@ describe('ограничения базы данных', () => {
     const foreignQ = await RegistrationQuestion.create({ eventId: other.id, kind: 'text', label: 'Чужой вопрос' })
     const user = await createUser()
     const reg = (await register(event, user, { formVersion: await formVersion(event) })).body
-    // имя нарушенного ограничения PostgreSQL
     const violated = (promise) => promise.then(() => null, (e) => (e.parent || e.original)?.constraint)
     const insert = (values) => sequelize.query(
             `INSERT INTO registration_answers (registration_id, event_id, question_id, text_value, option_id, checked)
              VALUES (:registrationId, :eventId, :questionId, :text, :option, :checked)`,
             { replacements: { registrationId: reg.id, eventId: event.id, questionId: q.id, text: null, option: null, checked: null, ...values } }
     )
-    // ответ «false» сохранен при записи, повтор пары запрещен
     expect(await violated(insert({ checked: false }))).toBe('registration_answers_unique')
     await RegistrationAnswer.destroy({ where: { registrationId: reg.id } })
     expect(await violated(insert({}))).toBe('registration_answers_one_value')

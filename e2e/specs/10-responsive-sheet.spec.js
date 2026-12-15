@@ -2,9 +2,6 @@
 const { test, expect, devices } = require('@playwright/test')
 const { register, asUser, organizerToken } = require('../helpers')
 
-// Нижний лист чата и модальные окна на телефоне (этап 3.6): блокировка прокрутки страницы, свайп вниз, закрытие по крестику,
-// поле ввода над экранной клавиатурой, поворот экрана. Режим эмуляции Chromium (WebKit/iPhone в облаке недоступен),
-// клавиатура имитируется подменой visualViewport: на реальном телефоне это нужно проверить вручную.
 const PHONE = { ...devices['Pixel 7'] }
 delete PHONE.defaultBrowserType
 test.use({ ...PHONE })
@@ -38,23 +35,19 @@ test.describe('нижний лист чата Грида', () => {
     await page.waitForTimeout(200)
     expect(await page.evaluate(() => window.scrollY)).toBe(before)
 
-    // высота листа: 85dvh
     const box = await chat.boundingBox()
     const vh = await page.evaluate(() => window.innerHeight)
     expect(Math.abs(box.height - vh * 0.85)).toBeLessThan(2)
 
-    // крестик
     await chat.getByRole('button', { name: 'Закрыть чат' }).click()
     await expect(chat).toBeHidden()
     expect(await page.evaluate(() => getComputedStyle(document.body).overflow)).not.toBe('hidden')
 
-    // свайп вниз по шапке
     const chat2 = await openChat(page)
     const head = await chat2.locator('.assistant__head').boundingBox()
     await swipe(page, { x: head.x + head.width / 2, y: head.y + 20 }, { x: head.x + head.width / 2, y: head.y + 220 })
     await expect(chat2).toBeHidden()
 
-    // короткий жест лист не закрывает
     const chat3 = await openChat(page)
     const h3 = await chat3.locator('.assistant__head').boundingBox()
     await swipe(page, { x: h3.x + h3.width / 2, y: h3.y + 20 }, { x: h3.x + h3.width / 2, y: h3.y + 50 })

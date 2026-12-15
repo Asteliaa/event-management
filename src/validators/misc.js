@@ -7,20 +7,17 @@ const category = z.object({
   description: z.string().max(300).optional()
 })
 
-// Отметка о посещении (attended) и комментарий участника; отмена – отдельным запросом DELETE
 const registrationUpdate = z.object({
   attended: z.boolean().optional(),
   comment: z.string().trim().max(300).optional()
 }).strict().refine((v) => Object.keys(v).length, 'Передайте хотя бы одно поле')
 
-// Причина отмены участия: обязательна для организатора и администратора (проверяет сервис)
 const registrationCancel = z.object({
   reason: z.string().trim().min(3, 'Причина не короче 3 символов').max(500).optional()
 })
 
 const reminderCreate = z.object({
   event: recordId,
-  // за сколько минут до начала напомнить: от 5 минут до 30 дней
   offsetMinutes: z.number().int().min(5).max(60 * 24 * 30)
 })
 
@@ -55,7 +52,6 @@ const userUpdate = z.object({
 
 const registrationList = z.object({
   format: z.enum(['json', 'csv']).default('json'),
-  // all – все, включая отмененные (история); active – неотмененные
   status: z.enum(['all', 'active', 'attended', ...Registration.STATUSES]).default('all')
 })
 
@@ -72,10 +68,8 @@ const myRegistrations = z.object({
   status: z.enum(['active', 'cancelled', 'all']).default('active')
 })
 
-// Чек-ин: токен билета из QR-кода или введенный вручную
 const checkIn = z.object({
   token: z.string({ required_error: 'Укажите код билета' }).trim().min(1, 'Укажите код билета').max(512, 'Код билета слишком длинный'),
-  // как введен код: камера (по умолчанию) или вручную – для журнала сканов
   method: z.enum(['camera', 'manual']).default('camera')
 })
 

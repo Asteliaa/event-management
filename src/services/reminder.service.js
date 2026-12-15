@@ -3,13 +3,6 @@ const config = require('../config')
 const { sequelize, Reminder, Event, Registration } = require('../models')
 const ApiError = require('../utils/ApiError')
 
-// Напоминания привязаны к регистрации и к версии расписания мероприятия (schedule_version).
-// - Перенос начала/окончания увеличивает версию: напоминания пересчитываются; если новое время
-//   уже прошло – статус skipped, если отправленное снова в будущем – оно ждет отправки по новой версии.
-// - Смена места, описания и т. п. версию не меняет и напоминаний не касается.
-// - Ключ доставки reminder:<id>:v<версия> (notifications.dedup_key): одно напоминание
-//   для одной версии расписания доставляется не больше одного раза.
-
 const remindAtFor = (event, offsetMinutes) => new Date(new Date(event.startsAt).getTime() - offsetMinutes * 60_000)
 
 const includeEvent = {
@@ -19,9 +12,6 @@ const includeEvent = {
 
 const withEvent = (id, transaction) => Reminder.findByPk(id, { include: [includeEvent], transaction })
 
-// Автоматическое напоминание при регистрации: за сутки до начала,
-// а если до начала меньше суток – за час (если и это время прошло, напоминание не создается).
-// Вызывается внутри транзакции регистрации (строка мероприятия уже заблокирована)
 const createAuto = async (registration, event, transaction) => {
   const now = Date.now()
   const offset = [config.reminders.defaultOffsetMinutes, 60]
@@ -43,8 +33,6 @@ const uniqueError = (err) => {
   return err
 }
 
-// Свое напоминание – только при активной регистрации. Строка мероприятия блокируется FOR SHARE:
-// одновременный перенос дождется создания напоминания и пересчитает его вместе с остальными
 const create = async (userId, { event: eventId, offsetMinutes }) => {
   const id = await sequelize.transaction(async (transaction) => {
     const event = await Event.findByPk(eventId, { transaction, lock: transaction.LOCK.SHARE })
@@ -72,8 +60,6 @@ const create = async (userId, { event: eventId, offsetMinutes }) => {
   return withEvent(id)
 }
 
-// Без фильтра – ожидающие и отправленные (отмененные и пропущенные – только по status).
-// Отметка о прочтении теперь у уведомлений (/notifications)
 const list = async (userId, { status } = {}) => {
   const where = { userId, status: status || ['pending', 'sent'] }
   const direction = status === 'pending' ? 'ASC' : 'DESC'
@@ -106,7 +92,6 @@ const update = async (userId, id, { offsetMinutes }) => {
   return withEvent(reminder.id)
 }
 
-// Удаление пользователем: ожидающее напоминание отменяется (остается в истории), остальные удаляются
 const remove = async (userId, id) => {
   const reminder = await findOwn(userId, id)
   if (reminder.status === 'pending') {
@@ -116,10 +101,6 @@ const remove = async (userId, id) => {
   }
 }
 
-// Перенос мероприятия (новая версия расписания): напоминания активных регистраций пересчитываются.
-// Время в будущем – ждет отправки (в том числе ранее отправленное: по новому расписанию оно нужно снова),
-// время в прошлом – ожидавшее становится skipped, отправленное остается отправленным.
-// Вызывается в транзакции изменения мероприятия, строка мероприятия заблокирована
 const rescheduleForEvent = (event, transaction) => sequelize.query(
     `UPDATE reminders r SET
          remind_at = :startsAt::timestamptz - make_interval(mins => r.offset_minutes),
@@ -135,32 +116,17 @@ const rescheduleForEvent = (event, transaction) => sequelize.query(
     { replacements: { startsAt: event.startsAt, version: event.scheduleVersion, eventId: event.id }, transaction }
 )
 
-// Отмена ожидающих напоминаний регистрации (отмена участия и т. п.)
 const cancelForRegistration = (registrationId, reason, transaction) => Reminder.update(
   { status: 'cancelled', cancelReason: reason },
   { where: { registrationId, status: 'pending' }, transaction }
 )
 
-// Отмена мероприятия: ожидающие напоминания всех участников отменяются
 const cancelForEvent = (eventId, transaction) => Reminder.update(
   { status: 'cancelled', cancelReason: 'event_cancelled' },
   { where: { eventId, status: 'pending' }, transaction }
 )
 
-// Выбор наступивших напоминаний, запись уведомлений и отметка «отправлено» – одна транзакция.
-// Блокировки:
-// - FOR UPDATE OF rm SKIP LOCKED: несколько экземпляров сервера не возьмут одно напоминание;
-// - FOR SHARE OF e, reg SKIP LOCKED: если мероприятие или регистрация сейчас изменяются
-//   (перенос, отмена мероприятия, отмена участия держат FOR UPDATE), напоминание пропускается до
-//   следующего прохода и затем проверяется по зафиксированному состоянию.
-// Условия: мероприятие опубликовано, регистрация активна, версия расписания совпадает.
-// Возвращает id созданных уведомлений (отправка в Socket.IO – после фиксации)
 const takeDue = (now = new Date(), batch = 100) => sequelize.transaction(async (transaction) => {
-  // наступившие напоминания, которые отправлять уже не нужно, помечаются skipped:
-  // мероприятие уже началось (сервер не работал в момент отправки, пользователь был деактивирован) –
-  // event_started; пользователь заблокирован или удален – user_inactive.
-  // Напоминания деактивированного пользователя не отправляются, но и не пропускаются: после восстановления
-  // аккаунта наступившее напоминание приходит один раз (с признаком delayed), если мероприятие еще не началось
   await sequelize.query(
         `UPDATE reminders rm SET status = 'skipped', updated_at = now(),
              cancel_reason = CASE WHEN e.starts_at <= :now THEN 'event_started' ELSE 'user_inactive' END

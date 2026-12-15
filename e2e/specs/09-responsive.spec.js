@@ -4,12 +4,6 @@ const { register, registerFor, asUser, organizerToken, adminToken, createEvent, 
 const fs = require('node:fs')
 const path = require('node:path')
 
-// Адаптивность всего сайта на телефонах и планшете (этап 3.6 задания про помощника Грид).
-// Падает при любой горизонтальной прокрутке страницы и при запрете масштабирования в meta viewport.
-// Остальные проверки (элементы шире экрана, текст вне контейнера, поля мельче 16 px, мелкие цели нажатия)
-// тоже считаются ошибкой, а размеры 24–44 px попадают в отчёт как замечания (WCAG 2.5.8: минимум 24×24).
-// Скриншоты: docs/screenshots/responsive/ (по умолчанию для 360 px, 320 px светлой, 768 px светлой и альбомной ориентации,
-// все размеры – E2E_RESPONSIVE_SHOTS=all). Сводка по экранам и ширинам: e2e/test-results/responsive-report.json.
 const SIZES = [
   { name: '320', width: 320, height: 640 },
   { name: '360', width: 360, height: 780 },
@@ -40,7 +34,6 @@ test.beforeAll(async () => {
   })
   const reg = await registerFor(member.token, ev.id)
   ids = { event: ev.id, ticket: reg.id }
-  // деактивированный пользователь: в списке админки у него длинная подпись статуса («Деактивирован администратором»)
   const blocked = await register('Деактивированный Тест')
   const ctx = await api()
   const res = await ctx.post(`/api/v1/admin/users/${blocked.user.id}/deactivate`, { headers: auth(tokens.admin) })
@@ -55,7 +48,6 @@ async function askGrid (page) {
   return chat
 }
 
-// slug, роль, путь или сценарий подготовки страницы
 const screens = () => [
   ['home', 'guest', '/'],
   ['catalog', 'guest', '/events'],
@@ -97,7 +89,6 @@ const screens = () => [
   }],
 ]
 
-// Метрики считаются в странице; тут же ищем причину, чтобы в отчёте был селектор, а не только число
 function measure () {
   const vw = document.documentElement.clientWidth
   const sel = (el) => {
@@ -116,7 +107,6 @@ function measure () {
   const wide = all
     .filter((el) => !insideScroller(el) && el.getBoundingClientRect().right > window.innerWidth + 1 && getComputedStyle(el).position !== 'fixed')
     .map(sel)
-  // текст вылезает из своего контейнера: содержимое шире блока, а прокрутка и обрезка не заданы
   const overflowText = all
     .filter((el) => {
       const cs = getComputedStyle(el)

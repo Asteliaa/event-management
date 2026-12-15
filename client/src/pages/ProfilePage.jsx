@@ -12,7 +12,6 @@ const TABS = [
   { to: '/profile/settings', label: 'Настройки', icon: Settings },
 ]
 
-// Личный кабинет: вложенные маршруты /profile/* отображаются в <Outlet />
 export default function ProfileLayout () {
   const { user, logout } = useAuth()
   const navigate = useNavigate()

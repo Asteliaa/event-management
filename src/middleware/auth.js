@@ -9,8 +9,6 @@ const readToken = (req) => {
   return scheme === 'Bearer' && token ? token : null
 }
 
-// Проверяет JWT и загружает пользователя из БД: так сразу действуют
-// смена роли и блокировка, даже если токен выдан раньше
 const loadUser = async (token) => {
   let payload
   try {
@@ -20,14 +18,12 @@ const loadUser = async (token) => {
   }
   const user = isValidId(String(payload.id)) ? await User.findByPk(payload.id) : null
   if (!user || user.status === 'deleted') throw ApiError.unauthorized('Пользователь не найден')
-  // токен выпущен до блокировки, деактивации, смены пароля или роли
   if ((payload.tv ?? 0) !== user.tokenVersion) throw ApiError.unauthorized('Сеанс завершен, войдите снова')
   if (user.blocked) throw ApiError.forbidden('Учетная запись заблокирована')
   if (user.status !== 'active') throw ApiError.forbidden('Учетная запись деактивирована')
   return { id: String(user.id), email: user.email, name: user.name, role: user.role }
 }
 
-// Обязательная авторизация: без токена – 401
 const authenticate = async (req, res, next) => {
   try {
     const token = readToken(req)
@@ -39,20 +35,16 @@ const authenticate = async (req, res, next) => {
   }
 }
 
-// Необязательная авторизация: публичный маршрут, но с токеном ответ дополняется
-// данными пользователя (например, «вы зарегистрированы»)
 const optionalAuth = async (req, res, next) => {
   const token = readToken(req)
   if (!token) return next()
   try {
     req.user = await loadUser(token)
   } catch {
-    // недействительный токен на публичном маршруте просто игнорируется
   }
   next()
 }
 
-// Ролевая модель доступа (RBAC)
 const ROLE_NAMES = { admin: 'администраторов', organizer: 'организаторов' }
 const requireRole = (...roles) => (req, res, next) =>
   next(req.user && roles.includes(req.user.role)

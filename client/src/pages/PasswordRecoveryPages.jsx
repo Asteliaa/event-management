@@ -7,8 +7,6 @@ import { useNotifications } from '../context/NotificationContext.jsx'
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
 import { Field } from '../components/ui/index.jsx'
 
-// «Забыли пароль?»: ответ сервера одинаков для любого адреса, поэтому страница всегда показывает
-// одно и то же сообщение и не сообщает, есть ли такой аккаунт
 export function ForgotPasswordPage () {
   useDocumentTitle('Восстановление пароля')
   const [email, setEmail] = useState('')
@@ -39,8 +37,6 @@ export function ForgotPasswordPage () {
       <form className='card auth__card' onSubmit={submit} noValidate>
         <span className='logo__mark' aria-hidden='true'><KeyRound size={20} /></span>
         <h1>Восстановление пароля</h1>
-        {/* разные key: иначе React переиспользует кнопку «Отправить еще раз» как кнопку отправки формы
-            и щелчок по ней сразу отправляет форму повторно */}
         {sent
           ? (
               <Fragment key='sent'>
@@ -68,8 +64,6 @@ export function ForgotPasswordPage () {
   )
 }
 
-// Токен приходит во фрагменте ссылки (#token=…): он не отправляется на сервер при загрузке страницы
-// и не попадает в Referer. Страница сразу убирает его из адресной строки и истории
 function takeTokenFromHash () {
   const token = new URLSearchParams(window.location.hash.slice(1)).get('token') || ''
   if (window.location.hash) window.history.replaceState(window.history.state, '', window.location.pathname)
@@ -86,7 +80,6 @@ export function ResetPasswordPage () {
   const [formError, setFormError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  // запрет Referer для всех запросов и переходов со страницы сброса
   useEffect(() => {
     const meta = document.createElement('meta')
     meta.name = 'referrer'
@@ -109,7 +102,6 @@ export function ResetPasswordPage () {
     setFormError('')
     try {
       await authApi.resetPassword({ token, ...form })
-      // автоматического входа нет: все сеансы завершены, пользователь входит с новым паролем
       notify('Пароль изменен. Войдите с новым паролем', 'success')
       navigate('/login', { replace: true })
     } catch (err) {

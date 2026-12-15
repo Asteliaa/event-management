@@ -28,11 +28,9 @@ function Group ({ title, links, children }) {
   )
 }
 
-// Пункт «Сканер билетов»: ведёт в сканер ближайшего опубликованного мероприятия организатора,
-// если такого нет – к списку мероприятий, где сканер открывается кнопкой в строке
 function ScannerLink () {
   const { data } = useFetch((signal) => eventsApi.managed({ limit: 50 }, signal), [])
-  const [now] = useState(() => Date.now()) // момент открытия страницы, чтобы отрисовка оставалась чистой
+  const [now] = useState(() => Date.now())
   const target = (data?.data || [])
     .filter((e) => e.status === 'published' && e.startsAt && new Date(e.endsAt || e.startsAt).getTime() > now)
     .sort((a, b) => new Date(a.startsAt) - new Date(b.startsAt))[0]
@@ -43,12 +41,10 @@ function ScannerLink () {
   )
 }
 
-// Каркас кабинета организатора и админ-панели: графитовая боковая панель 240 px, пункты меню по роли
 export default function ConsoleLayout () {
   const { user, isAdmin } = useAuth()
   const tabs = useRef(null)
   const { pathname } = useLocation()
-  // на телефоне разделы идут полосой вкладок: активный раздел прокручивается в видимую область
   useEffect(() => {
     const strip = tabs.current
     const active = strip?.querySelector('.console__link.active')

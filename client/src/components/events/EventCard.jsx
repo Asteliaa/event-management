@@ -6,8 +6,6 @@ import {
 import { useFavorites } from '../../context/FavoritesContext.jsx'
 import Poster from './Poster.jsx'
 
-// Дата в виде крупного числа: число, месяц и день недели
-// Дата – по поясу мероприятия (tz); у черновика даты может не быть
 export function DateBlock ({ date, tz, size = 'md' }) {
   if (!date) {
     return (
@@ -27,8 +25,6 @@ export function DateBlock ({ date, tz, size = 'md' }) {
   )
 }
 
-// Полоса мест 8 px, подпись «180/200» и текст «Осталось N мест»; цвет полосы – цвет формата
-// quietLabel – в карточках афиши подпись «Осталось N мест» нужна, только когда мест мало: полоса и счётчик уже всё говорят
 export function SeatsBar ({ event, quietLabel = false }) {
   if (!event.capacity) return <span className='seats seats--free'>Без ограничения мест</span>
   const percent = Math.min(100, Math.round((event.seatsTaken / event.capacity) * 100))
@@ -53,7 +49,6 @@ export function TypeBadge ({ type }) {
   return <span className={`type type--${type}`}>{TYPE_LABELS[type]}</span>
 }
 
-// Сердечко «в избранное»: у гостя ведёт на вход
 function FavoriteButton ({ eventId, title }) {
   const { ids, toggle, enabled } = useFavorites()
   const on = ids.has(eventId)
@@ -67,8 +62,6 @@ function FavoriteButton ({ eventId, title }) {
   )
 }
 
-// Карточка мероприятия: плашка формата, сердечко, крупная дата, название, место, места.
-// compact – строка для боковых списков
 export default function EventRow ({ event, compact = false, preview = false }) {
   const cancelled = event.status === 'cancelled'
   if (compact) {

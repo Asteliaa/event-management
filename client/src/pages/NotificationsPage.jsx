@@ -10,7 +10,6 @@ import { EmptyState, ErrorState, Pagination, Spinner } from '../components/ui/in
 import { formatDateTime } from '../utils/format.js'
 import { notificationHref, notificationText } from '../utils/notifications.js'
 
-// История уведомлений: хранится на сервере, поэтому доступна и после того, как пользователь был не в сети
 export default function NotificationsPage () {
   useDocumentTitle('Уведомления')
   const { notify, markRead, markAllRead } = useNotifications()

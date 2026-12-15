@@ -1,6 +1,3 @@
-// Лимиты запросов в Redis (rate-limit-redis): лимит входа общий для двух экземпляров backend.
-// Каждый «экземпляр» – отдельная копия приложения (jest.isolateModules) со своими соединениями с Redis.
-// Нужен TEST_REDIS_URL; без него набор пропускается
 process.env.TEST_RATE_LIMIT = '1'
 process.env.AUTH_RATE_LIMIT = '3'
 const request = require('supertest')
@@ -14,7 +11,6 @@ useTestDB()
 
 const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms) })
 
-// Отдельная копия приложения с REDIS_URL: свои модули лимитов, Redis и PostgreSQL
 const loadInstance = (redisUrl) => {
   let inst
   process.env.REDIS_URL = redisUrl
@@ -32,7 +28,7 @@ const loadInstance = (redisUrl) => {
 const waitReady = async (inst) => {
   for (let i = 0; i < 100 && !inst.redis.isReady(); i += 1) await sleep(50)
   expect(inst.redis.isReady()).toBe(true)
-  await sleep(100)  // скрипты Lua загружены
+  await sleep(100)
 }
 
 const login = (inst, email, password) => request(inst.app).post('/api/v1/auth/login').send({ email, password })
@@ -61,7 +57,6 @@ describeRedis('Лимит входа в Redis', () => {
     expect((await login(one, user.email, 'wrong-pass1')).status).toBe(401)
     expect((await login(two, user.email, 'wrong-pass1')).status).toBe(401)
     expect((await login(one, user.email, 'wrong-pass1')).status).toBe(401)
-    // четвертая попытка – на другом экземпляре; в памяти у него было бы только 1 из 3
     const blocked = await login(two, user.email, 'wrong-pass1')
     expect(blocked.status).toBe(429)
     expect(blocked.body.error.code).toBe('TOO_MANY_REQUESTS')

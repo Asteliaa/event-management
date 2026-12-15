@@ -1,5 +1,3 @@
-// Завершение функциональных сценариев: правила после начала и завершения мероприятия,
-// посещение отдельно от отмены, снятие с публикации, передача мероприятия и снятие роли организатора
 const { useTestDB, createUser, createAdmin, createOrganizer, createEvent, registerUser, inDays } = require('./helpers')
 const request = require('supertest')
 const app = require('../src/app')
@@ -17,7 +15,6 @@ const as = (user) => ({
   del: (url, body) => request(app).delete(api + url).set('Authorization', user.auth).send(body)
 })
 
-// мероприятие с участником, затем время сдвигается: live – идет, finished – завершено
 const started = async (phase = 'live', data = {}) => {
   const organizer = await createOrganizer()
   const user = await createUser()
@@ -194,13 +191,11 @@ describe('Передача мероприятия и роль организат
     const res = await as(admin).patch(`/admin/users/${organizer.id}`, { role: 'user' })
     expect([res.status, res.body.error.code]).toEqual([409, 'ORGANIZER_HAS_ACTIVE_EVENTS'])
 
-    // передача другому организатору – после нее роль снимается
     const other = await createOrganizer()
     const moved = await as(admin).patch(`/events/${event.id}`, { organizer: other.id })
     expect(moved.body.organizer.id).toBe(other.id)
     const ok = await as(admin).patch(`/admin/users/${organizer.id}`, { role: 'user' })
     expect(ok.body.role).toBe('user')
-    // организатор не может передать мероприятие сам
     expect((await as(other).patch(`/events/${event.id}`, { organizer: admin.id })).status).toBe(403)
   })
 

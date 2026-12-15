@@ -1,5 +1,3 @@
-// Журнал сканов чек-ина (MongoDB, коллекция checkin_scans): запись каждого исхода, устойчивость к отказу MongoDB,
-// агрегация статистики, права, отсутствие персональных данных
 const request = require('supertest')
 const app = require('../src/app')
 const ticket = require('../src/utils/ticket')
@@ -14,7 +12,6 @@ useTestDB()
 
 const api = '/api/v1'
 const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms) })
-// Запись выполняется после ответа: ждем, пока в журнале появится нужное число записей
 const scans = async (count, query = {}) => {
   const end = Date.now() + 5000
   let rows = []
@@ -73,27 +70,19 @@ describe('Запись в журнал сканов', () => {
     const { token } = (await getTicket(user, registration.id)).body
     const [prefix, data, sig] = token.split('.')
 
-    // подделанная подпись
     await checkIn(organizer, event.id, `${prefix}.${data}.${sig.slice(0, -2)}${sig.endsWith('AA') ? 'BB' : 'AA'}`, 'manual')
-    // истекший токен
     await checkIn(organizer, event.id, ticket.sign({ registrationId: registration.id, eventId: event.id, expiresAt: new Date(Date.now() - 60e3) }))
-    // билет другого мероприятия
     const other = await createEvent({ organizerId: organizer.id, startsAt: new Date(Date.now() - 60e3) })
     await checkIn(organizer, event.id, ticket.sign({ registrationId: registration.id, eventId: other.id, expiresAt: event.endsAt }))
-    // подпись верна, но регистрации нет
     await checkIn(organizer, event.id, ticket.sign({ registrationId: 999999, eventId: event.id, expiresAt: event.endsAt }))
-    // отмененная регистрация
     await Registration.update({ status: 'cancelled', cancelledAt: new Date(), cancelledBy: 'user' }, { where: { id: registration.id } })
     await checkIn(organizer, event.id, token)
     await Registration.update({ status: 'registered', cancelledAt: null, cancelledBy: null }, { where: { id: registration.id } })
-    // вне окна: мероприятие закончилось, а участник еще не отмечен
     await Event.update({ startsAt: new Date(Date.now() - 5 * 3600e3), endsAt: new Date(Date.now() - 3600e3) }, { where: { id: event.id } })
     const past = ticket.sign({ registrationId: registration.id, eventId: event.id, expiresAt: new Date(Date.now() + 3600e3) })
     await checkIn(organizer, event.id, past)
-    // мероприятие еще не открыто для отметки
     await Event.update({ startsAt: new Date(Date.now() + 5 * 3600e3), endsAt: new Date(Date.now() + 8 * 3600e3) }, { where: { id: event.id } })
     await checkIn(organizer, event.id, ticket.sign({ registrationId: registration.id, eventId: event.id, expiresAt: new Date(Date.now() + 8 * 3600e3) }))
-    // отмененное мероприятие
     await Event.update({ status: 'cancelled', cancelledAt: new Date() }, { where: { id: event.id } })
     await checkIn(organizer, event.id, ticket.sign({ registrationId: registration.id, eventId: event.id, expiresAt: new Date(Date.now() + 8 * 3600e3) }))
 
@@ -103,7 +92,6 @@ describe('Запись в журнал сканов', () => {
     ])
     expect(rows.every((r) => r.result === 'rejected')).toBe(true)
     expect(rows[0].method).toBe('manual')
-    // подпись не прошла или билет чужой: регистрация не определяется
     expect(rows[0].registrationId).toBeNull()
     expect(rows[2].registrationId).toBeNull()
     expect(rows[4].registrationId).toBe(String(registration.id))
@@ -133,7 +121,6 @@ describe('Запись в журнал сканов', () => {
     const { organizer, user, event, registration } = await setup()
     const { token } = (await getTicket(user, registration.id)).body
     const reference = await (async () => {
-      // тот же сценарий при работающей MongoDB: ответ на повтор
       const other = await setup()
       const t = (await getTicket(other.user, other.registration.id)).body.token
       await checkIn(other.organizer, other.event.id, t)
@@ -151,7 +138,6 @@ describe('Запись в журнал сканов', () => {
     expect(again.status).toBe(200)
     expect(Object.keys(again.body).sort()).toEqual(Object.keys(reference).sort())
     expect(again.body.status).toBe('alreadyCheckedIn')
-    // отказ тоже возвращается как обычно
     const refused = await checkIn(organizer, event.id, 'не билет')
     expect(refused.status).toBe(422)
     expect(refused.body.error.code).toBe('TICKET_INVALID')
@@ -195,7 +181,6 @@ describe('Запись в журнал сканов', () => {
 })
 
 describe('GET /events/:id/check-in/stats', () => {
-  // фиксированные данные: время известно, интервалы 10 минут (UTC)
   const T0 = new Date('2030-01-01T10:00:00Z')
   const at = (minutes) => new Date(T0.getTime() + minutes * 60_000)
   const seed = async (event, organizer, registration) => {
@@ -208,7 +193,6 @@ describe('GET /events/:id/check-in/stats', () => {
       { ...base, result: 'rejected', reason: 'EXPIRED', method: 'camera', at: at(32) },
       { ...base, result: 'rejected', reason: 'INVALID_SIGNATURE', method: 'camera', at: at(33) },
       { ...base, result: 'rejected', reason: 'INVALID_SIGNATURE', method: 'manual', at: at(34) },
-      // чужое мероприятие в расчет не входит
       { ...base, eventId: '999999', result: 'admitted', method: 'camera', at: at(2) }
     ])
   }
@@ -221,7 +205,6 @@ describe('GET /events/:id/check-in/stats', () => {
     expect(res.body.intervalMinutes).toBe(10)
     expect(res.body.totals).toEqual({ admitted: 3, already: 1, rejected: 3, total: 7 })
     expect(res.body.reasons).toEqual([{ reason: 'INVALID_SIGNATURE', count: 2 }, { reason: 'EXPIRED', count: 1 }])
-    // 10:00 – 2 (в 10:01 и 10:09), 10:10 – 0, 10:20 – 0, 10:30 – 1; пустые интервалы между ними заполнены
     expect(res.body.intervals).toEqual([
       { start: '2030-01-01T10:00:00.000Z', count: 2 },
       { start: '2030-01-01T10:10:00.000Z', count: 0 },
@@ -231,7 +214,6 @@ describe('GET /events/:id/check-in/stats', () => {
     expect(res.body.recent).toHaveLength(7)
     expect(res.body.recent[0]).toMatchObject({ result: 'rejected', reason: 'INVALID_SIGNATURE', method: 'manual', participant: null })
     expect(new Date(res.body.recent[0].at).getTime()).toBe(at(34).getTime())
-    // имя участника подтягивается из PostgreSQL по регистрации; других персональных данных нет
     const already = res.body.recent.find((s) => s.result === 'already')
     expect(already.participant).toEqual({ name: 'Анна Петрова' })
     expect(JSON.stringify(res.body)).not.toContain('anna.petrova')

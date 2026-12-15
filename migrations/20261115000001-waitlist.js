@@ -1,16 +1,3 @@
-// К2. Лист ожидания.
-// - waitlist_entries – место в очереди на заполненное мероприятие. Порядок – по id (FIFO).
-//   status: waiting – ждет; promoted – получил место (registration_id – созданная регистрация);
-//   left – вышел сам; closed – очередь закрыта (close_reason: срок записи, начало, отмена мероприятия,
-//   удаление аккаунта). Ожидающей может быть только одна запись пары (event_id, user_id) – частичный
-//   уникальный индекс; повторная постановка после выхода создает новую строку в конце очереди.
-//   consent_at – согласие на автоматическую запись при освобождении места (обязательно).
-// - waitlist_answers – ответы на вопросы формы (К1), данные при постановке в очередь. Те же ограничения,
-//   что у registration_answers; при продвижении ответы переносятся в registration_answers,
-//   при выходе и закрытии очереди удаляются.
-// - notifications.type: + waitlist_promoted, waitlist_closed.
-// Существующие данные не меняются; откат удаляет только новое.
-
 const OLD_TYPES = ['reminder', 'event_rescheduled', 'event_location_changed', 'event_cancelled', 'registration_cancelled']
 const NEW_TYPES = [...OLD_TYPES, 'waitlist_promoted', 'waitlist_closed']
 const list = (types) => types.map((t) => `'${t}'`).join(', ')

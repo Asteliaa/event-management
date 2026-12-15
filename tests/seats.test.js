@@ -1,5 +1,3 @@
-// Согласованность счетчика мест и регистраций в PostgreSQL:
-// events.seats_taken всегда равен числу активных регистраций мероприятия (одна регистрация – одно место)
 const { useTestDB, createUser, createAdmin, createEvent } = require('./helpers')
 const request = require('supertest')
 const { QueryTypes } = require('sequelize')
@@ -13,7 +11,6 @@ const register = (event, user, body = {}) =>
   request(app).post(`/api/v1/events/${event.id}/registrations`).set('Authorization', user.auth).send(body)
 const cancel = (id, user) => request(app).delete(`/api/v1/registrations/${id}`).set('Authorization', user.auth)
 
-// Расхождения «счетчик ≠ число активных регистраций» по всем мероприятиям
 const mismatches = () => sequelize.query(
     `SELECT e.id, e.seats_taken, count(r.id) FILTER (WHERE r.status <> 'cancelled')::int AS active
      FROM events e LEFT JOIN registrations r ON r.event_id = e.id
@@ -21,7 +18,6 @@ const mismatches = () => sequelize.query(
     { type: QueryTypes.SELECT }
 )
 
-// Пары (мероприятие, пользователь) с несколькими активными регистрациями
 const duplicates = () => sequelize.query(
     `SELECT event_id, user_id, count(*)::int FROM registrations WHERE status <> 'cancelled'
      GROUP BY event_id, user_id HAVING count(*) > 1`,
@@ -35,12 +31,10 @@ describe('Счетчик мест и регистрации', () => {
     const event = await createEvent({ capacity: 6 })
     const users = await Promise.all(Array.from({ length: 9 }, () => createUser()))
 
-    // 9 человек на 6 мест: успешны ровно 6
     const first = await Promise.all(users.map((u) => register(event, u)))
     const ok = first.map((res, i) => ({ res, user: users[i] })).filter(({ res }) => res.status === 201)
     expect(ok).toHaveLength(6)
 
-    // одновременно: часть отменяет, отказавшие пробуют снова, отменивший записывается повторно
     const losers = first.map((res, i) => ({ res, user: users[i] })).filter(({ res }) => res.status !== 201)
     await Promise.all([
       cancel(ok[0].res.body.id, ok[0].user),

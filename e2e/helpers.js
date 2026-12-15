@@ -1,4 +1,3 @@
-// Помощники сквозных тестов: вход и подготовка данных через API (пароли берутся из окружения, не из кода)
 const { request } = require('@playwright/test')
 
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL || 'admin@demo.meetgrid.local'
@@ -35,7 +34,6 @@ async function login (email, password) {
 const auth = (token) => ({ Authorization: `Bearer ${token}` })
 const unwrap = async (res) => { const b = await res.json(); return b.data ?? b }
 
-// Вход в браузерном контексте без формы: токен кладётся в localStorage до загрузки страницы
 async function asUser (context, token) {
   await context.addInitScript(([k, t]) => localStorage.setItem(k, t), [TOKEN_KEY, token])
 }
@@ -49,7 +47,6 @@ async function adminToken () {
   return login(ADMIN_EMAIL, ADMIN_PASSWORD)
 }
 
-// Опубликованное мероприятие организатора на завтра
 async function createEvent (token, over = {}, startInMinutes = 36 * 60) {
   const ctx = await api()
   const start = new Date(Date.now() + startInMinutes * 60e3)

@@ -3,8 +3,6 @@ const { register, registerFor, asUser, organizerToken, adminToken, createEvent }
 const fs = require('node:fs')
 const path = require('node:path')
 
-// Вёрстка на телефонах: нет горизонтальной прокрутки страницы, поля ввода не меньше 16 px
-// (иначе iOS увеличивает страницу при фокусе), в meta viewport нет запрета масштабирования.
 const WIDTHS = [360, 390]
 const THEMES = ['light', 'dark']
 const GUEST = ['/', '/events', '/about', '/login', '/register', '/forgot-password', '/reset-password?token=x', '/net-takoj-stranicy']
@@ -33,7 +31,6 @@ async function check (page, url) {
   await page.goto(url)
   await page.waitForLoadState('networkidle')
   const m = await page.evaluate(() => ({
-    // элементы, выходящие за правый край: помогают найти причину, если проверка ниже упадёт
     wide: [...document.querySelectorAll('body *')]
       .filter((el) => el.getClientRects().length > 0 && el.getBoundingClientRect().right > document.documentElement.clientWidth + 0.5)
       .slice(0, 6)

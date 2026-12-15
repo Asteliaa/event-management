@@ -1,12 +1,4 @@
 const logger = require('./logger')
-// Корректное завершение процесса по SIGTERM/SIGINT (docker stop, Ctrl+C, перезапуск на Render).
-// Порядок:
-// 1) HTTP-сервер перестает принимать новые соединения, простаивающие keep-alive соединения закрываются;
-// 2) таймеры фоновых задач останавливаются, текущие проходы дожидаются завершения (иначе блокировка
-//    и начатая транзакция оборвались бы на середине);
-// 3) закрывается Socket.IO (клиенты переподключатся к другому экземпляру);
-// 4) закрываются соединения с PostgreSQL, MongoDB и Redis.
-// Все шаги ограничены по времени timeoutMs: если что-то зависло, процесс завершается с кодом 1
 const createShutdown = ({ server, io, stopJobs = [], closers = [], timeoutMs, exit = process.exit, log = (message) => logger.info(message) }) => {
   let closing = null
 
@@ -18,7 +10,6 @@ const createShutdown = ({ server, io, stopJobs = [], closers = [], timeoutMs, ex
     await Promise.allSettled(closers.map((close) => close()))
   }
 
-  // code – код выхода при успешном завершении: 0 для сигнала, 1 при завершении из-за необработанной ошибки
   return (signal, code = 0) => {
     if (closing) return closing
     log(`Получен ${signal}: корректное завершение (не дольше ${timeoutMs} мс)`)

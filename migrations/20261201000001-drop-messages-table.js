@@ -1,7 +1,3 @@
-// Чат хранится только в MongoDB (коллекция chat_messages), прежняя таблица messages в PostgreSQL больше не нужна.
-// up удаляет таблицу вместе с данными (новые сообщения в нее не писались с перехода на две базы).
-// down создает таблицу заново со схемой, которая была до этой миграции (начальная схема + deleted_at), без данных.
-
 const up = async ({ context: queryInterface }) => {
   await queryInterface.sequelize.query('DROP TABLE IF EXISTS messages')
 }

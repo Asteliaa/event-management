@@ -8,12 +8,9 @@ import { ErrorState, Field, Modal, Spinner } from '../ui/index.jsx'
 import { STATUS_LABELS, downloadBlob, formatShort } from '../../utils/format.js'
 import { answerLine } from '../../utils/answers.js'
 
-// Участники мероприятия с email: доступно организатору-владельцу и администратору (проверяет сервер).
-// Отмененные регистрации остаются в списке как история
 export default function ParticipantsModal ({ event, onClose }) {
   const { notify } = useNotifications()
   const { data, loading, error, setData, reload } = useFetch(() => eventsApi.participants(event.id), [event.id])
-  // лист ожидания (К2): ожидающие по порядку; освобожденное место сервер сразу отдает первому подходящему
   const queue = useFetch(() => eventsApi.waitlist(event.id), [event.id])
 
   async function exportCsv () {
@@ -24,10 +21,8 @@ export default function ParticipantsModal ({ event, onClose }) {
     }
   }
 
-  // фаза вычисляется сервером (upcoming / live / finished)
   const started = event.phase === 'live' || event.phase === 'finished'
   const cancelled = event.status === 'cancelled'
-  // отмена участия: до начала и с причиной (участник получит уведомление)
   const [cancelling, setCancelling] = useState(null)
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
@@ -38,7 +33,6 @@ export default function ParticipantsModal ({ event, onClose }) {
     try {
       patchRow(await registrationsApi.cancel(cancelling.id, reason.trim()))
       notify('Участие отменено, участник получит уведомление', 'info')
-      // место могло достаться ожидающему: список участников и очередь перечитываются
       reload()
       queue.reload()
       setCancelling(null)
@@ -50,7 +44,6 @@ export default function ParticipantsModal ({ event, onClose }) {
     }
   }
 
-  // отметка посещения: с момента начала, ее можно исправить; места не меняются
   async function setAttended (reg, attended) {
     try {
       patchRow(await registrationsApi.update(reg.id, { attended }))

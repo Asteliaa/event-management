@@ -1,4 +1,3 @@
-/* Кот Грид (только голова). Анимации только transform и opacity, 150–400 мс. */
 .grid-mascot {
   --g-dark: #3F4250;
   --g-light: #ECEDF3;
@@ -25,18 +24,12 @@
 .grid-mascot .gm-ear--r { transform-origin: 82px 42px; }
 .grid-mascot .gm-eyes { transform-origin: 60px 54px; }
 .grid-mascot .gm-collar { transform-origin: 60px 84px; }
-
-/* idle: иногда моргает и подёргивает ухом */
 @keyframes gm-flick { 0%, 92%, 100% { transform: rotate(0); } 96% { transform: rotate(10deg); } }
 .grid-mascot--idle .gm-ear--r { animation: gm-flick 5s ease-in-out infinite; }
 .grid-mascot.is-blink .gm-eyes { transform: scaleY(.1); transition-duration: 150ms; }
-
-/* greet: наклоняет голову и приподнимает уши */
 .grid-mascot--greet .gm-head { transform: rotate(-8deg); animation: gm-tilt 400ms ease-in-out 3 alternate; }
 .grid-mascot--greet .gm-ear { transform: translateY(-3px); }
 @keyframes gm-tilt { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }
-
-/* thinking: уши повернуты в сторону и шевелятся, рядом три точки */
 .grid-mascot--thinking .gm-ear { transform: rotate(18deg); }
 .grid-mascot--thinking .gm-ear--l { animation: gm-ear 300ms ease-in-out infinite alternate; }
 .grid-mascot--thinking .gm-ear--r { animation: gm-ear 300ms ease-in-out 150ms infinite alternate; }
@@ -46,19 +39,13 @@
 .grid-mascot--thinking .gm-dots circle:nth-child(2) { animation-delay: 130ms; }
 .grid-mascot--thinking .gm-dots circle:nth-child(3) { animation-delay: 260ms; }
 @keyframes gm-dot { from { opacity: .25; } to { opacity: 1; } }
-
-/* found: уши торчком, ошейник приподнят */
 .grid-mascot--found .gm-ear--l { transform: rotate(-6deg) translateY(-3px); }
 .grid-mascot--found .gm-ear--r { transform: rotate(6deg) translateY(-3px); }
 .grid-mascot--found .gm-collar { transform: translateY(-3px) scale(1.08); }
-
-/* empty: уши прижаты, взгляд вниз */
 .grid-mascot--empty .gm-ear--l { transform: rotate(-55deg) translateY(4px); }
 .grid-mascot--empty .gm-ear--r { transform: rotate(55deg) translateY(4px); }
 .grid-mascot--empty .gm-pupils { transform: translateY(2.4px); }
 .grid-mascot--empty .gm-eyes { transform: scaleY(.75); }
-
-/* Без анимаций остаётся только смена позы */
 @media (prefers-reduced-motion: reduce) {
   .grid-mascot * { transition: none !important; animation: none !important; }
   .grid-mascot--thinking .gm-dots circle { opacity: 1; }

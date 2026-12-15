@@ -14,8 +14,6 @@ function Pill ({ active, onClick, children }) {
   return <button type='button' className={active ? 'is-active' : ''} aria-pressed={active} onClick={onClick}>{children}</button>
 }
 
-// Панель фильтров афиши в голубой шапке страницы. Значения хранятся в адресной строке (?type=webinar&page=2),
-// поэтому ссылкой на отфильтрованный список можно поделиться
 export default function EventFilters ({ values, search, onSearch, onChange, onReset }) {
   const { data: categories } = useFetch(() => categoriesApi.list(), [])
   const { data: cities } = useFetch(() => eventsApi.cities(), [])

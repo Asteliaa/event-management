@@ -225,7 +225,6 @@ describe('Права доступа к чату', () => {
     expect(await join(o, event)).toMatchObject({ ok: true, readOnly: false })
     expect(await join(o, draft)).toMatchObject({ ok: true })
     expect(await join(await connectAs(await createAdmin()), draft)).toMatchObject({ ok: true })
-    // чужой организатор не управляет мероприятием
     expect(await join(await connectAs(await createOrganizer()), event)).toMatchObject({ ok: false })
   })
 
@@ -347,7 +346,6 @@ describe('Уведомления в реальном времени', () => {
       })
     const payload = await received
     expect(payload).toMatchObject({ event: { title: 'Новое мероприятие' }, by: 'Организатор' })
-    // ссылка подключения не рассылается всем клиентам
     expect(JSON.stringify(payload)).not.toContain('secret-room')
   })
 

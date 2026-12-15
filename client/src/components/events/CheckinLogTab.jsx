@@ -16,10 +16,8 @@ const REASON_LABELS = {
 }
 const RESULT_LABELS = { admitted: 'Впущен', already: 'Повторная попытка', rejected: 'Отказ' }
 const METHOD_LABELS = { camera: 'Камера', manual: 'Вручную' }
-// Задержка перед повторной загрузкой: запись в журнал выполняется сразу после ответа сканеру
 const REFRESH_DELAY_MS = 600
 
-// Приход по 10-минутным интервалам: одна серия, подписи времени в поясе мероприятия
 function Chart ({ intervals, timezone, step }) {
   const max = Math.max(1, ...intervals.map((i) => i.count))
   const label = (i) => formatEventMoment(i.start, timezone, { zone: false })
@@ -42,13 +40,11 @@ function Chart ({ intervals, timezone, step }) {
   )
 }
 
-// Вкладка «Вход» в статистике мероприятия: журнал сканов из MongoDB
 export default function CheckinLogTab ({ eventId }) {
   const { data, loading, error, reload } = useFetch(() => eventsApi.checkInStats(eventId), [eventId])
   const { socket } = useSocket() ?? {}
   const timer = useRef(null)
 
-  // новая отметка без перезагрузки страницы
   useEffect(() => {
     if (!socket) return undefined
     const onNew = (p) => {

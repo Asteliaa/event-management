@@ -21,7 +21,6 @@ const STEPS = [
 
 const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
-// Семь дней, начиная с сегодняшнего: фильтр по датам идёт через from/to афиши
 function weekDays (now = new Date()) {
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate())
   return Array.from({ length: 7 }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i))
@@ -54,7 +53,6 @@ function WeekStrip ({ days, events }) {
 }
 
 function NextTile ({ event, loading }) {
-  // пока данные грузятся, место занято пустой плиткой: правая колонка не сдвигается
   if (!event) return loading ? <div className='tile tile--next' aria-hidden='true' /> : null
   return (
     <Link to={`/events/${event.id}`} className='tile tile--next'>
@@ -97,7 +95,6 @@ function OnlineTile ({ events }) {
   )
 }
 
-// Блок билета: у вошедшего – ближайший настоящий билет с QR, у гостя – пояснение, как он выглядит
 function TicketBlock ({ nearest }) {
   const { isAuthenticated } = useAuth()
   const regs = useFetch(() => (isAuthenticated ? authApi.myRegistrations({ when: 'upcoming' }) : Promise.resolve([])), [isAuthenticated])

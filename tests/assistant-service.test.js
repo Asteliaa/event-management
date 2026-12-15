@@ -1,4 +1,3 @@
-// Сервис помощника с подмененной моделью: шаг 1 (понять), поиск по БД, шаг 2 (ответить), запасной режим
 const { useTestDB, createCategory, createEvent } = require('./helpers')
 const { createService } = require('../src/assistant/service')
 const cache = require('../src/assistant/cache')
@@ -9,13 +8,11 @@ const { sanitizeFilters } = require('../src/assistant/schemas')
 useTestDB()
 
 const TZ = 'Europe/Warsaw'
-// момент в поясе пользователя через n дней в указанный час
 const at = (days, hour = 18) => {
   const p = time.parts(new Date(), TZ)
   return time.zonedToUtc({ year: p.year, month: p.month, day: p.day + days, hour }, TZ)
 }
 
-// Модель-заглушка: ответы по очереди; Error – отказ провайдера
 const fakeLlm = (...outputs) => {
   const queue = [...outputs]
   return {
@@ -61,7 +58,6 @@ describe('Шаг 1 → поиск → шаг 2 (модель отвечает к
     expect(res.filters).toEqual({ categoryId: String(itCat.id), format: 'online' })
     expect(res.relaxed).toBeUndefined()
     expect(llm.complete).toHaveBeenCalledTimes(2)
-    // параметры вызовов: шаг 1 – temperature 0, 300; шаг 2 – 0.4, 250
     expect(llm.complete.mock.calls[0][0]).toMatchObject({ temperature: 0, maxTokens: 300 })
     expect(llm.complete.mock.calls[1][0]).toMatchObject({ temperature: 0.4, maxTokens: 250 })
   })
@@ -114,7 +110,6 @@ describe('Шаг 1 → поиск → шаг 2 (модель отвечает к
     expect(res.source).toBe('llm')
     expect(res.filters).toEqual({ city: 'Минск' })
     expect(res.reply).toBe('Есть варианты в Минске')
-    // eventIds пуст → первые найденные
     expect(res.events.length).toBeGreaterThan(0)
   })
 })
@@ -138,7 +133,6 @@ describe('Проверка вывода модели', () => {
       categoryId: '1',
       timeFrom: '07:30'
     })
-    // перепутанные даты меняются местами, мусор отбрасывается, остальное сохраняется
     expect(sanitizeFilters({ dateFrom: '2026-12-14', dateTo: '2026-12-12', timeFrom: '25:99', hasFreeSeats: 'yes', q: ' Искусственный  интеллект нейросети лишнее ' }, ctx)).toEqual({
       dateFrom: '2026-12-11T23:00:00.000Z',
       dateTo: '2026-12-14T22:59:59.999Z',
@@ -149,7 +143,6 @@ describe('Проверка вывода модели', () => {
   it('eventIds, которых нет среди найденных, отбрасываются; если ничего не осталось – первые найденные', async () => {
     const llm = fakeLlm({ action: 'search', filters: { categoryId: itCat.id } }, { reply: 'Подобрал', eventIds: [987654, startup.id] })
     const res = await run(llm, [user('it')])
-    // startup – не из категории IT, поэтому не входит в найденные
     expect(res.events.map((e) => e.id)).toEqual([String(react.id), String(devday.id)])
     expect(res.reply).toBe('Подобрал')
   })
@@ -219,7 +212,6 @@ describe('Запасной режим (source = rules)', () => {
     expect(res.filters).toEqual({ format: 'online', categoryId: String(itCat.id) })
     expect(res.events.map((e) => e.id)).toEqual([String(react.id)])
     expect(res.reply).toBe('Нашлось 1 мероприятие по фильтрам: онлайн, IT и разработка')
-    // шаг 2 после сбоя шага 1 не вызывается
     expect(llm.complete.mock.calls.length).toBeLessThanOrEqual(1)
   })
 
@@ -250,7 +242,6 @@ describe('Запасной режим (source = rules)', () => {
 
 describe('Поиск и ослабление фильтров', () => {
   it('ослабляет по порядку: время → даты → город, и возвращает relaxed', async () => {
-    // онлайн-вебинар по React в 19:00; просим после 21:00 в Минске на послезавтра
     const dayAfter = time.startOfDay(new Date(), TZ, 2)
     const res = await run(noKey(), [user('онлайн по it послезавтра после 21')])
     expect(res.filters.dateFrom).toBe(dayAfter.toISOString())
@@ -286,7 +277,6 @@ describe('Поиск и ослабление фильтров', () => {
   })
 
   it('время суток фильтруется по поясу пользователя', async () => {
-    // React в 19:00 по Варшаве: после 18 подходит, после 20 – нет (будет ослаблено)
     const a = await run(noKey(), [user('онлайн вечером')])
     expect(a.relaxed).toBeUndefined()
     expect(a.events.map((e) => e.id)).toEqual([String(react.id)])
@@ -324,7 +314,6 @@ describe('Кеш', () => {
     const second = await service.chat({ messages: [user('что есть')], tz: TZ })
     expect(second).toEqual(first)
     expect(llm.complete).toHaveBeenCalledTimes(2)
-    // другой пояс – другой ключ
     cache.clearLocal()
     await service.chat({ messages: [user('что есть')], tz: TZ })
   })

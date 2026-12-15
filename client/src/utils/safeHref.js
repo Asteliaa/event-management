@@ -1,6 +1,3 @@
-// Ссылка из пользовательских данных (подключение, обложка, объявления) годится для href/src,
-// только если это https-адрес. Иначе null: клиент не делает из значения ссылку.
-// Старые недопустимые значения в базе (javascript:, data:, http:) так и остаются текстом
 export const safeHref = (url) => {
   if (typeof url !== 'string') return null
   const value = url.trim()

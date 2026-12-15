@@ -1,18 +1,3 @@
-// Демонстрационные данные MeetGrid: npm run seed
-//
-// Все записи вымышленные и помечены как демо: учетные записи в домене demo.meetgrid.local,
-// в описаниях категорий – пометка «Демо». Реальные персональные данные не используются.
-//
-// Безопасность: скрипт заполняет только пустые базы. Чтобы пересоздать демо-данные там,
-// где уже есть записи, нужен явный флаг: npm run seed -- --reset (все таблицы PostgreSQL и коллекция
-// chat_messages в MongoDB будут очищены). При деплое (scripts/deploy-prepare.js) seed вызывается в режиме ifEmpty:
-// если данные уже есть, он ничего не меняет и завершается без ошибки.
-// Пароль администратора – SEED_ADMIN_PASSWORD, пароль организатора и участников – SEED_DEMO_PASSWORD. В production
-// (NODE_ENV=production) обе переменные обязательны, не короче 12 символов и не совпадают с паролями для разработки:
-// на публичном сайте вход с паролем из репозитория не должен работать.
-// Нужны обе базы: DATABASE_URL (PostgreSQL) и MONGO_URI (MongoDB, сообщения чата). Если MongoDB недоступна,
-// скрипт останавливается до изменения PostgreSQL: иначе после --reset (id мероприятий начинаются заново)
-// в MongoDB остались бы сообщения прежних мероприятий.
 const bcrypt = require('bcrypt')
 const { QueryTypes } = require('sequelize')
 const config = require('../src/config')
@@ -30,13 +15,10 @@ const announcementService = require('../src/services/announcement.service')
 
 const DEMO_DOMAIN = 'demo.meetgrid.local'
 const ADMIN_EMAIL = process.env.SEED_ADMIN_EMAIL || `admin@${DEMO_DOMAIN}`
-// Пароли для локальной разработки и тестов: используются только при NODE_ENV не production и без переменных.
-// В production оба пароля берутся только из переменных окружения
 const DEMO_ADMIN_PASSWORD = 'admin12345'
 const DEMO_USER_PASSWORD = 'user12345'
 const MIN_PASSWORD_LENGTH = 12
 
-// Пароль из переменной: вне production без нее – запасной пароль для разработки, в production – обязательна
 const seedPassword = (env, name, fallback) => {
   const password = env[name]
   if (env.NODE_ENV === 'production') {
@@ -47,14 +29,10 @@ const seedPassword = (env, name, fallback) => {
   return password || fallback
 }
 
-// Пароль администратора: SEED_ADMIN_PASSWORD
 const adminPassword = (env = process.env) => seedPassword(env, 'SEED_ADMIN_PASSWORD', DEMO_ADMIN_PASSWORD)
-// Пароль организатора и участников: SEED_DEMO_PASSWORD
 const demoPassword = (env = process.env) => seedPassword(env, 'SEED_DEMO_PASSWORD', DEMO_USER_PASSWORD)
 const TABLES = ['announcements', 'waitlist_answers', 'waitlist_entries', 'registration_answers', 'registration_questions', 'notifications', 'favorites', 'reminders', 'registrations', 'events', 'categories', 'users']
 
-// Дата относительно текущей: через days дней в hour:00 по UTC+3.
-// Это только способ получить правдоподобное время для демо; в БД хранится момент времени (timestamptz)
 const at = (days, hour = 10) => {
   const d = new Date()
   d.setUTCDate(d.getUTCDate() + days)
@@ -63,7 +41,6 @@ const at = (days, hour = 10) => {
 }
 const plusHours = (date, h) => new Date(date.getTime() + h * 3600e3)
 
-// true – базы пусты (или очищены флагом --reset); false – данные есть, а режим ifEmpty: seed пропускается
 async function ensureEmptyOrReset ({ ifEmpty = false } = {}) {
   const reset = !ifEmpty && process.argv.includes('--reset')
   const [{ total }] = await sequelize.query(
@@ -77,7 +54,6 @@ async function ensureEmptyOrReset ({ ifEmpty = false } = {}) {
             'для полной очистки и перезаполнения запустите: npm run seed -- --reset')
   }
   if (reset) {
-    // сначала MongoDB: если она откажет, PostgreSQL останется нетронутой
     if (messages > 0) {
       console.log('Флаг --reset: сообщения чата в MongoDB удаляются')
       await ChatMessage.deleteMany({})
@@ -90,9 +66,7 @@ async function ensureEmptyOrReset ({ ifEmpty = false } = {}) {
   return true
 }
 
-// ifEmpty: true – режим деплоя (данные есть – ничего не менять). Возвращает { skipped }
 async function seed ({ ifEmpty = false } = {}) {
-  // пароль проверяется до подключения к базам: в production без надежного пароля seed не начинается
   const password = adminPassword()
   const userPassword = demoPassword()
   console.log(`PostgreSQL: ${describeTarget()}; MongoDB: ${mongo.describeTarget()}`)
@@ -258,7 +232,6 @@ async function seed ({ ifEmpty = false } = {}) {
     }
   ]
   const events = await Event.bulkCreate(eventData.map(({ category, location, ...e }) => ({
-    // демо-данные по Минску; пояс хранится у каждого мероприятия и в коде не зашит
     ...e,
     status: 'published',
     publishedAt: new Date(),
@@ -267,17 +240,14 @@ async function seed ({ ifEmpty = false } = {}) {
     organizerId: admin.id,
     ...Event.locationToColumns(location)
   })), { returning: true })
-  // часть мероприятий принадлежит демо-организатору (облегченная роль: управляет только своими)
   await Event.update({ organizerId: organizer.id }, { where: { id: events.filter((_, i) => i % 2 === 0).map((e) => e.id) } })
 
-  // Регистрации (одна регистрация – одно место), счетчик мест и автоматические напоминания – в одной транзакции
   const registrations = [
     [anna, events[0]], [anna, events[1]], [anna, events[2]], [anna, events[6]],
     [ivan, events[0]], [ivan, events[3]], [ivan, events[4]],
     [olga, events[1]], [olga, events[5]], [olga, events[6]], [olga, events[9]]
   ]
   await sequelize.transaction(async (transaction) => {
-    // история: Иван записывался на events[2], отменил участие, а затем записался снова (новая регистрация)
     await Registration.create({
       userId: ivan.id, eventId: events[2].id, status: 'cancelled', cancelledAt: new Date(), cancelledBy: 'user'
     }, { transaction })
@@ -286,9 +256,7 @@ async function seed ({ ifEmpty = false } = {}) {
       const registration = await Registration.create({ userId: user.id, eventId: event.id }, { transaction })
       await reminderService.createAuto(registration, event, transaction)
     }
-    // посещенное прошедшее мероприятие
     await Registration.create({ userId: anna.id, eventId: events[11].id, attended: true, attendanceMarkedAt: events[11].startsAt }, { transaction })
-    // счетчик мест = сумма билетов активных регистраций
     await sequelize.query(
             `UPDATE events e SET seats_taken = r.seats
              FROM (SELECT event_id, count(*)::int AS seats FROM registrations
@@ -296,8 +264,6 @@ async function seed ({ ifEmpty = false } = {}) {
              WHERE e.id = r.event_id`,
             { transaction }
     )
-    // регистрации созданы напрямую, поэтому форма фиксируется так же, как при обычной записи:
-    // с первой регистрации мероприятия (после этого новые вопросы только необязательные и сразу зафиксированы)
     await sequelize.query(
             `UPDATE events e SET form_locked_at = r.first
              FROM (SELECT event_id, min(created_at) AS first FROM registrations GROUP BY event_id) r
@@ -306,8 +272,6 @@ async function seed ({ ifEmpty = false } = {}) {
     )
   })
 
-  // Пример вопросов регистрационной формы (К1): три вида вопросов задаются до первой регистрации,
-  // затем участница записывается обычным путем – с ответами, проверкой формы и фиксацией вопросов
   const withForm = await Event.create({
     title: 'Семинар: как подготовить научный доклад',
     type: 'meeting',
@@ -335,7 +299,6 @@ async function seed ({ ifEmpty = false } = {}) {
     },
     { eventId: withForm.id, position: 2, kind: 'checkbox', label: 'Принесу ноутбук для практической части', required: true }
   ], { returning: true })
-  // каждый вопрос – отдельное изменение набора, как при добавлении через интерфейс
   await withForm.update({ formVersion: 4 })
   await registrationService.register(withForm.id, anna, {
     formVersion: 4,
@@ -346,8 +309,6 @@ async function seed ({ ifEmpty = false } = {}) {
     ]
   })
 
-  // Пример листа ожидания (К2): маленькая встреча заполнена, Ольга ждет в очереди с согласием
-  // на автоматическую запись. Если Анна или Иван отменят регистрацию, место сразу получит Ольга
   const full = await Event.create({
     title: 'Разбор резюме один на один',
     type: 'meeting',
@@ -367,9 +328,6 @@ async function seed ({ ifEmpty = false } = {}) {
   await registrationService.register(full.id, ivan)
   await waitlistService.join(full.id, olga, { autoPromote: true, formVersion: full.formVersion })
 
-  // Примеры объявлений (К3): на встрече – для участников и листа ожидания (Ольга видит) и только для участников;
-  // на прошедшем митапе – материалы со ссылками (публикация открыта 30 дней после окончания).
-  // Адреса – на зарезервированном для примеров домене example.com
   await announcementService.create(full.id, organizer, {
     kind: 'info',
     audience: 'participants_and_waiting',
@@ -392,7 +350,6 @@ async function seed ({ ifEmpty = false } = {}) {
     ]
   })
 
-  // черновик организатора: еще без даты и места (черновик может быть неполным), в каталоге не виден
   await Event.create({
     title: 'Черновик: воркшоп по доступности интерфейсов',
     type: 'meeting',
@@ -402,10 +359,6 @@ async function seed ({ ifEmpty = false } = {}) {
     organizerId: organizer.id
   })
 
-  // Сценарий защиты «чек-ин по QR» (приложение Б): мероприятие идет сегодня в любой день прогона.
-  // Начало – полчаса назад, но не раньше полуночи по Минску (UTC+3), окончание – через 4 часа:
-  // окно отметки («за 2 часа до начала и до окончания») открыто сразу после seed.
-  // Билеты: участник – Профиль → «Мой билет», сканер – организатор → «Мои мероприятия» → значок сканера
   const minskMidnight = new Date(Math.floor((Date.now() + 3 * 3600e3) / 864e5) * 864e5 - 3 * 3600e3)
   const todayStart = new Date(Math.max(Date.now() - 30 * 60e3, minskMidnight.getTime()))
   const today = await Event.create({
@@ -426,10 +379,6 @@ async function seed ({ ifEmpty = false } = {}) {
   await Registration.bulkCreate([anna, ivan, olga].map((u) => ({ userId: u.id, eventId: today.id })))
   await today.update({ seatsTaken: 3, formLockedAt: new Date() })
 
-  // Каталог из 84 будущих мероприятий (scripts/seed-events.js): все пять категорий, три формата, разные города
-  // и вместимость, будни вечером и выходные. Организатор чередуется (администратор / демо-организатор).
-  // Участники – демо-учетные записи participant01…participant40@ и anna@, ivan@, olga@; места заняты настоящими
-  // регистрациями, поэтому у части мероприятий почти не осталось мест, а у трех нет совсем (лист ожидания)
   const categoryByKey = { it, biz, design, edu, career }
   const participantHash = await hash(userPassword)
   const participants = await User.bulkCreate(Array.from({ length: 40 }, (_, i) => {
@@ -439,7 +388,6 @@ async function seed ({ ifEmpty = false } = {}) {
   const pool = [anna, ivan, olga, ...participants]
   const minskWeekday = (date) => new Date(date.getTime() + 3 * 3600e3).getUTCDay()
   const catalog = await Event.bulkCreate(CATALOG_ROWS.map(([kind, cat, title, when, hour, hours, capacity, place, , tags, description], i) => {
-    // день: 2…90 от дня запуска, сдвинутый до ближайшего будня или выходного
     let day = 2 + Math.floor(i * 1.05)
     const wanted = (d) => (when === 'we' ? [0, 6].includes(minskWeekday(at(d, hour))) : ![0, 6].includes(minskWeekday(at(d, hour))))
     while (!wanted(day)) day++
@@ -469,7 +417,6 @@ async function seed ({ ifEmpty = false } = {}) {
       for (let k = 0; k < count; k++) registrationRows.push({ userId: pool[(i * 7 + k) % pool.length].id, eventId: event.id })
     })
     const created = await Registration.bulkCreate(registrationRows, { transaction, returning: true })
-    // автоматические напоминания – у демо-учетных записей (anna@, ivan@, olga@); у остальных участников их нет
     const eventById = new Map(catalog.map((e) => [e.id, e]))
     const demoIds = new Set([anna.id, ivan.id, olga.id])
     for (const registration of created.filter((r) => demoIds.has(r.userId))) {
@@ -486,10 +433,8 @@ async function seed ({ ifEmpty = false } = {}) {
 
   await Favorite.bulkCreate([{ userId: anna.id, eventId: events[3].id }, { userId: anna.id, eventId: events[5].id }])
 
-  // сообщения чата – в MongoDB; ключ мероприятия – id и момент создания строки в PostgreSQL
   const chatEvent = { eventId: String(events[0].id), eventCreatedAt: events[0].createdAt }
   const chatStart = Date.now() - 2 * 60e3
-  // чат с историей у сегодняшнего мероприятия: участники и организатор
   const todayChat = { eventId: String(today.id), eventCreatedAt: today.createdAt }
   const todayLines = [
     [organizer, 'Добрый день! Регистрация на входе по QR-билетам, откройте «Мой билет» в профиле.'],

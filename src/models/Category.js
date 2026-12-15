@@ -2,7 +2,6 @@ const { DataTypes, Model } = require('sequelize')
 const { sequelize } = require('../db')
 const { compact } = require('./serialize')
 
-// Категория (тематика) мероприятия: IT, Бизнес, Образование и т. д.
 class Category extends Model {
   toJSON () {
     return compact(this.get({ plain: true }))

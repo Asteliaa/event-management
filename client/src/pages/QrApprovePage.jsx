@@ -7,8 +7,6 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
 import { ErrorState, Spinner } from '../components/ui/index.jsx'
 import { formatDateTime } from '../utils/format.js'
 
-// Подтверждение входа по QR-коду на телефоне: данные браузера, который запросил вход, и решение.
-// Функциональный экран без собственного оформления (дизайн внедряется отдельно)
 export default function QrApprovePage () {
   const { id } = useParams()
   const { data, loading, error } = useFetch(() => authApi.qrPeek(id), [id])

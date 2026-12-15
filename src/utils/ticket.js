@@ -1,7 +1,3 @@
-// Билет на мероприятие – подписанный токен (HMAC-SHA256, секрет TICKET_SECRET).
-// Формат: EH1.<данные base64url>.<подпись base64url>, данные – JSON { r: id регистрации, e: id мероприятия,
-// x: срок действия в секундах Unix – окончание мероприятия }. Персональных данных (имя, email) в токене нет:
-// по QR-коду нельзя узнать, кто владелец билета, без доступа организатора к базе
 const crypto = require('node:crypto')
 const config = require('../config')
 
@@ -10,7 +6,6 @@ const PREFIX = 'EH1'
 const b64 = (buf) => Buffer.from(buf).toString('base64url')
 const hmac = (data) => crypto.createHmac('sha256', config.ticket.secret).update(`${PREFIX}.${data}`).digest()
 
-// Срок действия билета – окончание мероприятия (без окончания – начало)
 const expiresAtFor = (event) => new Date(event.endsAt || event.startsAt)
 
 const sign = ({ registrationId, eventId, expiresAt }) => {
@@ -19,8 +14,6 @@ const sign = ({ registrationId, eventId, expiresAt }) => {
   return `${PREFIX}.${data}.${b64(hmac(data))}`
 }
 
-// Проверка подписи и срока. Результат: { ok: true, registrationId, eventId, expiresAt }
-// или { ok: false, reason: 'invalid' | 'expired' }
 const verify = (token, now = new Date()) => {
   if (typeof token !== 'string' || !config.ticket.secret) return { ok: false, reason: 'invalid' }
   const parts = token.trim().split('.')
@@ -28,7 +21,6 @@ const verify = (token, now = new Date()) => {
   const [, data, signature] = parts
   const expected = hmac(data)
   const given = Buffer.from(signature, 'base64url')
-  // сравнение за постоянное время: по времени ответа нельзя подобрать подпись
   if (given.length !== expected.length || !crypto.timingSafeEqual(given, expected)) return { ok: false, reason: 'invalid' }
   let payload
   try {

@@ -3,7 +3,6 @@ const { sequelize, User, Event, Favorite } = require('../models')
 const ApiError = require('../utils/ApiError')
 const { paginate, pageResult, likePattern } = require('../utils/pagination')
 
-// Список для администратора; удаленные (обезличенные) – только с фильтром status=deleted
 const list = async (query) => {
   const where = { status: query.status || { [Op.ne]: 'deleted' } }
   if (query.role) where.role = query.role
@@ -21,7 +20,6 @@ const list = async (query) => {
   return pageResult(rows, count, page)
 }
 
-// Избранное: таблица favorites (первичный ключ user_id + event_id не допускает дубликатов)
 const listFavorites = async (userId) => Event.findAll({
   include: [
     { association: 'category', attributes: ['id', 'name', 'slug', 'color'] },

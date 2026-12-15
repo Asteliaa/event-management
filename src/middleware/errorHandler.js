@@ -4,9 +4,6 @@ const logger = require('../logger')
 
 const notFound = (req, res, next) => next(ApiError.notFound(`Эндпоинт ${req.method} ${req.originalUrl} не найден`))
 
-// Единый обработчик ошибок: любой ответ с ошибкой имеет формат
-// { error: { status, code, message, details? } }
-
 const errorHandler = (err, req, res, _next) => {
   let error = err
 
@@ -15,10 +12,8 @@ const errorHandler = (err, req, res, _next) => {
   } else if (err.type === 'entity.too.large') {
     error = new ApiError(413, 'Слишком большое тело запроса', { code: 'PAYLOAD_TOO_LARGE' })
   } else if (err instanceof UniqueConstraintError) {
-    // нарушение UNIQUE (23505): например, категория с таким названием уже есть
     error = ApiError.conflict('Запись с такими данными уже существует', 'DUPLICATE')
   } else if (err instanceof ForeignKeyConstraintError) {
-    // ссылка на несуществующую запись (23503): например, мероприятие с удаленной категорией
     error = new ApiError(422, 'Связанная запись не найдена', {
       details: (err.fields || []).map((field) => ({ field, message: 'Связанная запись не найдена' }))
     })
@@ -27,10 +22,8 @@ const errorHandler = (err, req, res, _next) => {
       details: err.errors.map((e) => ({ field: e.path, message: e.message }))
     })
   } else if (err instanceof DatabaseError && err.parent?.code === '23514') {
-    // нарушение CHECK: данные противоречат ограничениям схемы (например, места больше вместимости)
     error = new ApiError(422, 'Данные нарушают ограничения базы данных', { code: 'CONSTRAINT_VIOLATION' })
   } else if (!(err instanceof ApiError)) {
-    // только стек: у ошибок Sequelize в полях sql и parameters может оказаться содержимое запроса
     logger.error('Необработанная ошибка запроса', { err })
     error = new ApiError(500, 'Внутренняя ошибка сервера')
   }

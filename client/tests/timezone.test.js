@@ -1,6 +1,3 @@
-// Проверки перевода «настенного» времени пояса мероприятия в момент (node --test, без зависимостей).
-// Даты переходов: Europe/Berlin – 29.03.2026 02:00→03:00 и 25.10.2026 03:00→02:00;
-// America/New_York – 08.03.2026 02:00→03:00 и 01.11.2026 02:00→01:00; Europe/Minsk – без перевода часов
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { resolveZonedInput, fromZonedInput, toZonedInput, zonedInputIssue } from '../src/utils/format.js'
@@ -24,7 +21,6 @@ test('несуществующее время весной: момент не в
     assert.equal(fromZonedInput(value, tz), null)
     assert.match(zonedInputIssue(value, tz).error, /Такого времени нет/)
   }
-  // граница: 03:00 в Берлине уже существует (летнее время)
   assert.deepEqual(resolveZonedInput('2026-03-29T03:00', 'Europe/Berlin'), { status: 'ok', iso: '2026-03-29T01:00:00.000Z' })
 })
 
@@ -38,7 +34,6 @@ test('неоднозначное время осенью: выбирается �
   const { hint, error } = zonedInputIssue('2026-10-25T02:30', 'Europe/Berlin')
   assert.equal(error, undefined)
   assert.match(hint, /GMT\+2.*GMT\+1/)
-  // оба момента показываются как то же «настенное» время
   assert.equal(toZonedInput('2026-10-25T00:30:00.000Z', 'Europe/Berlin'), '2026-10-25T02:30')
   assert.equal(toZonedInput('2026-10-25T01:30:00.000Z', 'Europe/Berlin'), '2026-10-25T02:30')
 })

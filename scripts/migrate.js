@@ -1,7 +1,3 @@
-// Миграции схемы БД: npm run db:migrate [-- up|down|status]
-//   up      – применить все новые миграции (по умолчанию)
-//   down    – откатить последнюю миграцию
-//   status  – показать примененные и ожидающие миграции
 const { sequelize, connect, describeTarget } = require('../src/db')
 const migrator = require('../src/db/migrator')
 

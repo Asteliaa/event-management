@@ -6,7 +6,6 @@ const schemas = require('../validators/misc')
 const { idParam } = require('../validators/common')
 const ctrl = require('../controllers/admin.controller')
 
-// /api/v1/admin – только для администраторов
 router.use(authenticate, isAdmin)
 router.get('/stats', h(ctrl.stats))
 router.get('/users', validate({ query: schemas.userList }), h(ctrl.users))

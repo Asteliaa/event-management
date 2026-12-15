@@ -4,7 +4,6 @@ import { useNotifications } from '../../context/NotificationContext.jsx'
 import { Field, Modal } from '../ui/index.jsx'
 import { TEXT_MAX, initialValues, mergeValues, toAnswers, validateValues } from '../../utils/answers.js'
 
-// Поля вопросов регистрационной формы (К1)
 function QuestionFields ({ questions, values, onChange, errors }) {
   const set = (id, value) => onChange({ ...values, [id]: value })
   return questions.map((q) => {
@@ -38,10 +37,6 @@ function QuestionFields ({ questions, values, onChange, errors }) {
   })
 }
 
-// Окно с вопросами формы: запись на мероприятие или правка своих ответов.
-// Если организатор изменил форму, пока ее заполняли (FORM_CHANGED), показывается актуальная форма,
-// совместимые введенные ответы сохраняются, и пользователь подтверждает еще раз
-// onFormChanged – обновить данные страницы (число вопросов, версия формы), когда сервер ответил FORM_CHANGED
 export default function AnswersModal ({ title, form, initialAnswers, notice, submitLabel, onSubmit, onFormChanged, onClose }) {
   const { notify } = useNotifications()
   const [current, setCurrent] = useState(form)

@@ -35,7 +35,7 @@ describe('фильтры афиши', () => {
   })
 
   it('границы периода: неделя с понедельника, следующая неделя, месяц', () => {
-    const now = new Date(2026, 11, 9, 12) // среда
+    const now = new Date(2026, 11, 9, 12)
     const week = periodRange('week', now)
     expect(new Date(week.to).getDay()).toBe(1)
     const next = periodRange('next-week', now)

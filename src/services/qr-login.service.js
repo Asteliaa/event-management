@@ -1,12 +1,3 @@
-// Вход по QR-коду (одноразовая сессия в Redis).
-// 1) Компьютер: POST /auth/qr/start – случайный id (256 бит), запись qr:<id> в Redis с TTL 60 с и данными
-//    о браузере (User-Agent, IP, время). Компьютер подключается к Socket.IO как гость этой сессии
-//    (auth: { qrSession: id }) и ждет в комнате qr:<id>.
-// 2) Телефон, где пользователь уже вошел, сканирует QR (ссылка /qr-login/<id>), видит данные браузера
-//    и подтверждает или отклоняет вход.
-// 3) POST /auth/qr/approve атомарно забирает сессию (GETDEL): подтвердить можно только один раз и только до
-//    истечения TTL. JWT пользователя отправляется компьютеру событием qr:approved в комнату сессии.
-// Без Redis функция выключена: эндпоинты отвечают 404 QR_LOGIN_DISABLED, клиент скрывает кнопку
 const crypto = require('node:crypto')
 const QRCode = require('qrcode')
 const config = require('../config')
@@ -22,7 +13,6 @@ const room = (id) => `qr:${id}`
 
 const isEnabled = () => redis.isEnabled()
 
-// Клиент Redis для команд; при отказе Redis – 503, при выключенной функции – 404
 const client = () => {
   if (!isEnabled()) throw new ApiError(404, 'Вход по QR-коду недоступен', { code: 'QR_LOGIN_DISABLED' })
   if (!redis.isReady()) throw new ApiError(503, 'Вход по QR-коду временно недоступен', { code: 'QR_LOGIN_UNAVAILABLE' })
@@ -41,7 +31,6 @@ const start = async ({ userAgent, ip }) => {
   return { id, url, qr, expiresIn: config.qrLogin.ttlSec }
 }
 
-// Данные сессии для экрана подтверждения на телефоне (сессия не забирается)
 const peek = async (id) => {
   if (!ID_PATTERN.test(id)) throw gone()
   const raw = await client().get(key(id))
@@ -50,7 +39,6 @@ const peek = async (id) => {
   return { id, ...JSON.parse(raw), expiresIn: Math.max(ttl, 0) }
 }
 
-// Атомарно забрать сессию: второй вызов (повтор, второй телефон) получит null
 const take = async (id) => {
   if (!ID_PATTERN.test(id)) return null
   const raw = await client().getDel(key(id))
@@ -74,7 +62,6 @@ const reject = async (id) => {
   return { ok: true }
 }
 
-// Гостевое соединение Socket.IO компьютера: только комната своей сессии, пока она существует
 const exists = async (id) => {
   if (!ID_PATTERN.test(id) || !redis.isReady()) return false
   return (await redis.clients().pub.exists(key(id))) === 1

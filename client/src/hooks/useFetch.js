@@ -1,13 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getErrorMessage } from '../api/client.js'
 
-// Универсальный хук загрузки данных (аналог useFetch из Composition API Vue):
-// состояния loading / error / data, повторная загрузка и отмена устаревшего запроса через AbortController
 export function useFetch (fetcher, deps = []) {
   const [state, setState] = useState({ data: null, loading: true, error: '' })
   const [version, setVersion] = useState(0)
   const fetcherRef = useRef(fetcher)
-  // актуальная функция запроса запоминается после отрисовки, а не во время неё
   useEffect(() => { fetcherRef.current = fetcher })
 
   useEffect(() => {

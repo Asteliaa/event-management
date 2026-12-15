@@ -9,15 +9,11 @@ import { TypeBadge } from '../../components/events/EventCard.jsx'
 import { eventDayMonth, eventWeekdayTime, placeOf } from '../../utils/format.js'
 import { track } from '../../analytics/plausible.js'
 
-// «Мой билет»: белый билет с пунктирным разрезом и полукруглыми вырезами, QR справа (на телефоне снизу).
-// QR всегда на белой подложке, в том числе в тёмной теме
 export default function TicketPage () {
   const { id } = useParams()
   const { data, loading, error, reload } = useFetch(() => registrationsApi.ticket(id), [id])
   useDocumentTitle('Мой билет')
-  // в ответе билета нет формата и места: берём их из карточки мероприятия
   const full = useFetch(() => (data?.event?.id ? eventsApi.get(data.event.id) : Promise.resolve(null)), [data?.event?.id]).data
-  // аналитика: открыт QR-билет (только id мероприятия)
   const ticketEventId = data?.event?.id
   useEffect(() => {
     if (ticketEventId) track('Open Ticket', { eventId: ticketEventId })
@@ -26,7 +22,6 @@ export default function TicketPage () {
   if (loading && !data) return <div className='container page'><Spinner /></div>
   if (error) return <div className='container page'><ErrorState message={error} onRetry={reload} /></div>
 
-  // SVG показывается через <img>: разметка с сервера не вставляется в страницу как HTML
   const src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(data.qr)}`
   const event = { ...data.event, ...full }
   return (

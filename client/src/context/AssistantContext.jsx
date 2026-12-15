@@ -3,8 +3,6 @@ import { assistantApi } from '../api/index.js'
 import { track } from '../analytics/plausible.js'
 import { GREETING, buildRequest, resultsBucket } from '../utils/assistant.js'
 
-// Состояние чата с Гридом. Хранится выше страниц (в Layout), поэтому переход на карточку мероприятия
-// и возврат назад не стирают историю; после перезагрузки страницы история пустая
 const AssistantContext = createContext(null)
 
 const greeting = () => ({ id: 'greeting', role: 'assistant', text: GREETING, local: true })
@@ -12,23 +10,20 @@ const greeting = () => ({ id: 'greeting', role: 'assistant', text: GREETING, loc
 export function AssistantProvider ({ children }) {
   const [open, setOpen] = useState(false)
   const [messages, setMessages] = useState(() => [greeting()])
-  const [status, setStatus] = useState('idle') // idle | loading | error
+  const [status, setStatus] = useState('idle')
   const [errorKind, setErrorKind] = useState('')
   const openerRef = useRef(null)
   const seq = useRef(0)
   const msgId = useRef(0)
   const messagesRef = useRef(messages)
-  // состояние и ref меняются вместе: send и retry всегда видят актуальную историю
   const commit = useCallback((next) => { messagesRef.current = next; setMessages(next) }, [])
 
-  // from: 'home' | 'catalog'; кнопка, открывшая чат, запоминается для возврата фокуса
   const openChat = useCallback((from, opener) => {
     openerRef.current = opener || document.activeElement
     setOpen(true)
     track('Assistant Open', { from })
   }, [])
 
-  // restoreFocus = false, когда пользователь ушел по ссылке: фокус остается на новой странице
   const closeChat = useCallback((restoreFocus = true) => {
     setOpen(false)
     if (restoreFocus) {

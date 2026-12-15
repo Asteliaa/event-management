@@ -1,5 +1,3 @@
-// Фоновые задачи под рекомендательной блокировкой PostgreSQL (pg_try_advisory_lock):
-// при нескольких экземплярах backend проход каждой задачи выполняет только один из них
 const { QueryTypes } = require('sequelize')
 const { useTestDB, createUser, createOrganizer, createEvent, registerUser } = require('./helpers')
 const { sequelize, Reminder, Notification } = require('../src/models')
@@ -15,7 +13,6 @@ useTestDB()
 
 const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms) })
 
-// Держит блокировку из отдельного соединения (как «другой экземпляр»), пока не вызвана release()
 const holdLock = async (key) => {
   const t = await sequelize.transaction()
   await sequelize.query('SELECT pg_advisory_lock(:key)', { replacements: { key }, type: QueryTypes.SELECT, transaction: t })
@@ -68,7 +65,6 @@ describe('withAdvisoryLock', () => {
 })
 
 describe('Фоновые задачи', () => {
-  // Наступившее напоминание зарегистрированного участника
   const dueReminder = async () => {
     const user = await createUser()
     const event = await createEvent({ organizerId: (await createOrganizer()).id, startsAt: new Date(Date.now() + 3 * 864e5) })

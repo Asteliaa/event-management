@@ -16,7 +16,6 @@ export default function ProfileSettings () {
   const [passwords, setPasswords] = useState({ currentPassword: '', newPassword: '' })
   const [errors, setErrors] = useState({})
   const [busy, setBusy] = useState('')
-  // письма-напоминания: сохраняется сразу при переключении
   const [emailReminders, setEmailReminders] = useState(user.emailReminders !== false)
 
   async function toggleEmailReminders (e) {

@@ -1,4 +1,3 @@
-// Клиент модели: независимость от провайдера. Провайдер имитируется локальным HTTP-сервером
 process.env.AI_API_KEY = 'fake-key-for-tests'
 process.env.AI_MODEL = 'model-a'
 const http = require('node:http')
@@ -129,7 +128,7 @@ describe('Клиент модели', () => {
   })
 
   it('таймаут через AbortController', async () => {
-    provider = await startProvider(() => { /* ответа нет */ })
+    provider = await startProvider(() => { })
     process.env.AI_BASE_URL = provider.url
     config.ai.timeoutMs = 80
     await expect(call()).rejects.toMatchObject({ reason: 'timeout' })

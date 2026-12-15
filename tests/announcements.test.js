@@ -1,6 +1,3 @@
-// К3. Объявления и ссылки на материалы: права и видимость по ролям и статусам, окно публикации,
-// лимиты, проверка ссылок (по компонентам), закрытая ссылка подключения, мягкое удаление (410/404),
-// уведомления (только id и тип), событие Socket.IO после фиксации, кэширование и гонки
 const request = require('supertest')
 const { QueryTypes } = require('sequelize')
 const { useTestDB, createUser, createAdmin, createOrganizer, createEvent } = require('./helpers')
@@ -38,8 +35,6 @@ const materials = (extra = {}) => ({
 })
 const PRIVATE = 'https://zoom.us/j/123456?pwd=secret'
 
-// Заполненное онлайн-мероприятие (вместимость 2): участники p и x, отменивший c, ожидающий w,
-// вышедший из очереди l, посторонний g
 const setup = async (data = {}) => {
   const organizer = await createOrganizer()
   const event = await createEvent({ organizerId: organizer.id, capacity: 2, location: { online: true, url: PRIVATE }, ...data })
@@ -95,7 +90,6 @@ describe('публикация и видимость', () => {
     expect(ids(await list(event, w))).toEqual([a2.id])
     for (const user of [c, l, g]) expect((await list(event, user)).status).toBe(403)
     expect((await list(event, null)).status).toBe(401)
-    // одно объявление: недоступное – 404, как будто его нет
     expect((await getOne(a2.id, w)).status).toBe(200)
     for (const [id, user] of [[a1.id, w], [a3.id, w], [a1.id, c], [a1.id, l], [a1.id, g]]) {
       expect((await getOne(id, user)).status).toBe(404)
@@ -133,7 +127,6 @@ describe('публикация и видимость', () => {
       expect((await patch(a.id, user, { title: 'Взлом объявления' })).status).toBe(404)
       expect((await remove(a.id, user)).status).toBe(404)
     }
-    // администратор – может
     const admin = await createAdmin()
     expect((await patch(a.id, admin, { body: 'Исправлено администратором' })).status).toBe(200)
     expect((await Announcement.findByPk(a.id)).deletedAt).toBeNull()
@@ -157,7 +150,6 @@ describe('окно публикации и отмена мероприятия',
     expect([late.status, late.body.error.code]).toEqual([409, 'ANNOUNCEMENT_WINDOW_CLOSED'])
     expect((await patch(a.body.id, organizer, { body: 'Новое' })).body.error.code).toBe('ANNOUNCEMENT_WINDOW_CLOSED')
     expect((await list(event, p)).body).toHaveLength(1)
-    // удалить можно и после окна
     expect((await remove(a.body.id, organizer)).status).toBe(204)
   })
 
@@ -168,7 +160,6 @@ describe('окно публикации и отмена мероприятия',
     expect((await create(event, organizer, info())).body.error.code).toBe('EVENT_CANCELLED')
     expect((await patch(a.id, organizer, { body: 'Новое' })).body.error.code).toBe('EVENT_CANCELLED')
     expect((await list(event, p)).body).toHaveLength(1)
-    // очередь закрыта при отмене – ожидающий больше не видит
     expect((await list(event, w)).status).toBe(403)
   })
 })
@@ -183,7 +174,6 @@ describe('лимиты', () => {
     expect([res.status, res.body.error.code]).toEqual([409, 'ANNOUNCEMENT_RATE_LIMIT'])
     const first = await Announcement.findByPk(created[0].id)
     expect(new Date(res.body.error.retryAfter).getTime()).toBe(first.createdAt.getTime() + 864e5)
-    // старше суток – не считаются
     await sequelize.query('UPDATE announcements SET created_at = now() - interval \'25 hours\' WHERE id = :id', { replacements: { id: created[0].id } })
     expect((await create(event, organizer, info())).status).toBe(201)
   })
@@ -278,7 +268,6 @@ describe('проверка содержимого и ссылок', () => {
     await check({ body: 'Подключайтесь: zoom.us/j/123456.' }, 'body.body')
     await check({ title: 'Вход https://zoom.us/j/123456' }, 'body.title')
     await check({ links: [{ url: 'https://docs.example.com', label: 'zoom.us/j/123456' }] }, 'body.links.0.label')
-    // другая страница того же сервера – можно; для участников – можно и закрытую
     expect((await create(event, organizer, forAll({ body: 'Запись будет на zoom.us/rec/777' }))).status).toBe(201)
     expect((await create(event, organizer, info({ links: [{ url: PRIVATE, label: 'Вход' }] }))).status).toBe(201)
   })
@@ -294,7 +283,6 @@ describe('проверка содержимого и ссылок', () => {
     res = await patch(a.id, organizer, { body: 'Встречаемся в зале 3.' })
     expect(res.body.editedAt).toBeTruthy()
     expect((await patch(a.id, organizer, {})).status).toBe(422)
-    // правка для ожидающих тоже проверяет закрытую ссылку
     const b = (await create(event, organizer, forAll())).body
     expect((await patch(b.id, organizer, { body: PRIVATE })).body.error.code).toBe('PRIVATE_LINK_FORBIDDEN')
   })
@@ -328,7 +316,6 @@ describe('уведомления и Socket.IO', () => {
     const { organizer, event, w } = await setup()
     const sent = []
     jest.spyOn(notify, 'toRooms').mockImplementation((rooms, name, payload) => {
-      // строка видна вне транзакции – значит, фиксация уже произошла
       sent.push({ rooms, name, payload, committed: Announcement.count() })
     })
     const a = (await create(event, organizer, forAll({ body: 'Секретный текст объявления' }))).body
@@ -361,14 +348,11 @@ describe('мягкое удаление', () => {
       expect([res.status, res.body.error.code]).toEqual([410, 'ANNOUNCEMENT_DELETED'])
       expect(res.body.error.announcement).toEqual({ id: a.id, deleted: true })
     }
-    // ожидающий вышел из очереди – доступ был (уведомление осталось): 410; не имевшие доступа – 404
     expect((await leave(w.entryId, w)).status).toBe(200)
     expect((await getOne(a.id, w)).status).toBe(410)
     for (const user of [l, g]) expect((await getOne(a.id, user)).status).toBe(404)
-    // удаленное не правится
     expect((await patch(a.id, organizer, { title: 'Воскрешение' })).body.error.code).toBe('ANNOUNCEMENT_DELETED')
 
-    // текст не остался ни в одной таблице, в выгрузке участников и статистике
     const dump = await select(`SELECT (SELECT coalesce(string_agg(t::text, ' '), '') FROM announcements t) AS a,
                                           (SELECT coalesce(string_agg(n::text, ' '), '') FROM notifications n) AS n`)
     expect(JSON.stringify(dump)).not.toMatch(/Удаляем/)
@@ -408,7 +392,6 @@ describe('гонки', () => {
       expect([created.status, cancelled.status]).toEqual([201, 200])
       expect((await WaitlistEntry.findByPk(w.entryId)).status).toBe('promoted')
       const users = await notified(created.body.id)
-      // w – в аудитории в любом порядке (ожидающий или уже участник); p – только если публикация была раньше отмены
       expect(users.filter((u) => u === String(w.id))).toHaveLength(1)
       expect(users).toContain(String(x.id))
       expect(users.length).toBeGreaterThanOrEqual(2)
@@ -423,7 +406,6 @@ describe('гонки', () => {
       const users = await notified(created.body.id)
       const wActive = await Registration.count({ where: { eventId: event.id, userId: w.id, status: 'registered' } })
       expect(wActive).toBe(1)
-      // ровно один из p и w (место одно): p – если публикация раньше, w – если позже
       expect(users.filter((u) => u === String(p.id) || u === String(w.id))).toHaveLength(1)
     }
   })
@@ -463,7 +445,6 @@ describe('гонки', () => {
       ])
       expect(res.map((r) => r.status)).toEqual([200, 204, 200, 204, 201])
       expect((await WaitlistEntry.findByPk(w.entryId)).status).toBe('promoted')
-      // у удаленного аккаунта не осталось уведомлений
       expect(await Notification.count({ where: { userId: x.id } })).toBe(0)
       const [seats] = await select('SELECT seats_taken, (SELECT count(*)::int FROM registrations r WHERE r.event_id = e.id AND r.status <> \'cancelled\') AS active FROM events e WHERE e.id = :id', { id: event.id })
       expect(seats.seats_taken).toBe(seats.active)

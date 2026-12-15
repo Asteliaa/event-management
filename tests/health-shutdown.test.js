@@ -1,4 +1,3 @@
-// Проверки состояния (/health, /ready) и корректное завершение процесса (src/shutdown.js)
 const http = require('node:http')
 const request = require('supertest')
 const app = require('../src/app')
@@ -70,9 +69,9 @@ describe('Корректное завершение', () => {
       log: () => {}
     })
     const done = shutdown('SIGTERM')
-    expect(shutdown('SIGINT')).toBe(done)  // повторный сигнал не запускает завершение заново
+    expect(shutdown('SIGINT')).toBe(done)
     expect(server.listening).toBe(false)
-    expect(order).toEqual([])              // ждет текущий проход фоновой задачи
+    expect(order).toEqual([])
     finishJob()
     expect(await done).toBe('done')
     expect(order).toEqual(['job', 'io', 'pg', 'mongo', 'redis'])

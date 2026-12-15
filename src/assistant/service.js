@@ -1,7 +1,3 @@
-// Помощник Грид: два шага модели и запасной режим правил (docs/assistant.md).
-// Шаг 1 – понять запрос (фильтры, уточнение или «не по теме»); поиск выполняет сервис мероприятий;
-// шаг 2 – короткий ответ по найденным. Модель не добавляет мероприятий: карточки строятся только по данным БД.
-// Диалоги на сервере не хранятся; в журнал не попадает текст сообщений.
 const categoryService = require('../services/category.service')
 const eventService = require('../services/event.service')
 const logger = require('../logger')
@@ -24,7 +20,6 @@ const loadReferences = async () => {
   return { categories: categories.map((c) => ({ id: String(c.id), name: c.name, eventsCount: c.eventsCount })), cities }
 }
 
-// Данные диалога в тег <user_messages>: нумерация и роль; угловые скобки убираются, чтобы текст не закрыл тег
 const dialogue = (messages) => messages
   .map((m, i) => `[${i + 1} ${m.role}] ${m.text.replace(/[<>]/g, ' ')}`).join('\n')
 
@@ -47,7 +42,6 @@ const promptValues = ({ now, tz, categories, cities }) => {
 }
 
 const logFallback = (err) => {
-  // только короткая причина: без текста сообщений, ключа и тел ответов провайдера
   logger.warn('Помощник: запасной режим', { reason: err?.reason || 'invalid_output' })
 }
 
@@ -79,7 +73,6 @@ const eventForModel = (event, tz) => ({
   freeSeats: event.seatsLeft === undefined ? null : event.seatsLeft
 })
 
-// Шаг 2: короткий ответ и выбор мероприятий. Любой сбой → null (используется шаблон)
 const replyWithLlm = async (llm, { userMessage, filters, relaxed, events, ctx }) => {
   const user = [
     `<user_message>${userMessage.replace(/[<>]/g, ' ')}</user_message>`,
@@ -178,7 +171,6 @@ const createService = ({ llm = llmClient, now = () => new Date() } = {}) => {
       }
     }
 
-    // ответ, полученный из-за сбоя модели, не кешируется: через минуту модель может отвечать
     if (!degraded) await cache.set(key, response)
     logger.info('Помощник: ответ', {
       source, action: response.action, results: response.events ? response.events.length : 0, ms: Date.now() - started

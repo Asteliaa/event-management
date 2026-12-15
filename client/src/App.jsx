@@ -14,23 +14,19 @@ import NotificationsPage from './pages/NotificationsPage.jsx'
 import TicketPage from './pages/tickets/TicketPage.jsx'
 import QrApprovePage from './pages/QrApprovePage.jsx'
 
-// Вкладки личного кабинета загружаются по требованию
 const MyRegistrations = lazy(() => import('./pages/profile/MyRegistrations.jsx'))
 const MyWaitlist = lazy(() => import('./pages/profile/MyWaitlist.jsx'))
 const MyFavorites = lazy(() => import('./pages/profile/MyFavorites.jsx'))
 const MyReminders = lazy(() => import('./pages/profile/MyReminders.jsx'))
 const ProfileSettings = lazy(() => import('./pages/profile/ProfileSettings.jsx'))
-// Страницы администратора загружаются отдельными частями сборки (code splitting)
 const Dashboard = lazy(() => import('./pages/admin/Dashboard.jsx'))
 const AdminEvents = lazy(() => import('./pages/admin/AdminEvents.jsx'))
 const EventFormPage = lazy(() => import('./pages/admin/EventFormPage.jsx'))
 const AdminCategories = lazy(() => import('./pages/admin/AdminCategories.jsx'))
 const AdminUsers = lazy(() => import('./pages/admin/AdminUsers.jsx'))
 const OrganizerEvents = lazy(() => import('./pages/organizer/OrganizerEvents.jsx'))
-// сканер билетов загружается отдельно: в него входит библиотека распознавания QR (jsQR)
 const ScannerPage = lazy(() => import('./pages/organizer/ScannerPage.jsx'))
 
-// Карта маршрутов приложения: публичные, только для гостей, для вошедших и для администраторов
 export default function App () {
   return (
     <Routes>
@@ -39,7 +35,6 @@ export default function App () {
         <Route path='events' element={<CatalogPage />} />
         <Route path='events/:id' element={<EventPage />} />
         <Route path='about' element={<AboutPage />} />
-        {/* восстановление пароля доступно и вошедшему пользователю: ссылка из письма открывается где угодно */}
         <Route path='forgot-password' element={<ForgotPasswordPage />} />
         <Route path='reset-password' element={<ResetPasswordPage />} />
 
@@ -50,9 +45,7 @@ export default function App () {
 
         <Route element={<ProtectedRoute />}>
           <Route path='notifications' element={<NotificationsPage />} />
-          {/* QR-билет на весь экран – вне вкладок кабинета */}
           <Route path='tickets/:id' element={<TicketPage />} />
-          {/* подтверждение входа по QR-коду на телефоне */}
           <Route path='qr-login/:id' element={<QrApprovePage />} />
           <Route path='profile' element={<ProfileLayout />}>
             <Route index element={<MyRegistrations />} />
@@ -66,7 +59,6 @@ export default function App () {
         <Route path='*' element={<NotFoundPage />} />
       </Route>
 
-      {/* кабинет организатора и админ-панель: общий каркас с графитовой боковой панелью, без шапки сайта */}
       <Route element={<ProtectedRoute roles={['organizer', 'admin']} />}>
         <Route element={<ConsoleLayout />}>
           <Route path='organizer' element={<OrganizerEvents />} />

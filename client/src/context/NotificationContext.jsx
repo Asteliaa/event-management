@@ -6,9 +6,6 @@ import { useSocket } from './SocketContext.jsx'
 
 const NotificationContext = createContext(null)
 
-// Глобальное состояние уведомлений на useReducer:
-// toasts – всплывающие сообщения, inbox – последние уведомления из истории (сервер хранит их в БД),
-// unread – число непрочитанных по данным сервера
 const initialState = { toasts: [], inbox: [], unread: 0 }
 let nextId = 1
 
@@ -51,8 +48,6 @@ export function NotificationProvider ({ children }) {
     setTimeout(() => dispatch({ type: 'TOAST_REMOVE', id }), options.duration || 5000)
   }, [])
 
-  // Последние уведомления из истории – при входе и после переподключения сокета
-  // (пока соединения не было, уведомления копились на сервере)
   const loadInbox = useCallback(() => notificationsApi.list({ limit: 20 })
     .then((res) => dispatch({ type: 'INBOX_SET', items: res.data, unread: res.meta.unread }))
     .catch(() => {}), [])
@@ -65,7 +60,6 @@ export function NotificationProvider ({ children }) {
     loadInbox()
   }, [isAuthenticated, loadInbox])
 
-  // События сервера в реальном времени
   useEffect(() => {
     if (!socket) return undefined
     const handlers = {

@@ -8,8 +8,6 @@ import { useAuth } from '../../context/AuthContext.jsx'
 
 const SOCKET_URL = resolveSocketUrl(API_URL, window.location.origin)
 
-// Вход по QR-коду на странице входа (компьютер): QR со ссылкой на подтверждение, ожидание события
-// qr:approved в комнате одноразовой сессии. Кнопка показывается, только если сервер работает с Redis.
 export default function QrLogin ({ onDone }) {
   const { loginWithToken } = useAuth()
   const [enabled, setEnabled] = useState(false)
@@ -23,7 +21,6 @@ export default function QrLogin ({ onDone }) {
     return () => socketRef.current?.disconnect()
   }, [])
 
-  // обратный отсчет до истечения сессии
   useEffect(() => {
     if (!session) return undefined
     const timer = setInterval(() => setLeft((s) => Math.max(s - 1, 0)), 1000)

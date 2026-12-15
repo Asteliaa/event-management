@@ -24,7 +24,6 @@ export default function AdminEvents () {
   const [transfer, setTransfer] = useState(null)
   const [busy, setBusy] = useState(false)
   const { data, loading, error, reload } = useFetch(
-    // все мероприятия, включая черновики и отмененные (каталог показывает только опубликованные)
     (signal) => eventsApi.managed({ all: true, search: debounced || undefined, status: status || undefined, page, limit: 10 }, signal),
     [debounced, status, page]
   )

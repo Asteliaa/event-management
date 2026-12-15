@@ -11,7 +11,6 @@ const login = z.object({
   password: z.string().min(1, 'Введите пароль')
 })
 
-// Маршрут меняет только профиль вошедшего пользователя; неизвестные поля (email, id другого пользователя) отбрасываются
 const updateProfile = z.object({
   name: z.string().trim().min(2).max(80).optional(),
   city: z.string().trim().max(80).optional(),
@@ -23,13 +22,10 @@ const changePassword = z.object({
   newPassword: password
 })
 
-// подтверждение необратимых и чувствительных действий с аккаунтом
 const confirmPassword = z.object({ password: z.string().min(1, 'Введите пароль') })
 
-// восстановление пароля: запрос письма и установка нового пароля по токену из ссылки
 const forgotPassword = z.object({ email })
 const resetPassword = z.object({
-  // base64url-строка из 32 байт (43 символа); значение токена в сообщения об ошибках не попадает
   token: z.string().regex(/^[A-Za-z0-9_-]{43}$/, 'Некорректная ссылка для сброса пароля'),
   password,
   passwordConfirm: z.string()

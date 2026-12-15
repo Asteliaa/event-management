@@ -1,7 +1,6 @@
 const { DataTypes, Model } = require('sequelize')
 const { sequelize } = require('../db')
 
-// Избранное: связь многие-ко-многим User — Event (в MongoDB – массив users.favorites)
 class Favorite extends Model {}
 
 Favorite.init({

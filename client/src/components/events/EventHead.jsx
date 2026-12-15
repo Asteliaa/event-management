@@ -3,7 +3,6 @@ import { CategoryMark } from './EventCard.jsx'
 import Poster from './Poster.jsx'
 import { TYPE_LABELS, formatEventMoment, formatInBrowserZone, placeOf, sameOffset } from '../../utils/format.js'
 
-// Шапка страницы мероприятия: тип, категория, статусы, название, дата, место, организатор
 export default function EventHead ({ event }) {
   const tz = event.timezone
   return (

@@ -1,10 +1,7 @@
-// Аналитика Plausible (src/analytics/plausible.js): подключение только в production с VITE_PLAUSIBLE_DOMAIN,
-// события воронки с правильными именами и свойствами, без персональных данных (node --test)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { EVENTS, PLAUSIBLE_SRC, cleanProps, loadPlausible, plausibleDomain, track } from '../src/analytics/plausible.js'
 
-// Минимальная замена document: запоминает добавленные скрипты
 const fakeDocument = () => {
   const scripts = []
   return {
@@ -34,7 +31,6 @@ test('в режиме разработки и в тестах скрипт не 
   assert.equal(plausibleDomain({ DEV: true, PROD: false, VITE_PLAUSIBLE_DOMAIN: 'meetgrid.up.railway.app' }), '')
   assert.equal(loadPlausible({ env: { DEV: true, VITE_PLAUSIBLE_DOMAIN: 'meetgrid.up.railway.app' }, doc, win }), false)
   assert.equal(doc.scripts.length, 0)
-  // в node --test import.meta.env не задан: значение по умолчанию тоже выключает аналитику
   assert.equal(plausibleDomain(), '')
 })
 
@@ -42,13 +38,12 @@ test('production с доменом: один скрипт Plausible с data-doma
   const doc = fakeDocument()
   const win = {}
   assert.equal(loadPlausible({ env: PROD, doc, win }), true)
-  assert.equal(loadPlausible({ env: PROD, doc, win }), true)   // повторный вызов не добавляет второй скрипт
+  assert.equal(loadPlausible({ env: PROD, doc, win }), true)
   assert.equal(doc.scripts.length, 1)
   const [script] = doc.scripts
   assert.equal(script.src, PLAUSIBLE_SRC)
   assert.equal(script.defer, true)
   assert.equal(script.attrs['data-domain'], 'meetgrid.up.railway.app')
-  // скрипт еще не загружен: событие попадает в очередь window.plausible.q
   assert.equal(track('Open Ticket', { eventId: 7 }, win), true)
   assert.deepEqual([...win.plausible.q[0]], ['Open Ticket', { props: { eventId: '7' } }])
 })

@@ -53,7 +53,6 @@ function Message ({ message, isLast, isLastResult, canAnswer, onSend, onLeave })
   )
 }
 
-// Чат с Гридом: панель справа на компьютере, нижний лист на телефоне (стили: styles/assistant.css)
 export default function AssistantPanel () {
   const { open, messages, status, errorKind, closeChat, send, retry, reset } = useAssistant()
   const [text, setText] = useState('')
@@ -63,11 +62,9 @@ export default function AssistantPanel () {
   const dragRef = useRef(null)
   const loading = status === 'loading'
   const sheet = typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 720px)').matches
-  // на телефоне лист закрывает страницу: она не прокручивается под ним, а поле ввода поднимается над клавиатурой
   useScrollLock(open && sheet)
   useKeyboardInset(open && sheet)
 
-  // при открытии фокус в поле ввода; Esc закрывает чат и возвращает фокус на кнопку, открывшую его
   useEffect(() => {
     if (!open) return undefined
     inputRef.current?.focus()
@@ -76,7 +73,6 @@ export default function AssistantPanel () {
     return () => document.removeEventListener('keydown', onKey)
   }, [open, closeChat])
 
-  // на телефоне лист работает как модальное окно: остальная страница недоступна для фокуса и чтения с экрана
   useEffect(() => {
     if (!open || !window.matchMedia?.('(max-width: 720px)').matches) return undefined
     const rest = [...(panelRef.current?.parentElement?.children || [])].filter((el) => !el.contains(panelRef.current) && !el.classList.contains('assistant-scrim') && !el.classList.contains('toasts'))
@@ -84,7 +80,6 @@ export default function AssistantPanel () {
     return () => rest.forEach((el) => el.removeAttribute('inert'))
   }, [open])
 
-  // после ответа поле снова доступно: фокус возвращается в него, если не ушел за пределы чата
   useEffect(() => {
     if (!open || loading) return
     const active = document.activeElement
@@ -98,7 +93,6 @@ export default function AssistantPanel () {
 
   if (!open) return null
 
-  // свайп вниз по шапке листа закрывает чат; короткий жест возвращает лист на место
   const dragStart = (e) => { if (sheet) dragRef.current = { y: e.touches[0].clientY, dy: 0 } }
   const dragMove = (e) => {
     const d = dragRef.current

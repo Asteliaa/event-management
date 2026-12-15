@@ -1,8 +1,5 @@
 const logger = require('./logger')
 
-// Необработанные ошибки процесса: запись в журнал и корректное завершение (createShutdown) с кодом 1,
-// чтобы платформа перезапустила экземпляр. До запуска сервера завершать корректно нечего – выход сразу.
-// getShutdown возвращает функцию завершения или null (сервер еще не запущен)
 const installProcessHandlers = ({ getShutdown, proc = process, exit = process.exit }) => {
   const handle = (event) => (error) => {
     const message = error instanceof Error ? error.message : String(error)

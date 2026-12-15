@@ -1,4 +1,3 @@
-// Конфигурация Railway (railway.json, client/railway.json): требования docs/deploy-railway.md
 const fs = require('node:fs')
 const path = require('node:path')
 

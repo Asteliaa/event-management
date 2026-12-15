@@ -12,7 +12,6 @@ export default [
     languageOptions: { globals: { ...globals.browser } },
     plugins: { react, 'react-hooks': reactHooks, 'react-refresh': reactRefresh },
     rules: {
-      // нужны, чтобы импорты, используемые только в JSX, не считались неиспользуемыми
       'react/jsx-uses-vars': 'error',
       ...reactHooks.configs.recommended.rules,
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],

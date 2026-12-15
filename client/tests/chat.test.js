@@ -1,4 +1,3 @@
-// Чат: ключ повторной отправки и слияние сообщений без дублей (node --test)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { appendMessage, clientMsgIdFor, newClientMsgId } from '../src/utils/chat.js'

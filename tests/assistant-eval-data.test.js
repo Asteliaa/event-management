@@ -1,4 +1,3 @@
-// Набор для оценки помощника (npm run assistant:eval): структура и состав эталонных случаев
 const { cases } = require('./assistant/eval.json')
 
 const COUNTS = { simple: 15, synonyms_typos: 10, vague: 8, multi_turn: 4, offtopic: 3 }

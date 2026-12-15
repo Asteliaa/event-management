@@ -1,5 +1,3 @@
-// Дата и время в поясе пользователя (IANA) средствами Intl: без внешних библиотек.
-// Нужны правилам разбора («на выходных»), подстановке даты в промпт и фильтру по времени суток.
 const DEFAULT_TZ = 'Europe/Warsaw'
 const WEEKDAYS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const WEEKDAYS_RU = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота']
@@ -22,7 +20,6 @@ const formatter = (tz) => {
   return formatters.get(tz)
 }
 
-// Компоненты момента времени в поясе tz; weekday: 0 – воскресенье … 6 – суббота
 const parts = (date, tz) => {
   const o = {}
   for (const p of formatter(tz).formatToParts(date)) o[p.type] = p.value
@@ -42,7 +39,6 @@ const offsetMs = (date, tz) => {
   return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(date.getTime() / 1000) * 1000
 }
 
-// Местное время в поясе tz → момент времени (день может выходить за границы месяца: 32-е число и т. п.)
 const zonedToUtc = ({ year, month, day, hour = 0, minute = 0, second = 0, ms = 0 }, tz) => {
   const guess = Date.UTC(year, month - 1, day, hour, minute, second, ms)
   const first = guess - offsetMs(new Date(guess), tz)
@@ -66,7 +62,6 @@ const hhmm = (date, tz) => {
 }
 const weekdayRu = (date, tz) => WEEKDAYS_RU[parts(date, tz).weekday]
 
-// «2026-12-12T00:00:00+01:00»: смещение пояса на момент date
 const isoWithOffset = (date, tz) => {
   const p = parts(date, tz)
   const off = Math.round(offsetMs(date, tz) / 60000)
@@ -77,7 +72,6 @@ const isoWithOffset = (date, tz) => {
 
 const ISO_RE = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?)?(Z|[+-]\d{2}:?\d{2})?$/i
 
-// Строка ISO 8601 → момент времени. Без смещения время считается местным в поясе tz. Некорректная строка → null
 const parseIso = (value, tz) => {
   if (typeof value !== 'string') return null
   const m = ISO_RE.exec(value.trim())

@@ -17,7 +17,6 @@ test('места закончились: очередь, освобождени�
   await expect(page.getByText('Вы в листе ожидания').first()).toBeVisible()
   await expect(page.getByText('Вы первый в очереди')).toBeVisible()
 
-  // первый участник отказывается: место достаётся ожидающему автоматически
   const http = await api()
   const res = await http.delete(`/api/v1/registrations/${reg.id}`, { headers: auth(first.token) })
   expect(res.ok()).toBeTruthy()

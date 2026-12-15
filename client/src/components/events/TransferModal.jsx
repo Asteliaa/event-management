@@ -7,9 +7,6 @@ import { ErrorState, Field, Modal, Spinner } from '../ui/index.jsx'
 
 const ROLE_NAMES = { organizer: 'организатор', admin: 'администратор' }
 
-// Передача мероприятия другому владельцу (только администратор): новым владельцем может быть
-// активный организатор или администратор. Прежний владелец теряет доступ к управлению и чату,
-// если он не участник. Нужна, например, перед снятием роли организатора
 export default function TransferModal ({ event, onClose, onDone }) {
   const { notify } = useNotifications()
   const [owner, setOwner] = useState('')

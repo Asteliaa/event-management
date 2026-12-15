@@ -23,7 +23,6 @@ export default function AdminUsers () {
     () => adminApi.users({ search: debounced || undefined, status: status || undefined, page }), [debounced, status, page]
   )
 
-  // блокировка и роль – PATCH; деактивация и возврат – отдельные действия
   async function patch (user, body) {
     await apply(user, () => adminApi.updateUser(user.id, body))
   }
@@ -129,7 +128,6 @@ export default function AdminUsers () {
   )
 }
 
-// Блокировка и состояние аккаунта показываются отдельно: это разные действия
 function AccountState ({ user }) {
   if (user.status === 'deleted') return <span className='chip'>Удален</span>
   return (

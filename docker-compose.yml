@@ -1,8 +1,3 @@
-# Запуск всего приложения: docker compose up --build, демо-данные: docker compose run --rm migrate node scripts/seed.js
-# Схема: nginx (frontend) → 2 экземпляра backend → PostgreSQL / MongoDB / Redis (docs/architecture.md)
-# Две базы: PostgreSQL – основные данные и права доступа, MongoDB – только сообщения чата мероприятий
-# Переменные ${...} берутся из файла .env рядом с этим файлом (см. .env.example).
-# Пароли и секреты в репозитории не хранятся: без них (${VAR:?...}) Compose не запустится
 name: event-management
 
 services:
@@ -15,8 +10,6 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-eventhub}
     volumes:
       - pg-data:/var/lib/postgresql/data   # данные БД сохраняются при пересоздании контейнера
-    # порт наружу не публикуется: база доступна только backend во внутренней сети db.
-    # Консоль: docker compose exec postgres psql -U eventhub eventhub
     networks:
       - db
     healthcheck:
@@ -26,8 +19,6 @@ services:
       retries: 10
       start_period: 10s
 
-  # MongoDB 7: коллекция chat_messages (сообщения чата). Как и PostgreSQL, доступна только во внутренней сети db.
-  # Консоль: docker compose exec mongo mongosh -u "$MONGO_USER" -p --authenticationDatabase admin eventhub_chat
   mongo:
     image: mongo:7
     restart: unless-stopped
@@ -35,8 +26,6 @@ services:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:-eventhub}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?задайте MONGO_PASSWORD в .env}
     volumes:
-      # сообщения сохраняются при пересоздании контейнера. Отдельный том chat-mongo-data: прежний том mongo-data
-      # (версия приложения целиком на MongoDB) не используется и не изменяется
       - chat-mongo-data:/data/db
     networks:
       - db
@@ -47,8 +36,6 @@ services:
       retries: 10
       start_period: 10s
 
-  # Redis 7: адаптер Socket.IO (события и «онлайн» общие для экземпляров backend) и общие лимиты запросов.
-  # Данные в Redis временные, том не нужен. Консоль: docker compose exec redis redis-cli
   redis:
     image: redis:7-alpine
     restart: unless-stopped
@@ -61,7 +48,6 @@ services:
       timeout: 3s
       retries: 10
 
-  # Миграции схемы – один раз перед стартом backend: две реплики не должны применять их одновременно
   migrate:
     build: .
     image: event-management-backend
@@ -79,7 +65,6 @@ services:
     networks:
       - db
 
-  # Два экземпляра backend за nginx. Порт наружу не публикуется: запросы идут только через nginx
   backend:
     build: .
     image: event-management-backend
@@ -92,24 +77,17 @@ services:
     environment:
       PORT: 5000
       DATABASE_URL: postgres://${POSTGRES_USER:-eventhub}:${POSTGRES_PASSWORD:?задайте POSTGRES_PASSWORD в .env}@postgres:5432/${POSTGRES_DB:-eventhub}
-      # сообщения чата; без MongoDB сервер работает, а чат показывает «временно недоступен»
       MONGO_URI: mongodb://${MONGO_USER:-eventhub}:${MONGO_PASSWORD:?задайте MONGO_PASSWORD в .env}@mongo:27017/${MONGO_DB:-eventhub_chat}?authSource=admin
       JWT_SECRET: ${JWT_SECRET:?задайте JWT_SECRET в .env}
-      # секрет подписи QR-билетов (HMAC-SHA256), отдельный от JWT_SECRET
       TICKET_SECRET: ${TICKET_SECRET:?задайте TICKET_SECRET в .env}
-      # общий Redis: Socket.IO между экземплярами и общие лимиты запросов
       REDIS_URL: redis://redis:6379
       SHUTDOWN_TIMEOUT_MS: 10000
-      # общий лимит запросов к /api/v1 с одного IP за 15 минут (для смоука и нагрузочной проверки можно поднять в .env)
       API_RATE_LIMIT: ${API_RATE_LIMIT:-300}
       CLIENT_URL: ${CLIENT_URL:-http://localhost}
       SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@demo.meetgrid.local}
       SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:?задайте SEED_ADMIN_PASSWORD в .env}
       SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:?задайте SEED_DEMO_PASSWORD в .env}
-      # адрес клиента для ссылок в письмах (доверенная конфигурация, не заголовок Host)
       APP_URL: ${APP_URL:-http://localhost}
-      # SMTP для писем восстановления пароля. Пусто – письма не отправляются.
-      # Для разработки: SMTP_HOST=mailpit и запуск с профилем mail (см. сервис mailpit)
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-1025}
       SMTP_SECURE: ${SMTP_SECURE:-false}
@@ -144,9 +122,6 @@ services:
     networks:
       - web
 
-  # Только для разработки: Mailpit принимает письма по SMTP (порт 1025 во внутренней сети web)
-  # и показывает их в веб-интерфейсе http://localhost:8025. Наружу письма не отправляет (пересылка не настроена).
-  # Запуск: SMTP_HOST=mailpit docker compose --profile mail up -d
   mailpit:
     image: axllent/mailpit:v1.27.1
     restart: unless-stopped

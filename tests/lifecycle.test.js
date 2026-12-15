@@ -1,4 +1,3 @@
-// Этап Б2: состояния мероприятия, перенос и отмена, уведомления и надежные напоминания
 const { useTestDB, createUser, createAdmin, createOrganizer, createEvent, registerUser, inDays } = require('./helpers')
 const request = require('supertest')
 const app = require('../src/app')
@@ -174,9 +173,8 @@ describe('Перенос: версия расписания, напоминан�
       { userId: user.id, eventId: event.id, registrationId: registration.id, offsetMinutes: 20, remindAt: hours(0.5 - 20 / 60) },
       { userId: user.id, eventId: event.id, registrationId: registration.id, offsetMinutes: 10, remindAt: hours(0.5 - 10 / 60) }
     ])
-    expect(await scheduler.runOnce(hours(0.5 - 15 / 60))).toBe(1)   // отправлено «за 20 минут»
+    expect(await scheduler.runOnce(hours(0.5 - 15 / 60))).toBe(1)
 
-    // перенос на 2 дня вперед: оба напоминания снова в будущем
     await as(org).patch(`${api}/${event.id}`, { startsAt: inDays(2).toISOString(), endsAt: new Date(inDays(2).getTime() + 3600e3).toISOString() })
     const all = await Reminder.findAll({ where: { registrationId: registration.id }, order: [['offsetMinutes', 'DESC']] })
     expect(all.map((r) => [r.offsetMinutes, r.status, r.scheduleVersion])).toEqual([[20, 'pending', 2], [10, 'pending', 2]])
@@ -184,7 +182,6 @@ describe('Перенос: версия расписания, напоминан�
     const keys = (await Notification.findAll({ where: { type: 'reminder' }, order: [['id', 'ASC']] })).map((n) => n.dedupKey)
     expect(keys).toEqual([`reminder:${all[0].id}:v1`, `reminder:${all[0].id}:v2`])
 
-    // перенос на ближайшие минуты: время напоминания за 10 минут уже прошло – skipped
     await as(org).patch(`${api}/${event.id}`, { startsAt: hours(0.1).toISOString(), endsAt: hours(1).toISOString() })
     const skipped = await Reminder.findOne({ where: { registrationId: registration.id, offsetMinutes: 10 } })
     expect([skipped.status, skipped.scheduleVersion]).toEqual(['skipped', 3])
@@ -256,7 +253,6 @@ describe('Отмена мероприятия и регистрации', () => 
     const { registration } = await registerUser(event, user)
     await Reminder.create({ userId: user.id, eventId: event.id, registrationId: registration.id, offsetMinutes: 20, remindAt: hours(0.2) })
 
-    // транзакция отмены держит строку регистрации (FOR UPDATE) – планировщик ее пропускает, а не ждет
     const t = await sequelize.transaction()
     await Registration.findByPk(registration.id, { transaction: t, lock: t.LOCK.UPDATE })
     expect(await scheduler.runOnce(hours(0.3))).toBe(0)

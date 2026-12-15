@@ -1,4 +1,3 @@
-// Шаблоны ответов запасного режима и очистка текста модели
 const time = require('./time')
 
 const OFFTOPIC_REPLY = 'Я помогаю выбрать мероприятие на MeetGrid. Расскажите, что вам интересно: тема, формат, город или время'
@@ -20,7 +19,6 @@ const dayText = (iso, tz) => {
   return `${p.day} ${MONTHS_GEN[p.month - 1]}`
 }
 
-// «онлайн, IT и разработка, Минск, 12–13 декабря, после 17:00»
 const describeFilters = (filters, { categories, tz }) => {
   const parts = []
   if (filters.format) parts.push(FORMAT_RU[filters.format])
@@ -49,7 +47,6 @@ const RELAXED_RU = {
   hasFreeSeats: 'свободные места'
 }
 
-// Ответ по шаблону: found – число найденных мероприятий
 const templateReply = ({ found, shown, filters, relaxed, categories, tz }) => {
   if (!found) return EMPTY_REPLY
   if (relaxed.length) {
@@ -63,7 +60,6 @@ const templateReply = ({ found, shown, filters, relaxed, categories, tz }) => {
   return text.slice(0, REPLY_LIMIT)
 }
 
-// Текст модели → простой текст: без тегов, markdown, ссылок и лишних пробелов, до 300 символов
 const cleanText = (text, limit = REPLY_LIMIT) => {
   let s = String(text ?? '')
   s = s.replace(/<[^>]*>/g, ' ')

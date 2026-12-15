@@ -22,13 +22,12 @@ const CLOSE_REASONS = {
   deadline: 'истек срок регистрации', started: 'мероприятие началось', event_cancelled: 'мероприятие отменено', account_deleted: 'аккаунт удален',
 }
 
-// Мои записи в листе ожидания (К2): ожидающие – с местом в очереди, правкой ответов и выходом; история – отдельно
 export default function MyWaitlist () {
   useDocumentTitle('Лист ожидания')
   const { notify } = useNotifications()
   const [status, setStatus] = useState('waiting')
   const { data, loading, error, reload } = useFetch(() => waitlistApi.mine({ status }), [status])
-  const [editing, setEditing] = useState(null) // { entry, form }
+  const [editing, setEditing] = useState(null)
 
   async function openAnswers (entry) {
     try {

@@ -1,14 +1,9 @@
-// Единый логгер без зависимостей. Уровни: debug, info, warn, error.
-// production: одна строка JSON на запись (удобно для журналов Railway), иначе читаемый текст.
-// В каждой записи есть instanceId (id реплики Railway или имя хоста). В тестах вывод отключён.
-// Это единственный модуль, где разрешён console (правило no-console).
 const os = require('node:os')
 
 const LEVELS = { debug: 10, info: 20, warn: 30, error: 40 }
 
 const defaultInstanceId = () => process.env.INSTANCE_ID || process.env.RAILWAY_REPLICA_ID || os.hostname()
 
-// Ошибка в поле записи превращается в простой объект (иначе JSON.stringify даст {})
 const normalize = (value) => {
   if (value instanceof Error) {
     return { name: value.name, message: value.message, code: value.code, stack: value.stack }

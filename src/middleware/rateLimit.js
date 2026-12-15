@@ -4,12 +4,9 @@ const config = require('../config')
 const redis = require('../db/redis')
 const { FallbackStore } = require('./rateLimitStore')
 
-// При заданном REDIS_URL счетчики лимитов общие для всех экземпляров (rate-limit-redis), иначе – в памяти.
-// Соединение с Redis создается здесь же: модуль лимитов загружается раньше, чем стартует сервер
 redis.start()
 const store = (name) => new FallbackStore(`rl:${name}:`)
 
-// Ограничение регистраций с одного IP
 const authLimiter = rateLimit({
   store: store('auth'),
   windowMs: config.rateLimit.windowMs,
@@ -22,10 +19,6 @@ const authLimiter = rateLimit({
   })
 })
 
-// Ограничение входа: считаются только неудачные попытки (успешный вход лимит не тратит), ключ – «IP + email».
-// Email приводится к нижнему регистру и без пробелов по краям, поэтому «A@x.y» и « a@x.y » – одна пара.
-// Подбор пароля к одному адресу блокируется, а другие адреса с того же IP (общая сеть, показ на защите) не страдают.
-// Ответ при превышении прежний: 429 TOO_MANY_REQUESTS
 const normalizeEmail = (req) => String(req.body?.email ?? '').trim().toLowerCase()
 const loginLimiter = rateLimit({
   store: store('login'),
@@ -46,7 +39,6 @@ const tooMany = (message) => (req, res) => res.status(429).json({
 })
 const skip = () => config.isTest && !process.env.TEST_RATE_LIMIT
 
-// Восстановление пароля: запросы и попытки сброса с одного IP за 15 минут
 const resetIpLimiter = rateLimit({
   store: store('reset-ip'),
   windowMs: config.rateLimit.windowMs,
@@ -57,8 +49,6 @@ const resetIpLimiter = rateLimit({
   handler: tooMany('Слишком много запросов восстановления, повторите через 15 минут')
 })
 
-// Письма на один адрес за час (ставится после проверки тела: email уже нормализован).
-// Ответ одинаков для существующих и несуществующих адресов
 const resetEmailLimiter = rateLimit({
   store: store('reset-email'),
   windowMs: 60 * 60 * 1000,
@@ -70,7 +60,6 @@ const resetEmailLimiter = rateLimit({
   handler: tooMany('Письмо на этот адрес уже отправлялось несколько раз, повторите через час')
 })
 
-// Общий лимит всех запросов к /api/v1 с одного IP (защита от переполнения); строгие лимиты выше действуют дополнительно
 const apiLimiter = rateLimit({
   store: store('api'),
   windowMs: config.rateLimit.windowMs,
@@ -81,7 +70,6 @@ const apiLimiter = rateLimit({
   handler: tooMany('Слишком много запросов, повторите позже')
 })
 
-// Помощник Грид: сообщений в минуту на IP и в сутки на пользователя (без входа – на IP)
 const assistantMinuteLimiter = rateLimit({
   store: store('assistant-min'),
   windowMs: 60 * 1000,

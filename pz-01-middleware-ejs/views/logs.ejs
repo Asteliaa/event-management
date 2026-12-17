@@ -1,0 +1,12 @@
+<%- include('partials/header') %>
+<h1>Журнал запросов</h1>
+<p class="muted">Последние записи таблицы Logs.</p>
+<table>
+  <thead><tr><th>№</th><th>Метод</th><th>Адрес</th><th>Время</th></tr></thead>
+  <tbody>
+    <% logs.forEach(l => { %>
+      <tr><td><%= l.id %></td><td><%= l.method %></td><td><%= l.url %></td><td><%= formatDate(l.createdAt) %></td></tr>
+    <% }) %>
+  </tbody>
+</table>
+<%- include('partials/footer') %>

@@ -1,0 +1,9 @@
+<%- include('partials/header') %>
+<section class="err-page">
+  <p class="code">403</p>
+  <h1>Нет доступа</h1>
+  <p>Страница доступна только администратору. Для просмотра нужна роль «Администратор»: гость не может добавлять и удалять мероприятия.</p>
+  <a class="btn" href="/add?auth=1">Войти как администратор</a>
+  <a class="btn ghost" href="/<%= authQuery %>">На главную</a>
+</section>
+<%- include('partials/footer') %>

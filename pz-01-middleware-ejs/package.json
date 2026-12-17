@@ -1,0 +1,17 @@
+{
+  "name": "meetgrid-pz01-middleware-ejs",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ПЗ1: middleware и шаблонизатор EJS на теме MeetGrid (мероприятия)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "ejs": "^3.1.10",
+    "express": "^4.21.2",
+    "pg": "^8.13.1",
+    "sequelize": "^6.37.5"
+  }
+}

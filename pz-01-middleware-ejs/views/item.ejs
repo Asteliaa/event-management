@@ -1,0 +1,19 @@
+<%- include('partials/header') %>
+<p><a href="/<%= authQuery %>">← Все мероприятия</a></p>
+<article class="card wide">
+  <span class="badge"><%= typeName[event.type] %></span>
+  <h1><%= event.title %></h1>
+  <p><%= event.description %></p>
+  <dl>
+    <dt>Город</dt><dd><%= event.city %></dd>
+    <dt>Мест</dt><dd><%= event.capacity %></dd>
+    <dt>Цена</dt><dd><%= event.price === 0 ? 'бесплатно' : event.price + ' BYN' %></dd>
+    <dt>Добавлено</dt><dd><%= formatDate(event.createdAt) %></dd>
+  </dl>
+  <% if (user.isAdmin) { %>
+    <form method="post" action="/delete/<%= event.id %>?auth=1">
+      <button class="btn danger" type="submit">Удалить</button>
+    </form>
+  <% } %>
+</article>
+<%- include('partials/footer') %>

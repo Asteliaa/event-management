@@ -3,7 +3,7 @@ import globals from 'globals'
 import nodePlugin from 'eslint-plugin-n'
 
 export default [
-  { ignores: ['client/**', 'coverage/**', 'node_modules/**', '_to_delete/**', 'e2e/node_modules/**', 'e2e/playwright-report/**', 'e2e/test-results/**'] },
+  { ignores: ['client/**', 'coverage/**', 'node_modules/**', '_to_delete/**', 'e2e/node_modules/**', 'e2e/playwright-report/**', 'e2e/test-results/**', 'pz-01-middleware-ejs/node_modules/**'] },
   ...neostandard(),
   {
     files: ['**/*.js', '**/*.mjs'],
@@ -23,7 +23,7 @@ export default [
     languageOptions: { globals: { ...globals.jest } }
   },
   {
-    files: ['src/logger.js', 'scripts/**/*.js', 'e2e/**/*.js', 'docs/diagrams/*.js'],
+    files: ['src/logger.js', 'pz-01-middleware-ejs/**/*.js', 'scripts/**/*.js', 'e2e/**/*.js', 'docs/diagrams/*.js'],
     rules: { 'no-console': 'off' }
   }
 ]

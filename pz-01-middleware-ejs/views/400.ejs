@@ -1,0 +1,9 @@
+<%- include('partials/header') %>
+<section class="err-page">
+  <p class="code">400</p>
+  <h1>Некорректный запрос</h1>
+  <p>Сервер не смог разобрать отправленные данные: возможно, форма слишком большая. Проверьте значения и повторите отправку.</p>
+  <p class="muted">Идентификатор запроса: <code><%= requestId %></code></p>
+  <a class="btn" href="/<%= authQuery %>">На главную</a>
+</section>
+<%- include('partials/footer') %>

@@ -1,0 +1,36 @@
+<%- include('partials/header') %>
+<p><a href="/<%= authQuery %>">← Все мероприятия</a></p>
+<form class="form" method="post" action="/add?auth=1" novalidate>
+  <h1>Добавить мероприятие</h1>
+  <label>Название
+    <input name="title" maxlength="<%= limits.title.max %>" required value="<%= values.title || '' %>">
+    <% if (errors.title) { %><span class="err"><%= errors.title %></span><% } %>
+  </label>
+  <label>Тип
+    <select name="type" required>
+      <option value="">Выберите тип</option>
+      <% types.forEach(t => { %>
+        <option value="<%= t %>" <%= values.type === t ? 'selected' : '' %>><%= typeName[t] %></option>
+      <% }) %>
+    </select>
+    <% if (errors.type) { %><span class="err"><%= errors.type %></span><% } %>
+  </label>
+  <label>Город
+    <input name="city" maxlength="<%= limits.city.max %>" required value="<%= values.city || '' %>">
+    <% if (errors.city) { %><span class="err"><%= errors.city %></span><% } %>
+  </label>
+  <label>Описание
+    <textarea name="description" maxlength="<%= limits.description.max %>" rows="4" required><%= values.description || '' %></textarea>
+    <% if (errors.description) { %><span class="err"><%= errors.description %></span><% } %>
+  </label>
+  <label>Мест
+    <input name="capacity" type="number" min="<%= limits.capacity.min %>" max="<%= limits.capacity.max %>" required value="<%= values.capacity || '' %>">
+    <% if (errors.capacity) { %><span class="err"><%= errors.capacity %></span><% } %>
+  </label>
+  <label>Цена, BYN
+    <input name="price" type="number" min="<%= limits.price.min %>" max="<%= limits.price.max %>" required value="<%= values.price || '' %>">
+    <% if (errors.price) { %><span class="err"><%= errors.price %></span><% } %>
+  </label>
+  <button class="btn" type="submit">Добавить</button>
+</form>
+<%- include('partials/footer') %>

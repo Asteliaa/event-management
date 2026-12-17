@@ -1,0 +1,24 @@
+<%- include('partials/header') %>
+<h1>Мероприятия</h1>
+<p class="filters">
+  <a class="chip <%= !type ? 'on' : '' %>" href="/<%= authQuery %>">Все</a>
+  <% types.forEach(t => { %>
+    <a class="chip <%= type === t ? 'on' : '' %>" href="/?type=<%= t %><%= user.isAdmin ? '&auth=1' : '' %>"><%= typeName[t] %></a>
+  <% }) %>
+</p>
+<% if (events.length === 0) { %>
+  <div class="empty">Мероприятия не найдены.</div>
+<% } else { %>
+  <div class="grid">
+    <% events.forEach(e => { %>
+      <article class="card">
+        <span class="badge"><%= typeName[e.type] %></span>
+        <h2><%= e.title %></h2>
+        <p class="muted"><%= e.city %> · <%= e.price === 0 ? 'бесплатно' : e.price + ' BYN' %></p>
+        <p class="muted">Добавлено: <%= formatDate(e.createdAt) %></p>
+        <a class="btn" href="/item/<%= e.id %><%= authQuery %>">Подробнее</a>
+      </article>
+    <% }) %>
+  </div>
+<% } %>
+<%- include('partials/footer') %>

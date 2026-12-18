@@ -6,6 +6,7 @@
 require('dotenv').config();
 const app = require('./app');
 const store = require('./data/events');
+const logs = require('./data/logs');
 const db = require('./data/db');
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -15,8 +16,8 @@ const server = app.listen(PORT, () => {
   console.log(`Режим организатора: http://localhost:${PORT}/?auth=1`);
   // Проверка базы при запуске. Если база недоступна, сервер все равно работает:
   // страницы покажут понятное сообщение, а после запуска базы заработают без перезапуска сервера.
-  store.init()
-    .then(() => console.log('PostgreSQL: подключение установлено, таблица events готова'))
+  Promise.all([store.init(), logs.init()])
+    .then(() => console.log('PostgreSQL: подключение установлено, таблицы events и logs готовы'))
     .catch((err) => console.error(`PostgreSQL: ${err.userMessage || err.message}`));
 });
 

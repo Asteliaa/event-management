@@ -3,8 +3,8 @@
  *
  * simulateAuth – подключается глобально: если auth=1, пользователь –
  *   «Организатор», иначе req.user = { name: 'Гость' }.
- * requireAuth – подключается к отдельным маршрутам (/add):
- *   гостя перенаправляет на страницу входа /login.
+ * requireAuth – подключается к отдельным маршрутам (/add, /logs, удаление):
+ *   гостю отвечает кодом 403 и страницей «Доступ запрещен» без вызова next().
  */
 
 function simulateAuth(req, res, next) {
@@ -28,8 +28,10 @@ function simulateAuth(req, res, next) {
 
 function requireAuth(req, res, next) {
   if (req.user && req.user.role === 'organizer') return next();
-  // 303 – чтобы после POST браузер перешел на /login методом GET
-  res.redirect(303, '/login?next=' + encodeURIComponent(req.path));
+  res.status(403).render('403', {
+    title: 'Доступ запрещен',
+    loginPath: '/login?next=' + encodeURIComponent(req.method === 'GET' ? req.path : '/')
+  });
 }
 
 /**

@@ -1,12 +1,13 @@
 /**
  * Логирующее middleware.
- * 1) При поступлении запроса записывает в файл logs/requests.log
- *    время, метод и URL. Если записать нельзя, передает в next()
- *    пользовательскую ошибку JournalError – ее покажет страница 500.
+ * 1) При поступлении запроса записывает в таблицу logs базы PostgreSQL
+ *    метод и URL, время записи ставит база. Если записать нельзя,
+ *    передает ошибку в next() – ее покажет страница 500, а действие
+ *    (например, добавление мероприятия) не выполняется.
  * 2) После отправки ответа выводит в консоль метод, URL, время,
  *    код ответа и длительность обработки.
  */
-const journal = require('../utils/journal');
+const logs = require('../data/logs');
 
 const SILENT = process.env.NODE_ENV === 'test';
 const MAX_URL = 200;
@@ -27,7 +28,7 @@ function stamp(d) {
     `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }
 
-function requestLogger(req, res, next) {
+async function requestLogger(req, res, next) {
   const startedAt = new Date();
   const start = process.hrtime.bigint();
   const url = safeUrl(req.originalUrl);
@@ -39,7 +40,7 @@ function requestLogger(req, res, next) {
   });
 
   try {
-    journal.append(`${stamp(startedAt)} ${req.method} ${url}`);
+    await logs.append(req.method, url);
   } catch (err) {
     return next(err);
   }

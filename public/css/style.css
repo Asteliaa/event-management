@@ -95,6 +95,8 @@ h2 { font-size: 20px; margin: 24px 0 8px; }
 .btn--secondary { background: var(--soft); color: var(--ink); }
 .btn--secondary:hover { background: var(--soft-hover); }
 .btn--ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+.btn--danger { background: transparent; color: var(--error); border-color: var(--error); }
+.btn--danger:hover { background: var(--error); color: #fff; }
 .btn--sm { padding: 6px 12px; font-size: 14px; }
 
 /* Заголовок страницы */
@@ -172,6 +174,8 @@ h2 { font-size: 20px; margin: 24px 0 8px; }
 .error-page { max-width: 620px; text-align: center; margin: 20px auto; }
 .error-page__code { font-size: 64px; font-weight: 800; margin: 0; color: var(--meetup); line-height: 1; }
 .error-page--server .error-page__code { color: var(--error); }
+.error-page--forbidden .actions { justify-content: center; }
+.detail__actions { margin: 20px 0 8px; }
 
 @media (max-width: 640px) {
   h1 { font-size: 24px; }

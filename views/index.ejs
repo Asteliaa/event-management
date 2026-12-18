@@ -16,6 +16,9 @@
     <a href="<%= link('/item/' + created.id) %>">Открыть</a>
   </div>
 <% } %>
+<% if (deleted) { %>
+  <div class="alert alert--success" role="status">Мероприятие удалено.</div>
+<% } %>
 <% notices.forEach(function (text) { %>
   <div class="alert alert--warning" role="status"><%= text %></div>
 <% }) %>

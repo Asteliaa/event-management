@@ -14,13 +14,6 @@ if (!process.env.PZ1_NO_TEST_DB) {
 }
 process.env.DB_SCHEMA = 't_' + require('path').basename(process.argv[1] || 'x', '.js')
   .toLowerCase().replace(/[^a-z0-9_]/g, '_').slice(0, 30);
-// Журнал запросов тестов – во временной папке, а не в logs/ проекта
-const fs = require('fs');
-const os = require('os');
-const path = require('path');
-if (!process.env.LOG_DIR) {
-  process.env.LOG_DIR = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pz1-')), 'logs');
-}
 const { toISODate } = require('../utils/dates');
 
 /** Дата через n дней от сегодня в формате YYYY-MM-DD. */

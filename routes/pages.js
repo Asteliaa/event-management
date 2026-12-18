@@ -2,10 +2,11 @@
  * Маршруты страниц.
  *   GET  /            – список мероприятий
  *   GET  /item/:id    – детальная страница
- *   GET  /add         – форма добавления (только организатор)
+ *   GET  /add         – форма добавления (только организатор, гостю 403)
  *   POST /add         – добавление в базу данных и редирект на главную
  *   GET  /login       – страница входа (имитация)
- *   GET  /logs        – журнал запросов из файла logs/requests.log (только организатор)
+ *   POST /item/:id/delete – удаление мероприятия (только организатор)
+ *   GET  /logs        – журнал запросов из таблицы logs (только организатор)
  */
 const express = require('express');
 const ctrl = require('../controllers/eventController');
@@ -23,6 +24,11 @@ router.route('/item/:id')
   .get(asyncHandler(ctrl.detail))
   .all(methodNotAllowed('GET, HEAD'));
 
+// Удаление: только организатор, затем контроллер
+router.route('/item/:id/delete')
+  .post(requireAuth, asyncHandler(ctrl.remove))
+  .all(methodNotAllowed('POST'));
+
 // Несколько middleware подряд для одного маршрута: сначала проверка доступа,
 // затем разбор формы, затем контроллер
 router.route('/add')
@@ -36,7 +42,7 @@ router.route('/login')
   })
   .all(methodNotAllowed('GET, HEAD'));
 
-// Журнал запросов: асинхронное чтение файла, ошибки – через asyncHandler в next(err)
+// Журнал запросов: чтение из базы, ошибки – через asyncHandler в next(err)
 router.route('/logs')
   .get(requireAuth, asyncHandler(ctrl.logs))
   .all(methodNotAllowed('GET, HEAD'));

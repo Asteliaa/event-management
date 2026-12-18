@@ -7,7 +7,7 @@ const store = require('../data/events');
 const { validateEvent } = require('../utils/validateEvent');
 const { EVENT_TYPES, EVENT_FORMATS, LIMITS } = require('../utils/constants');
 const { todayISO } = require('../utils/dates');
-const journal = require('../utils/journal');
+const logStore = require('../data/logs');
 
 const ID_RE = /^[1-9]\d{0,8}$/;
 
@@ -55,6 +55,7 @@ async function list(req, res) {
     filters: { type, q },
     notices,
     created,
+    deleted: req.query.deleted === '1',
     today: todayISO()
   });
 }
@@ -110,11 +111,25 @@ async function create(req, res) {
   res.redirect(303, `/?auth=1&created=${event.id}`);
 }
 
-// GET /logs – последние записи журнала запросов (чтение файла).
-// Асинхронная функция: ошибка чтения попадает в обработчик ошибок через asyncHandler.
-async function logs(req, res) {
-  const lines = await journal.readTail(100);
-  res.render('logs', { title: 'Журнал запросов', lines, file: journal.SHOWN_FILE });
+// POST /item/:id/delete – удаление мероприятия организатором и редирект на главную
+async function remove(req, res) {
+  const { id } = req.params;
+  const event = ID_RE.test(id) ? await store.remove(Number(id)) : null;
+  if (!event) {
+    return res.status(404).render('404', {
+      title: 'Мероприятие не найдено',
+      url: req.originalUrl,
+      message: 'Мероприятия с таким номером нет, возможно, его уже удалили.'
+    });
+  }
+  res.redirect(303, '/?auth=1&deleted=1');
 }
 
-module.exports = { list, detail, showForm, create, logs };
+// GET /logs – последние 100 записей журнала запросов из таблицы logs.
+// Асинхронная функция: ошибка базы попадает в обработчик ошибок через asyncHandler.
+async function logs(req, res) {
+  const rows = await logStore.last(100);
+  res.render('logs', { title: 'Журнал запросов', rows });
+}
+
+module.exports = { list, detail, showForm, create, remove, logs };

@@ -25,6 +25,12 @@
     <p class="muted">Организатор не добавил описание.</p>
   <% } %>
 
+  <% if (user.role === 'organizer') { %>
+    <form class="detail__actions" method="post" action="<%= link('/item/' + event.id + '/delete') %>">
+      <button class="btn btn--danger" type="submit">Удалить мероприятие</button>
+    </form>
+  <% } %>
+
   <p class="muted small">Запись №<%= event.id %>, добавлена <%= event.createdAt.toLocaleString('ru-RU') %></p>
 </article>
 

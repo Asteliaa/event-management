@@ -176,6 +176,12 @@ async function add(data) {
   });
 }
 
+/** Удаляет мероприятие. Возвращает удаленную запись или null, если ее нет. */
+async function remove(id) {
+  const { rows } = await run(`DELETE FROM events WHERE id = $1 RETURNING ${COLUMNS}`, [id]);
+  return rows[0] || null;
+}
+
 /** Очищает таблицу и возвращает начальный набор (используется в тестах). */
 async function reset() {
   await ensureReady();
@@ -188,4 +194,4 @@ async function reset() {
 /** Подготовка таблицы при запуске сервера. */
 const init = ensureReady;
 
-module.exports = { MAX_EVENTS, list, findById, count, add, reset, init };
+module.exports = { MAX_EVENTS, list, findById, count, add, remove, reset, init };

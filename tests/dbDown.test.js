@@ -35,15 +35,19 @@ describe('PostgreSQL остановлен', () => {
     assert.match(res.text, DOWN);
   });
 
-  test('ошибки формы показываются и без базы (до обращения к ней)', async () => {
-    await request(app).post('/add?auth=1').type('form').send('title=').expect(400);
+  test('журнал запросов в базе обязателен: вход, форма и 404 тоже дают 500', async () => {
+    for (const path of ['/login', '/add?auth=1', '/nope', '/logs?auth=1']) {
+      const res = await request(app).get(path).expect(500);
+      assert.match(res.text, DOWN);
+    }
   });
 
-  test('страницы без данных работают: вход, форма, стили, 404', async () => {
-    await request(app).get('/login').expect(200);
-    await request(app).get('/add?auth=1').expect(200);
+  test('ошибка формы тоже не обрабатывается без журнала', async () => {
+    await request(app).post('/add?auth=1').type('form').send('title=').expect(500);
+  });
+
+  test('стили отдаются и без базы (статика стоит до журнала)', async () => {
     await request(app).get('/css/style.css').expect(200);
-    await request(app).get('/nope').expect(404);
   });
 
   test('на странице 500 организатор остается организатором', async () => {

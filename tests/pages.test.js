@@ -120,20 +120,24 @@ describe('Детальная страница GET /item/:id', () => {
 });
 
 describe('Имитация авторизации', () => {
-  test('гость на /add → редирект на /login', async () => {
-    const res = await request(app).get('/add').expect(303);
-    assert.equal(res.headers.location, '/login?next=%2Fadd');
+  test('гость на /add → 403 со ссылкой на вход', async () => {
+    const res = await request(app).get('/add').expect(403);
+    assert.match(res.text, /Доступ запрещен/);
+    assert.match(res.text, /href="\/login\?next=%2Fadd"/);
+    assert.doesNotMatch(res.text, /name="title"/);
   });
 
-  test('гость отправляет POST /add → редирект, запись не добавлена', async () => {
+  test('гость отправляет POST /add → 403, запись не добавлена', async () => {
     const before = await store.count();
-    await request(app).post('/add').type('form').send('title=Взлом&type=meetup').expect(303);
+    await request(app).post('/add').type('form').send('title=Взлом&type=meetup').expect(403);
     assert.equal(await store.count(), before);
   });
 
-  test('POST /add?auth=0 → редирект', async () => {
-    await request(app).post('/add?auth=0').type('form').send('title=x').expect(303);
-  });
+  for (const qs of ['auth=0', 'auth=true', 'auth[]=1', 'auth=1&auth=1']) {
+    test(`POST /add?${qs} → 403`, async () => {
+      await request(app).post('/add?' + qs).type('form').send('title=x').expect(403);
+    });
+  }
 
   test('страница входа: ссылка ведет на ?next с auth=1', async () => {
     const res = await request(app).get('/login?next=/add').expect(200);
@@ -147,6 +151,53 @@ describe('Имитация авторизации', () => {
       assert.doesNotMatch(res.text, /evil/);
     });
   }
+});
+
+describe('Удаление мероприятия POST /item/:id/delete', () => {
+  test('организатор удаляет → 303 на главную с сообщением, запись пропала', async () => {
+    const res = await request(app).post('/item/2/delete?auth=1').expect(303);
+    assert.equal(res.headers.location, '/?auth=1&deleted=1');
+    assert.equal(await store.findById(2), null);
+    assert.equal(await store.count(), 3);
+    const home = await request(app).get(res.headers.location).expect(200);
+    assert.match(home.text, /Мероприятие удалено/);
+    await request(app).get('/item/2').expect(404);
+  });
+
+  test('гость не может удалить → 403, запись на месте', async () => {
+    await request(app).post('/item/1/delete').expect(403);
+    assert.ok(await store.findById(1));
+  });
+
+  test('повторное удаление той же записи → 404', async () => {
+    await request(app).post('/item/3/delete?auth=1').expect(303);
+    await request(app).post('/item/3/delete?auth=1').expect(404);
+  });
+
+  for (const id of ['999', '0', '-1', 'abc', '1.5', '1e3', '99999999999']) {
+    test(`id=${id} → 404, ничего не удалено`, async () => {
+      await request(app).post(`/item/${id}/delete?auth=1`).expect(404);
+      assert.equal(await store.count(), 4);
+    });
+  }
+
+  test('GET на адрес удаления → 405, запись на месте', async () => {
+    const res = await request(app).get('/item/1/delete?auth=1').expect(405);
+    assert.equal(res.headers.allow, 'POST');
+    assert.ok(await store.findById(1));
+  });
+
+  test('кнопка удаления видна только организатору', async () => {
+    let res = await request(app).get('/item/1?auth=1').expect(200);
+    assert.match(res.text, /action="\/item\/1\/delete\?auth=1"/);
+    res = await request(app).get('/item/1').expect(200);
+    assert.doesNotMatch(res.text, /Удалить мероприятие/);
+  });
+
+  test('?deleted с другим значением не показывает сообщение', async () => {
+    const res = await request(app).get('/?deleted=yes').expect(200);
+    assert.doesNotMatch(res.text, /Мероприятие удалено/);
+  });
 });
 
 describe('Ошибки 404, 405, 500', () => {

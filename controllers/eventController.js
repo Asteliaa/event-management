@@ -31,7 +31,7 @@ async function list(req, res) {
     if (typeof req.query.q !== 'string') {
       notices.push('Некорректный поисковый запрос – поиск не применен.');
     } else {
-      q = req.query.q.trim();
+      q = req.query.q.replace(/[\u0000-\u001F\u007F]/g, '').trim();
       if ([...q].length > LIMITS.search.max) {
         q = [...q].slice(0, LIMITS.search.max).join('');
         notices.push(`Поисковый запрос сокращен до ${LIMITS.search.max} символов.`);

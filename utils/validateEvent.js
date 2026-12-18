@@ -28,7 +28,12 @@ function asString(value) {
   if (value === undefined || value === null) return { value: '' };
   if (typeof value !== 'string') return { value: '', invalid: true };
   // Невидимые символы нулевой ширины считаются пробельными, как и обычные пробелы
-  return { value: value.replace(/[\u200B-\u200D\u2060\uFEFF]/g, ' ').replace(/\r\n?/g, '\n').trim() };
+  // Управляющие символы (кроме перевода строки и табуляции) удаляются:
+  // PostgreSQL не принимает символ с кодом 0 в тексте
+  return {
+    value: value.replace(/[\u200B-\u200D\u2060\uFEFF]/g, ' ').replace(/\r\n?/g, '\n')
+      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim()
+  };
 }
 
 /** Длина в символах Unicode (эмодзи считается одним символом). */

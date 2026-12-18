@@ -77,6 +77,22 @@ describe('Успешное добавление', () => {
   });
 });
 
+describe('Управляющие символы', () => {
+  test('символ с кодом 0 в названии удаляется, запись сохраняется', async () => {
+    const res = await request(app).post('/add?auth=1').type('form').send(encode(validForm({ title: 'Мит\u0000ап' }))).expect(303);
+    const id = Number(new URL(res.headers.location, 'http://x').searchParams.get('created'));
+    assert.equal((await store.findById(id)).title, 'Митап');
+  });
+
+  test('название только из управляющих символов → ошибка', () =>
+    expectFieldError(validForm({ title: '\u0000\u0001\u001F' }), 'title'));
+
+  test('символ с кодом 0 в поиске не ломает страницу', async () => {
+    await request(app).get('/?q=%00').expect(200);
+    await request(app).get('/?q=%00%D0%B2%D0%B5%D0%B1').expect(200);
+  });
+});
+
 describe('Пустые и обязательные поля', () => {
   test('одинаковая форма дважды добавляет две записи (проверка дублей не требуется)', async () => {
     await post(validForm()).expect(303);

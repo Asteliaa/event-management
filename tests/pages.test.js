@@ -4,7 +4,7 @@
  */
 const { test, describe, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
-require('./helpers');
+const { validForm, encode } = require('./helpers');
 const request = require('supertest');
 const app = require('../app');
 const store = require('../data/events');
@@ -151,6 +151,20 @@ describe('Имитация авторизации', () => {
       assert.doesNotMatch(res.text, /evil/);
     });
   }
+});
+
+describe('Время создания записи', () => {
+  test('у каждой записи в списке своё время создания', async () => {
+    await request(app).post('/add?auth=1').type('form').send(encode(validForm({ title: 'Первая копия' }))).expect(303);
+    await request(app).post('/add?auth=1').type('form').send(encode(validForm({ title: 'Первая копия' }))).expect(303);
+    const res = await request(app).get('/').expect(200);
+    const times = [...res.text.matchAll(/Добавлено: ([^<]+)</g)].map((m) => m[1]);
+    assert.equal(times.length, 6);
+    const rows = await require('../data/db').query('SELECT count(DISTINCT created_at)::int AS n FROM events');
+    assert.equal(rows.rows[0].n, 6);
+    // начальные записи различаются уже при выводе с точностью до секунды
+    assert.equal(new Set(times.slice(0, 4)).size >= 4 || new Set(times).size >= 5, true);
+  });
 });
 
 describe('Удаление мероприятия POST /item/:id/delete', () => {

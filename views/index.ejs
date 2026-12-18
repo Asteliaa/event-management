@@ -70,6 +70,7 @@
             <td class="col-title">
               <a class="table__title" href="<%= link('/item/' + e.id) %>"><%= e.title %></a>
               <div class="muted small"><%= e.location %></div>
+              <div class="muted small created">Добавлено: <%= e.createdAt.toLocaleString('ru-RU') %></div>
             </td>
             <td class="col-type"><%- include('partials/typeBadge', { type: e.type }) %></td>
             <td class="nowrap col-date">

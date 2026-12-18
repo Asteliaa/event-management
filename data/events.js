@@ -75,7 +75,7 @@ const CREATE_TABLE = `
     capacity    INTEGER       NOT NULL CHECK (capacity BETWEEN 1 AND 10000),
     organizer   VARCHAR(80)   NOT NULL CHECK (btrim(organizer) <> ''),
     description VARCHAR(1000) NOT NULL DEFAULT '',
-    created_at  TIMESTAMPTZ   NOT NULL DEFAULT now()
+    created_at  TIMESTAMPTZ   NOT NULL DEFAULT clock_timestamp()
   )`;
 
 // Столбцы в формате, удобном для шаблонов: дата 'YYYY-MM-DD', время 'HH:MM'
@@ -86,7 +86,18 @@ const COLUMNS = `id, title, type, format,
 const INSERT = `INSERT INTO events (title, type, format, date, time, location, capacity, organizer, description)
   VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING ${COLUMNS}`;
 
+// Начальные записи получают разное время создания (с шагом в минуту),
+// чтобы в списке записи визуально различались
+const SEED_INSERT = `INSERT INTO events (title, type, format, date, time, location, capacity, organizer, description, created_at)
+  VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, clock_timestamp() - $10::int * interval '1 minute')`;
+
 const values = (e) => [e.title, e.type, e.format, e.date, e.time, e.location, e.capacity, e.organizer, e.description || ''];
+
+async function insertSeed(client) {
+  for (let i = 0; i < seed.length; i++) {
+    await client.query(SEED_INSERT, [...values(seed[i]), seed.length - i]);
+  }
+}
 
 const SCHEMA_RE = /^[a-z_][a-z0-9_]{0,40}$/;
 
@@ -102,9 +113,11 @@ function ensureReady() {
       const schema = process.env.DB_SCHEMA;
       if (schema && SCHEMA_RE.test(schema)) await client.query(`CREATE SCHEMA IF NOT EXISTS ${schema}`);
       await client.query(CREATE_TABLE);
+      // Таблица могла быть создана раньше со значением по умолчанию now()
+      await client.query('ALTER TABLE events ALTER COLUMN created_at SET DEFAULT clock_timestamp()');
       const { rows } = await client.query('SELECT count(*)::int AS n FROM events');
       if (rows[0].n === 0) {
-        for (const e of seed) await client.query(INSERT, values(e));
+        await insertSeed(client);
       }
     }).catch((err) => {
       ready = null;
@@ -187,7 +200,7 @@ async function reset() {
   await ensureReady();
   await db.transaction(async (client) => {
     await client.query('TRUNCATE events RESTART IDENTITY');
-    for (const e of seed) await client.query(INSERT, values(e));
+    await insertSeed(client);
   });
 }
 

@@ -180,7 +180,7 @@ describe('Ошибки 404, 405, 500', () => {
 describe('Заголовки и статика', () => {
   test('общие заголовки', async () => {
     const res = await request(app).get('/').expect(200);
-    assert.equal(res.headers['x-powered-by'], 'EventHub PZ1');
+    assert.equal(res.headers['x-powered-by'], 'MeetGrid PZ1');
     assert.equal(res.headers['x-content-type-options'], 'nosniff');
     assert.equal(res.headers['x-frame-options'], 'DENY');
     assert.match(res.headers['content-security-policy'], /default-src 'self'/);

@@ -28,7 +28,7 @@ const seed = [
     time: '18:30',
     location: 'Онлайн-трансляция',
     capacity: 500,
-    organizer: 'EventHub',
+    organizer: 'MeetGrid',
     description: 'Разбор цепочки обработки запроса, обработчиков ошибок и порядка подключения middleware.'
   },
   {
@@ -50,7 +50,7 @@ const seed = [
     time: '17:00',
     location: 'Онлайн-трансляция',
     capacity: 300,
-    organizer: 'EventHub',
+    organizer: 'MeetGrid',
     description: 'Partials, циклы, условия и передача данных из контроллера в шаблон.'
   }
 ];

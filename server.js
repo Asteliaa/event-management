@@ -7,7 +7,7 @@ const app = require('./app');
 const PORT = Number(process.env.PORT) || 3000;
 
 const server = app.listen(PORT, () => {
-  console.log(`EventHub (ПЗ1) запущен: http://localhost:${PORT}`);
+  console.log(`MeetGrid (ПЗ1) запущен: http://localhost:${PORT}`);
   console.log(`Режим организатора: http://localhost:${PORT}/?auth=1`);
 });
 

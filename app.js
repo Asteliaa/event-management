@@ -31,7 +31,7 @@ app.set('query parser', 'simple');
 app.locals.formatDate = formatDate;
 app.locals.EVENT_TYPES = EVENT_TYPES;
 app.locals.EVENT_FORMATS = EVENT_FORMATS;
-app.locals.siteName = 'EventHub';
+app.locals.siteName = 'MeetGrid';
 
 // 1. Общие заголовки для всех ответов
 app.use(securityHeaders);

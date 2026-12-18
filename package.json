@@ -1,5 +1,5 @@
 {
-  "name": "eventhub-pz1",
+  "name": "meetgrid-pz1",
   "version": "1.0.0",
   "description": "ПЗ1: Middleware и шаблонизаторы. Express + EJS, каталог конференций, вебинаров и встреч",
   "main": "server.js",

@@ -3,7 +3,7 @@
  * Стандартный X-Powered-By: Express отключен в app.js и заменен своим.
  */
 function securityHeaders(req, res, next) {
-  res.setHeader('X-Powered-By', 'EventHub PZ1');
+  res.setHeader('X-Powered-By', 'MeetGrid PZ1');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'same-origin');

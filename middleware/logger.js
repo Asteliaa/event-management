@@ -13,7 +13,7 @@ const SILENT = process.env.NODE_ENV === 'test';
 const MAX_URL = 200;
 
 // Убираем управляющие символы и ограничиваем длину, чтобы через URL
-// нельзя было подделать строки журнала или засорить файл огромным адресом.
+// нельзя было подделать записи журнала или засорить таблицу огромным адресом.
 function safeUrl(url) {
   const clean = String(url).replace(/[\u0000-\u001F\u007F]/g, '?');
   return clean.length > MAX_URL ? `${clean.slice(0, MAX_URL)}…` : clean;

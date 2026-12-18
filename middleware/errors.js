@@ -63,7 +63,7 @@ function errorHandler(err, req, res, next) {
       // Сетевая ошибка подключения к базе данных
       system = `${c.code} (${c.syscall} ${c.address}:${c.port})`;
     } else if (c && c.syscall) {
-      // Ошибка файловой системы (журнал)
+      // Ошибка файловой системы
       system = `${c.code} (${c.syscall} ${path.relative(process.cwd(), c.path || '') || '.'})`;
     } else if (c) {
       // Ошибка базы данных: код PostgreSQL или сетевой код и текст драйвера

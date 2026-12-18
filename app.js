@@ -39,7 +39,7 @@ app.use(securityHeaders);
 app.use(express.static(path.join(__dirname, 'public'), { index: false, maxAge: '1h' }));
 // 3. Имитация авторизации: req.user = Организатор или Гость
 app.use(simulateAuth);
-// 4. Логирование запросов в файл журнала
+// 4. Логирование запросов в таблицу logs базы данных
 app.use(requestLogger);
 // 5. Маршруты страниц
 app.use('/', pagesRouter);

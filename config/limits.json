@@ -1,0 +1,13 @@
+{
+  "fields": {
+    "title": { "max": 120 },
+    "location": { "max": 150 },
+    "organizer": { "max": 80 },
+    "description": { "max": 1000 },
+    "capacity": { "min": 1, "max": 10000, "maxLength": 5 },
+    "search": { "max": 100 }
+  },
+  "maxEvents": 500,
+  "logUrlMax": 200,
+  "form": { "bodyLimit": "20kb", "parameterLimit": 30 }
+}

@@ -10,7 +10,8 @@
 const logs = require('../data/logs');
 
 const SILENT = process.env.NODE_ENV === 'test';
-const MAX_URL = 200;
+const { CONFIG } = require('../utils/constants');
+const MAX_URL = CONFIG.logUrlMax;
 
 // Убираем управляющие символы и ограничиваем длину, чтобы через URL
 // нельзя было подделать записи журнала или засорить таблицу огромным адресом.

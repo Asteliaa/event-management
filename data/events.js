@@ -12,7 +12,8 @@ const db = require('./db');
 
 // Максимальное число записей: защита от переполнения базы
 // при многократной отправке формы.
-const MAX_EVENTS = 500;
+const { CONFIG } = require('../utils/constants');
+const MAX_EVENTS = CONFIG.maxEvents;
 
 const seed = [
   {

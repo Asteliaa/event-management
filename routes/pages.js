@@ -13,6 +13,7 @@ const ctrl = require('../controllers/eventController');
 const { requireAuth, safeNext } = require('../middleware/auth');
 const { methodNotAllowed } = require('../middleware/errors');
 const asyncHandler = require('../utils/asyncHandler');
+const { CONFIG } = require('../utils/constants');
 
 const router = express.Router();
 
@@ -33,7 +34,7 @@ router.route('/item/:id/delete')
 // затем разбор формы, затем контроллер
 router.route('/add')
   .get(requireAuth, ctrl.showForm)
-  .post(requireAuth, express.urlencoded({ extended: false, limit: '20kb', parameterLimit: 30 }), asyncHandler(ctrl.create))
+  .post(requireAuth, express.urlencoded({ extended: false, limit: CONFIG.form.bodyLimit, parameterLimit: CONFIG.form.parameterLimit }), asyncHandler(ctrl.create))
   .all(methodNotAllowed('GET, HEAD, POST'));
 
 router.route('/login')

@@ -1,4 +1,10 @@
-/** Справочники и ограничения длины полей. */
+/**
+ * Справочники типов и форматов мероприятий.
+ * Ограничения полей и запросов вынесены в файл config/limits.json,
+ * чтобы их можно было менять без правки кода.
+ */
+const CONFIG = require('../config/limits.json');
+
 const EVENT_TYPES = {
   conference: 'Конференция',
   webinar: 'Вебинар',
@@ -10,14 +16,6 @@ const EVENT_FORMATS = {
   online: 'Онлайн'
 };
 
-const LIMITS = {
-  title: { max: 120 },
-  location: { max: 150 },
-  organizer: { max: 80 },
-  description: { max: 1000 },
-  // maxLength – сколько символов можно ввести в поле количества мест
-  capacity: { min: 1, max: 10000, maxLength: 5 },
-  search: { max: 100 }
-};
+const LIMITS = CONFIG.fields;
 
-module.exports = { EVENT_TYPES, EVENT_FORMATS, LIMITS };
+module.exports = { EVENT_TYPES, EVENT_FORMATS, LIMITS, CONFIG };

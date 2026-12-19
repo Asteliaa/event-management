@@ -1,7 +1,7 @@
 /**
- * Контроллер мероприятий: получает данные из PostgreSQL (data/events.js)
- * и передает их в EJS-шаблоны через res.render().
- * Функции асинхронные: ошибки базы данных передаются в обработчик ошибок через asyncHandler.
+ * Обработчики страниц мероприятий. Данные берутся из data/events.js
+ * и передаются в шаблоны через res.render().
+ * Ошибки базы попадают в обработчик ошибок через asyncHandler.
  */
 const store = require('../data/events');
 const { validateEvent } = require('../utils/validateEvent');
@@ -125,8 +125,7 @@ async function remove(req, res) {
   res.redirect(303, '/?auth=1&deleted=1');
 }
 
-// GET /logs – последние 100 записей журнала запросов из таблицы logs.
-// Асинхронная функция: ошибка базы попадает в обработчик ошибок через asyncHandler.
+// GET /logs – последние 100 записей журнала
 async function logs(req, res) {
   const rows = await logStore.last(100);
   res.render('logs', { title: 'Журнал запросов', rows });

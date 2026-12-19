@@ -1,28 +1,20 @@
 /**
- * Логирующее middleware.
- * 1) При поступлении запроса записывает в таблицу logs базы PostgreSQL
- *    метод и URL, время записи ставит база. Если записать нельзя,
- *    передает ошибку в next() – ее покажет страница 500, а действие
- *    (например, добавление мероприятия) не выполняется.
- * 2) После отправки ответа выводит в консоль метод, URL, время,
- *    код ответа и длительность обработки.
+ * Журнал запросов. Запрос идет дальше только после записи в таблицу logs,
+ * поэтому при сбое журнала добавление или удаление не выполняется.
+ * В консоль строка выводится после ответа, когда известны код и длительность.
  */
 const logs = require('../data/logs');
 
 const SILENT = process.env.NODE_ENV === 'test';
-const { CONFIG } = require('../utils/constants');
-const MAX_URL = CONFIG.logUrlMax;
+const MAX_URL = require('../utils/constants').CONFIG.logUrlMax;
 
-// Убираем управляющие символы и ограничиваем длину, чтобы через URL
-// нельзя было подделать записи журнала или засорить таблицу огромным адресом.
+// Перевод строки в URL не подделает запись журнала, длинный адрес обрезается
 function safeUrl(url) {
   const clean = String(url).replace(/[\u0000-\u001F\u007F]/g, '?');
   return clean.length > MAX_URL ? `${clean.slice(0, MAX_URL)}…` : clean;
 }
 
-function pad(n) {
-  return String(n).padStart(2, '0');
-}
+const pad = (n) => String(n).padStart(2, '0');
 
 function stamp(d) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ` +

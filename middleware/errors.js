@@ -1,10 +1,6 @@
 /**
- * Обработка ошибок.
- * notFound      – 404 для всех необработанных адресов (подключается после маршрутов);
- * methodNotAllowed – 405 для известного адреса с неподдерживаемым методом;
- * errorHandler  – middleware с четырьмя параметрами (err, req, res, next),
- *                 ловит все ошибки приложения: 4xx показывает как ошибку запроса,
- *                 остальное – как 500 с записью в журнал.
+ * Страницы 404, 405 и общий обработчик ошибок.
+ * Express узнает обработчик ошибок по четырем параметрам (err, req, res, next).
  */
 const crypto = require('crypto');
 const path = require('path');
@@ -37,9 +33,8 @@ const CLIENT_MESSAGES = {
   'request.aborted': 'Запрос был прерван.'
 };
 
-// eslint-disable-next-line no-unused-vars
 function errorHandler(err, req, res, next) {
-  // Если ответ уже начал отправляться, передаем ошибку стандартному обработчику Express
+  // Заголовки уже ушли клиенту, отрисовать страницу поверх ответа нельзя
   if (res.headersSent) return next(err);
 
   const status = Number(err.status || err.statusCode) || 500;

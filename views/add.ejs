@@ -9,7 +9,7 @@
 
 <section class="card form-card">
   <h1>Новое мероприятие</h1>
-  <p class="muted">Поля, отмеченные *, обязательны. Длина полей ограничена, данные повторно проверяются на сервере.</p>
+  <p class="muted">Поля со звездочкой обязательны</p>
 
   <% if (formError) { %>
     <div class="alert alert--error" role="alert"><%= formError %></div>
@@ -19,7 +19,7 @@
     <label class="field field--full <%= errors.title ? 'has-error' : '' %>">
       <span>Название *</span>
       <input type="text" name="title" value="<%= val('title') %>" required maxlength="<%= limits.title.max %>"
-             placeholder="Например: Конференция «Веб-технологии»" <%- invalid('title') %>>
+             placeholder="Конференция «Веб-технологии»" <%- invalid('title') %>>
       <%- include('partials/fieldError', { name: 'title' }) %>
     </label>
 

@@ -44,6 +44,27 @@ npm run dev
 npm test
 ```
 
+## Просмотр базы в pgAdmin
+
+1. В pgAdmin: правой кнопкой по Servers → Register → Server.
+2. Вкладка General: имя любое, например `MeetGrid`.
+3. Вкладка Connection: Host `localhost`, Port `5432`, Maintenance database `meetgrid_pz1`,
+   Username `postgres`, Password – тот же, что в `DATABASE_URL` файла `.env`.
+4. Таблицы: Servers → MeetGrid → Databases → meetgrid_pz1 → Schemas → public → Tables
+   (`events` и `logs`). Правой кнопкой по таблице → View/Edit Data → All Rows.
+
+Запросы для проверки (Tools → Query Tool):
+
+```sql
+SELECT * FROM events ORDER BY id;               -- мероприятия
+SELECT * FROM logs ORDER BY id DESC LIMIT 20;   -- последние записи журнала
+DROP TABLE logs;  -- при следующем запросе к сайту таблица создается заново
+```
+
+Страница 500: остановить службу PostgreSQL (Windows: `services.msc` → `postgresql-x64-16` → Остановить,
+или `net stop postgresql-x64-16` в консоли от имени администратора) и открыть любую страницу сайта.
+После запуска службы сайт снова работает без перезапуска сервера.
+
 ## Маршруты
 
 | Метод | Адрес | Что делает |

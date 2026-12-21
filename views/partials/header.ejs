@@ -26,11 +26,7 @@
       </nav>
       <div class="user <%= isOrganizer ? 'user--organizer' : 'user--guest' %>">
         <span class="user__name"><%= currentUser.name %></span>
-        <% if (isOrganizer) { %>
-          <a class="btn btn--ghost btn--sm" href="/">Выйти</a>
-        <% } else { %>
-          <a class="btn btn--ghost btn--sm" href="/login">Войти</a>
-        <% } %>
+        <a class="btn btn--ghost btn--sm" href="<%= isOrganizer ? '/' : '/login' %>"><%= isOrganizer ? 'Выйти' : 'Войти' %></a>
       </div>
     </div>
   </header>

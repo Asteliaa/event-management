@@ -23,7 +23,7 @@ function simulateAuth(req, res, next) {
 function requireAuth(req, res, next) {
   if (req.user && req.user.role === 'organizer') return next();
   res.status(403).render('403', {
-    title: 'Доступ запрещен',
+    title: 'Доступ запрещён',
     loginPath: '/login?next=' + encodeURIComponent(req.method === 'GET' ? req.path : '/')
   });
 }

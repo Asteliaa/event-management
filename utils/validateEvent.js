@@ -99,7 +99,7 @@ function validateEvent(body) {
   const capacity = checkFormatted(src.capacity, {
     maxLength,
     test: (v) => INT_RE.test(v) && Number(v) >= min && Number(v) <= max
-  }, 'Укажите количество мест', `Количество мест – целое число от ${min} до ${max}`);
+  }, 'Укажите количество мест', `Количество мест – целое число от ${min} до ${max.toLocaleString("ru-RU")}`);
   if (!capacity.error) capacity.value = Number(capacity.value);
   put('capacity', capacity);
 

@@ -139,7 +139,7 @@ describe('Журнал записать нельзя – страница 500, �
 describe('Страница журнала GET /logs', () => {
   test('гость получает 403', async () => {
     const res = await request(app).get('/logs').expect(403);
-    assert.match(res.text, /Доступ запрещен/);
+    assert.match(res.text, /Доступ запрещён/);
   });
 
   test('организатор видит записи, новые сверху', async () => {

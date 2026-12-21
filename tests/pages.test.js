@@ -122,7 +122,7 @@ describe('Детальная страница GET /item/:id', () => {
 describe('Имитация авторизации', () => {
   test('гость на /add → 403 со ссылкой на вход', async () => {
     const res = await request(app).get('/add').expect(403);
-    assert.match(res.text, /Доступ запрещен/);
+    assert.match(res.text, /Доступ запрещён/);
     assert.match(res.text, /href="\/login\?next=%2Fadd"/);
     assert.doesNotMatch(res.text, /name="title"/);
   });

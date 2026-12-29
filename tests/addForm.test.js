@@ -1,7 +1,8 @@
 const { test, describe, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const { daysFromNow, validForm, encode, fillToLimit } = require('./helpers');
-const { nowTime } = require('../utils/dates');
+const { nowTime, yearsAheadISO } = require('../utils/dates');
+const { LIMITS } = require('../utils/constants');
 const request = require('supertest');
 const app = require('../app');
 const store = require('../data/events');
@@ -158,6 +159,17 @@ describe('Дата и время', () => {
   test('в форме у даты стоит min = сегодня', async () => {
     const res = await request(app).get('/add?auth=1').expect(200);
     assert.match(res.text, new RegExp(`name="date"[^>]*min="${daysFromNow(0)}"`));
+  });
+  test('дата 9999-12-31 отклоняется', () => expectFieldError(validForm({ date: '9999-12-31' }), 'date', /не позже/));
+  test(`дата позже чем через ${LIMITS.date.maxYearsAhead} года отклоняется`, () =>
+    expectFieldError(validForm({ date: daysFromNow(1, LIMITS.date.maxYearsAhead) }), 'date', /не позже/));
+  test('последний допустимый день принимается', async () => {
+    await post(validForm({ date: yearsAheadISO(LIMITS.date.maxYearsAhead) })).expect(303);
+  });
+  test('в форме у даты стоит max = последний допустимый день', async () => {
+    const res = await request(app).get('/add?auth=1').expect(200);
+    assert.match(res.text, new RegExp(`name="date"[^>]*max="${yearsAheadISO(LIMITS.date.maxYearsAhead)}"`));
+    assert.doesNotMatch(res.text, /9999-12-31/);
   });
   for (const date of ['abc', '2027-1-5', '05.01.2027', '2027/01/05', '20270105', '2027-01-05T10:00', '+02027-01-05']) {
     test(`формат даты "${date}"`, () => expectFieldError(validForm({ date }), 'date', /Некорректная/));

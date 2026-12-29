@@ -1,5 +1,5 @@
 const { EVENT_TYPES, EVENT_FORMATS, LIMITS } = require('./constants');
-const { todayISO, nowTime } = require('./dates');
+const { todayISO, nowTime, yearsAheadISO, toRuDate } = require('./dates');
 
 const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
@@ -67,7 +67,9 @@ function validateEvent(body) {
     'Укажите время начала', 'Время в формате ЧЧ:ММ'));
   if (!errors.date) {
     const today = todayISO();
+    const latest = yearsAheadISO(LIMITS.date.maxYearsAhead);
     if (data.date < today) errors.date = 'Дата мероприятия уже прошла';
+    else if (data.date > latest) errors.date = `Дата мероприятия – не позже ${toRuDate(latest)}`;
     else if (data.date === today && !errors.time && data.time <= nowTime()) {
       errors.time = 'Время начала уже прошло';
     }

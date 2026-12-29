@@ -4,6 +4,7 @@
     "location": { "max": 150 },
     "organizer": { "max": 80 },
     "description": { "max": 1000 },
+    "date": { "maxYearsAhead": 2 },
     "capacity": { "min": 1, "max": 10000, "maxLength": 5 },
     "search": { "max": 100 }
   },

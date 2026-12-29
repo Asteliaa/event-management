@@ -26,7 +26,7 @@ describe('PostgreSQL', () => {
       await db.query('ALTER TABLE events_renamed RENAME TO events');
     }
     const res = await request(app).get('/').expect(200);
-    assert.match(res.text, /Показано: 4 из 4/);
+    assert.match(res.text, /Всего в каталоге: 4\./);
   });
 
   test('без таблицы events форма добавления и вход открываются', async () => {
@@ -75,7 +75,7 @@ describe('PostgreSQL', () => {
 
   test('поиск по кириллице без учета регистра выполняется в базе', async () => {
     const res = await request(app).get('/?q=ВЕБИНАР').expect(200);
-    assert.match(res.text, /Показано: 2 из 4/);
+    assert.match(res.text, /Найдено мероприятий: 2 из 4\./);
   });
 
   test('ограничения длины продублированы в таблице', async () => {

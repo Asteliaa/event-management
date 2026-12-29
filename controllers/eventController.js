@@ -1,7 +1,7 @@
 const store = require('../data/events');
 const { validateEvent } = require('../utils/validateEvent');
 const { EVENT_TYPES, EVENT_FORMATS, LIMITS } = require('../utils/constants');
-const { todayISO } = require('../utils/dates');
+const { todayISO, yearsAheadISO, toRuDate } = require('../utils/dates');
 const logStore = require('../data/logs');
 
 const ID_RE = /^[1-9]\d{0,8}$/;
@@ -72,7 +72,9 @@ function renderForm(res, status, values, errors, formError) {
     types: EVENT_TYPES,
     formats: EVENT_FORMATS,
     limits: LIMITS,
-    today: todayISO()
+    today: todayISO(),
+    maxDate: yearsAheadISO(LIMITS.date.maxYearsAhead),
+    toRuDate
   });
 }
 

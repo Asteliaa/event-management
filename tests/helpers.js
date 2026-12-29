@@ -10,8 +10,9 @@ process.env.DB_SCHEMA = 't_' + require('path').basename(process.argv[1] || 'x', 
   .toLowerCase().replace(/[^a-z0-9_]/g, '_').slice(0, 30);
 const { toISODate } = require('../utils/dates');
 
-function daysFromNow(n) {
+function daysFromNow(n, years = 0) {
   const d = new Date();
+  d.setFullYear(d.getFullYear() + years);
   d.setDate(d.getDate() + n);
   return toISODate(d);
 }

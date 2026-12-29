@@ -50,6 +50,9 @@
     <p class="muted">Измените условия поиска или сбросьте фильтр.</p>
   </div>
 <% } else { %>
+  <% if (filters.q || filters.type) { %>
+    <p class="muted results-count">Найдено мероприятий: <%= events.length %> из <%= total %>.</p>
+  <% } %>
   <div class="table-wrap">
     <table class="table table--events">
       <thead>
@@ -85,7 +88,6 @@
       </tbody>
     </table>
   </div>
-  <p class="muted small">Показано: <%= events.length %> из <%= total %>.</p>
 <% } %>
 
 <%- include('partials/footer') %>

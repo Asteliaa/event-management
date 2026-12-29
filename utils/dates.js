@@ -6,6 +6,14 @@ function toISODate(d) {
 
 const todayISO = () => toISODate(new Date());
 
+function yearsAheadISO(years) {
+  const d = new Date();
+  d.setFullYear(d.getFullYear() + years);
+  return toISODate(d);
+}
+
+const toRuDate = (iso) => String(iso).split('-').reverse().join('.');
+
 const nowTime = () => {
   const d = new Date();
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -22,4 +30,4 @@ function formatDate(iso) {
   return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}, ${WEEKDAYS[d.getDay()]}`;
 }
 
-module.exports = { todayISO, nowTime, formatDate, toISODate };
+module.exports = { todayISO, nowTime, formatDate, toISODate, yearsAheadISO, toRuDate };

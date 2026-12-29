@@ -85,6 +85,10 @@ async function insertSeed(client) {
 
 const SCHEMA_RE = /^[a-z_][a-z0-9_]{0,40}$/;
 
+const MISSING = 'Таблица мероприятий не найдена в базе данных: возможно, ее удалили или переименовали.';
+
+const missingTable = (err) => (err.code === '42P01' ? new db.DbError(MISSING, err.cause || err) : err);
+
 let ready = null;
 
 function ensureReady() {
@@ -112,10 +116,7 @@ async function run(text, params) {
   try {
     return await db.query(text, params);
   } catch (err) {
-    if (err.code !== '42P01') throw err;
-    ready = null;
-    await ensureReady();
-    return db.query(text, params);
+    throw missingTable(err);
   }
 }
 
@@ -158,6 +159,8 @@ async function add(data) {
     if (rows[0].n >= MAX_EVENTS) return null;
     const res = await client.query(INSERT, values(data));
     return res.rows[0];
+  }).catch((err) => {
+    throw missingTable(err);
   });
 }
 
@@ -171,6 +174,8 @@ async function reset() {
   await db.transaction(async (client) => {
     await client.query('TRUNCATE events RESTART IDENTITY');
     await insertSeed(client);
+  }).catch((err) => {
+    throw missingTable(err);
   });
 }
 

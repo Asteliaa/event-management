@@ -29,15 +29,34 @@ describe('PostgreSQL остановлен', () => {
     assert.match(res.text, DOWN);
   });
 
-  test('журнал запросов в базе обязателен: вход, форма и 404 тоже дают 500', async () => {
-    for (const path of ['/login', '/add?auth=1', '/nope', '/logs?auth=1']) {
-      const res = await request(app).get(path).expect(500);
-      assert.match(res.text, DOWN);
-    }
+  test('страница входа открывается гостю и организатору', async () => {
+    let res = await request(app).get('/login').expect(200);
+    assert.match(res.text, /Войти как организатор/);
+    res = await request(app).get('/?auth=1').expect(500);
+    assert.match(res.text, /Организатор/);
   });
 
-  test('ошибка формы тоже не обрабатывается без журнала', async () => {
-    await request(app).post('/add?auth=1').type('form').send('title=').expect(500);
+  test('форма добавления открывается организатору с предупреждением о журнале', async () => {
+    const res = await request(app).get('/add?auth=1').expect(200);
+    assert.match(res.text, /name="title"/);
+    assert.match(res.text, /Журнал запросов сейчас недоступен/);
+  });
+
+  test('гость получает 403, неизвестный адрес – 404', async () => {
+    const res = await request(app).get('/add').expect(403);
+    assert.doesNotMatch(res.text, /Журнал запросов сейчас недоступен/);
+    await request(app).get('/nope').expect(404);
+  });
+
+  test('журнал запросов без базы недоступен → 500', async () => {
+    const res = await request(app).get('/logs?auth=1').expect(500);
+    assert.match(res.text, DOWN);
+  });
+
+  test('отправка формы без журнала не обрабатывается', async () => {
+    const res = await request(app).post('/add?auth=1').type('form').send('title=').expect(500);
+    assert.match(res.text, /Действие не выполнено/);
+    assert.doesNotMatch(res.text, /Журнал запросов сейчас недоступен/);
   });
 
   test('стили отдаются и без базы (статика стоит до журнала)', async () => {

@@ -76,11 +76,43 @@ describe('Запись журнала в базу', () => {
   });
 });
 
-describe('Восстановление таблицы журнала', () => {
-  test('таблицу logs удалили во время работы – создается заново', async () => {
-    await db.query('DROP TABLE logs');
+describe('Таблица журнала переименована или удалена', () => {
+  test('таблица не создается заново, журнал показывает понятную ошибку', async () => {
+    await db.query('DROP TABLE IF EXISTS logs_renamed');
+    await db.query('ALTER TABLE logs RENAME TO logs_renamed');
+    try {
+      const res = await request(app).get('/logs?auth=1').expect(500);
+      assert.match(res.text, /Таблица журнала запросов не найдена/);
+      assert.doesNotMatch(res.text, /42P01|relation|logs_renamed/);
+      const { rows } = await db.query("SELECT to_regclass('logs') AS t");
+      assert.equal(rows[0].t, null);
+    } finally {
+      await db.query('ALTER TABLE logs_renamed RENAME TO logs');
+    }
+  });
+
+  test('без таблицы журнала просмотр работает, а добавление и удаление – нет', async () => {
+    await db.query('DROP TABLE IF EXISTS logs_renamed');
+    await db.query('ALTER TABLE logs RENAME TO logs_renamed');
+    try {
+      const page = await request(app).get('/?auth=1').expect(200);
+      assert.match(page.text, /Журнал запросов сейчас недоступен/);
+      const res = await request(app).post('/add?auth=1').type('form').send(encode(validForm())).expect(500);
+      assert.match(res.text, /Действие не выполнено.*Таблица журнала запросов не найдена/s);
+      await request(app).post('/item/1/delete?auth=1').expect(500);
+      assert.equal(await store.count(), 4);
+    } finally {
+      await db.query('ALTER TABLE logs_renamed RENAME TO logs');
+    }
+  });
+
+  test('после возврата имени журнал снова пишется (без перезапуска)', async () => {
+    await db.query('DROP TABLE IF EXISTS logs_renamed');
+    await db.query('ALTER TABLE logs RENAME TO logs_renamed');
     await request(app).get('/').expect(200);
-    assert.equal(await logs.count(), 1);
+    await db.query('ALTER TABLE logs_renamed RENAME TO logs');
+    await request(app).get('/item/1').expect(200);
+    assert.equal((await lastRow()).url, '/item/1');
   });
 
   test('таблицу очистили – журнал продолжает писаться', async () => {
@@ -91,11 +123,25 @@ describe('Восстановление таблицы журнала', () => {
   });
 });
 
-describe('Журнал записать нельзя – страница 500, действие не выполняется', () => {
-  test('главная → 500 с понятным сообщением без системного текста', async () => {
+describe('Журнал записать нельзя – просмотр работает, изменения не выполняются', () => {
+  test('главная открывается, организатор видит предупреждение, запись не появляется', async () => {
     await breakJournal();
-    const res = await request(app).get('/').expect(500);
+    const res = await request(app).get('/?auth=1').expect(200);
+    assert.match(res.text, /Журнал запросов сейчас недоступен/);
+    assert.equal(await logs.count(), 0);
+  });
+
+  test('гость предупреждение не видит', async () => {
+    await breakJournal();
+    const res = await request(app).get('/').expect(200);
+    assert.doesNotMatch(res.text, /Журнал запросов сейчас недоступен/);
+  });
+
+  test('отправка формы → 500 с понятным сообщением без системного текста', async () => {
+    await breakJournal();
+    const res = await request(app).post('/add?auth=1').type('form').send(encode(validForm())).expect(500);
     assert.match(res.text, /Внутренняя ошибка сервера/);
+    assert.match(res.text, /Действие не выполнено/);
     assert.doesNotMatch(res.text, /journal is broken|pz1_fail|stack/);
   });
 
@@ -113,7 +159,7 @@ describe('Журнал записать нельзя – страница 500, �
 
   test('на странице 500 организатор остается организатором', async () => {
     await breakJournal();
-    const res = await request(app).get('/?auth=1').expect(500);
+    const res = await request(app).post('/item/1/delete?auth=1').expect(500);
     assert.match(res.text, /Организатор/);
   });
 
@@ -122,11 +168,12 @@ describe('Журнал записать нельзя – страница 500, �
     await request(app).get('/css/style.css').expect(200);
   });
 
-  test('сайт снова работает, как только журнал починили (без перезапуска)', async () => {
+  test('добавление снова работает, как только журнал починили (без перезапуска)', async () => {
     await breakJournal();
-    await request(app).get('/').expect(500);
+    await request(app).post('/add?auth=1').type('form').send(encode(validForm())).expect(500);
     await repairJournal();
-    await request(app).get('/').expect(200);
+    await request(app).post('/add?auth=1').type('form').send(encode(validForm())).expect(303);
+    assert.equal(await store.count(), 5);
   });
 });
 

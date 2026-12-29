@@ -8,6 +8,8 @@ const CREATE_TABLE = `
     created_at TIMESTAMPTZ  NOT NULL DEFAULT now()
   )`;
 
+const MISSING = 'Таблица журнала запросов не найдена в базе данных: возможно, ее удалили или переименовали.';
+
 let ready = null;
 
 function ensureReady() {
@@ -28,10 +30,7 @@ async function run(text, params) {
   try {
     return await db.query(text, params);
   } catch (err) {
-    if (err.code !== '42P01') throw err;
-    ready = null;
-    await ensureReady();
-    return db.query(text, params);
+    throw err.code === '42P01' ? new db.DbError(MISSING, err.cause || err) : err;
   }
 }
 

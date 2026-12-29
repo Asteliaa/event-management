@@ -30,3 +30,6 @@
     </div>
   </header>
   <main class="container">
+    <% if (locals.journalUnavailable && isOrganizer) { %>
+      <div class="alert alert--warning" role="status">Журнал запросов сейчас недоступен, этот запрос в него не записан. Просмотр работает, но добавить или удалить мероприятие не получится, пока журнал не восстановится.</div>
+    <% } %>

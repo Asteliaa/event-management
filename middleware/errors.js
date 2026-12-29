@@ -56,6 +56,7 @@ function errorHandler(err, req, res, next) {
     }
     console.error(`[ОШИБКА ${incident}] ${req.method} ${req.originalUrl}: ${err.message}\n  причина: ${system}`);
   }
+  res.locals.journalUnavailable = false;
   res.status(500).render('500', {
     title: 'Ошибка сервера',
     incident,

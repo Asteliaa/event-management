@@ -1,6 +1,6 @@
 const { test, describe, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
-require('./helpers');
+const { validForm, encode } = require('./helpers');
 const request = require('supertest');
 const app = require('../app');
 const store = require('../data/events');
@@ -9,11 +9,35 @@ const db = require('../data/db');
 beforeEach(() => store.reset());
 
 describe('PostgreSQL', () => {
-  test('таблицу events удалили во время работы – создается заново с начальными данными', async () => {
-    await db.query('DROP TABLE events');
+  test('таблицу events переименовали – она не создается заново, показывается понятная ошибка', async () => {
+    await db.query('DROP TABLE IF EXISTS events_renamed');
+    await db.query('ALTER TABLE events RENAME TO events_renamed');
+    try {
+      for (const path of ['/', '/item/1']) {
+        const res = await request(app).get(path).expect(500);
+        assert.match(res.text, /Таблица мероприятий не найдена/);
+        assert.doesNotMatch(res.text, /42P01|relation|events_renamed/);
+      }
+      const res = await request(app).post('/add?auth=1').type('form').send(encode(validForm())).expect(500);
+      assert.match(res.text, /Таблица мероприятий не найдена/);
+      const { rows } = await db.query("SELECT to_regclass('events') AS t");
+      assert.equal(rows[0].t, null);
+    } finally {
+      await db.query('ALTER TABLE events_renamed RENAME TO events');
+    }
     const res = await request(app).get('/').expect(200);
-    assert.match(res.text, /Веб-технологии 2026/);
-    assert.equal(await store.count(), 4);
+    assert.match(res.text, /Показано: 4 из 4/);
+  });
+
+  test('без таблицы events форма добавления и вход открываются', async () => {
+    await db.query('DROP TABLE IF EXISTS events_renamed');
+    await db.query('ALTER TABLE events RENAME TO events_renamed');
+    try {
+      await request(app).get('/add?auth=1').expect(200);
+      await request(app).get('/login').expect(200);
+    } finally {
+      await db.query('ALTER TABLE events_renamed RENAME TO events');
+    }
   });
 
   test('таблицу очистили – сайт показывает пустой список, а не ошибку', async () => {
@@ -63,7 +87,6 @@ describe('PostgreSQL', () => {
   });
 
   test('100 одновременных добавлений – все записи сохранены, номера не повторяются', async () => {
-    const { validForm, encode } = require('./helpers');
     const results = await Promise.all(Array.from({ length: 100 }, (_, i) =>
       request(app).post('/add?auth=1').type('form').send(encode(validForm({ title: 'Параллельно ' + i })))));
     assert.ok(results.every((r) => r.status === 303));

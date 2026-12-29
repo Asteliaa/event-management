@@ -23,7 +23,7 @@ app.locals.EVENT_FORMATS = EVENT_FORMATS;
 app.locals.siteName = 'MeetGrid';
 
 app.use(securityHeaders);
-app.use(express.static(path.join(__dirname, 'public'), { index: false, maxAge: '1h' }));
+app.use(express.static(path.join(__dirname, 'public'), { index: false, maxAge: 0 }));
 app.use(simulateAuth);
 app.use(requestLogger);
 app.use('/', pagesRouter);

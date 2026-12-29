@@ -11,7 +11,10 @@ const server = app.listen(PORT, () => {
   console.log(`Режим организатора: http://localhost:${PORT}/?auth=1`);
   Promise.all([store.init(), logs.init()])
     .then(() => console.log('PostgreSQL: подключение установлено, таблицы events и logs готовы'))
-    .catch((err) => console.error(`PostgreSQL: ${err.userMessage || err.message}`));
+    .catch((err) => {
+      const hint = err.code === '42P01' ? ' Создать таблицы: npm run db:create' : '';
+      console.error(`PostgreSQL: ${err.userMessage || err.message}${hint}`);
+    });
 });
 
 server.on('error', (err) => {

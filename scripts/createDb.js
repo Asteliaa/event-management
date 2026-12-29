@@ -1,5 +1,6 @@
 require('dotenv').config({ quiet: true });
 const { Client } = require('pg');
+const { createTables } = require('../data/setup');
 
 const urls = [process.env.DATABASE_URL, process.env.TEST_DATABASE_URL].filter(Boolean);
 
@@ -27,8 +28,13 @@ async function create(connectionString) {
     console.error('Задайте DATABASE_URL в файле .env (образец – .env.example)');
     process.exit(1);
   }
-  for (const u of urls) await create(u);
+  for (const u of urls) {
+    await create(u);
+    const name = decodeURIComponent(new URL(u).pathname.slice(1));
+    const { seeded } = await createTables(u);
+    console.log(`Таблицы events и logs в «${name}» готовы${seeded ? ', добавлены начальные мероприятия' : ''}`);
+  }
 })().catch((err) => {
-  console.error(`Не удалось создать базу: ${err.message}`);
+  console.error(`Не удалось создать базу или таблицы: ${err.message}`);
   process.exit(1);
 });

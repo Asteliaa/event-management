@@ -29,6 +29,34 @@ describe('PostgreSQL', () => {
     assert.match(res.text, /Всего в каталоге: 4\./);
   });
 
+  test('запуск сервера не создает пропавшую таблицу events, а сообщает о ней', async () => {
+    await db.query('DROP TABLE IF EXISTS events_renamed');
+    await db.query('ALTER TABLE events RENAME TO events_renamed');
+    try {
+      await assert.rejects(store.init(), /Таблица мероприятий не найдена/);
+      const { rows } = await db.query("SELECT to_regclass('events') AS t");
+      assert.equal(rows[0].t, null);
+    } finally {
+      await db.query('ALTER TABLE events_renamed RENAME TO events');
+    }
+    await store.init();
+  });
+
+  test('npm run db:create создает обе таблицы с начальными данными и не дублирует их', async () => {
+    const { createTables } = require('../data/setup');
+    const schema = 't_setup_check';
+    await db.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
+    try {
+      assert.deepEqual(await createTables(process.env.DATABASE_URL, schema), { seeded: true });
+      assert.deepEqual(await createTables(process.env.DATABASE_URL, schema), { seeded: false });
+      const { rows } = await db.query(`SELECT (SELECT count(*)::int FROM ${schema}.events) AS e,
+        (SELECT count(*)::int FROM ${schema}.logs) AS l`);
+      assert.deepEqual(rows[0], { e: 4, l: 0 });
+    } finally {
+      await db.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
+    }
+  });
+
   test('без таблицы events форма добавления и вход открываются', async () => {
     await db.query('DROP TABLE IF EXISTS events_renamed');
     await db.query('ALTER TABLE events RENAME TO events_renamed');

@@ -83,36 +83,27 @@ async function insertSeed(client) {
   }
 }
 
-const SCHEMA_RE = /^[a-z_][a-z0-9_]{0,40}$/;
-
-const MISSING = 'Таблица мероприятий не найдена в базе данных: возможно, ее удалили или переименовали.';
+const MISSING = 'Таблица мероприятий не найдена в базе данных: ее не создали, удалили или переименовали.';
 
 const missingTable = (err) => (err.code === '42P01' ? new db.DbError(MISSING, err.cause || err) : err);
 
-let ready = null;
+async function createTable(client) {
+  await client.query(CREATE_TABLE);
+  await client.query('ALTER TABLE events ALTER COLUMN created_at SET DEFAULT clock_timestamp()');
+  const { rows } = await client.query('SELECT count(*)::int AS n FROM events');
+  if (rows[0].n > 0) return false;
+  await insertSeed(client);
+  return true;
+}
 
-function ensureReady() {
-  if (!ready) {
-    ready = db.transaction(async (client) => {
-      await client.query('SELECT pg_advisory_xact_lock(2101)');
-      const schema = process.env.DB_SCHEMA;
-      if (schema && SCHEMA_RE.test(schema)) await client.query(`CREATE SCHEMA IF NOT EXISTS ${schema}`);
-      await client.query(CREATE_TABLE);
-      await client.query('ALTER TABLE events ALTER COLUMN created_at SET DEFAULT clock_timestamp()');
-      const { rows } = await client.query('SELECT count(*)::int AS n FROM events');
-      if (rows[0].n === 0) {
-        await insertSeed(client);
-      }
-    }).catch((err) => {
-      ready = null;
-      throw err;
-    });
+async function init() {
+  const { rows } = await db.query("SELECT to_regclass('events') AS t");
+  if (!rows[0].t) {
+    throw missingTable(Object.assign(new Error('relation "events" does not exist'), { code: '42P01' }));
   }
-  return ready;
 }
 
 async function run(text, params) {
-  await ensureReady();
   try {
     return await db.query(text, params);
   } catch (err) {
@@ -152,7 +143,6 @@ async function count() {
 }
 
 async function add(data) {
-  await ensureReady();
   return db.transaction(async (client) => {
     await client.query('SELECT pg_advisory_xact_lock(2102)');
     const { rows } = await client.query('SELECT count(*)::int AS n FROM events');
@@ -170,7 +160,6 @@ async function remove(id) {
 }
 
 async function reset() {
-  await ensureReady();
   await db.transaction(async (client) => {
     await client.query('TRUNCATE events RESTART IDENTITY');
     await insertSeed(client);
@@ -179,6 +168,4 @@ async function reset() {
   });
 }
 
-const init = ensureReady;
-
-module.exports = { MAX_EVENTS, list, findById, count, add, remove, reset, init };
+module.exports = { MAX_EVENTS, list, findById, count, add, remove, reset, init, createTable };

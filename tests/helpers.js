@@ -71,6 +71,7 @@ if (!process.env.PZ1_NO_TEST_DB) {
   before(async () => {
     try {
       await createTestDatabase();
+      await require('../data/setup').createTables(process.env.DATABASE_URL, process.env.DB_SCHEMA);
     } catch (err) {
       throw new Error(`Нет подключения к PostgreSQL для тестов (${process.env.DATABASE_URL.replace(/\/\/[^@]*@/, '//***@')}): ${err.message}. Задайте TEST_DATABASE_URL в .env.`);
     }

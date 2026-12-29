@@ -8,29 +8,26 @@ const CREATE_TABLE = `
     created_at TIMESTAMPTZ  NOT NULL DEFAULT now()
   )`;
 
-const MISSING = 'Таблица журнала запросов не найдена в базе данных: возможно, ее удалили или переименовали.';
+const MISSING = 'Таблица журнала запросов не найдена в базе данных: ее не создали, удалили или переименовали.';
 
-let ready = null;
+const missingTable = (err) => (err.code === '42P01' ? new db.DbError(MISSING, err.cause || err) : err);
 
-function ensureReady() {
-  if (!ready) {
-    ready = db.transaction(async (client) => {
-      await client.query('SELECT pg_advisory_xact_lock(2103)');
-      await client.query(CREATE_TABLE);
-    }).catch((err) => {
-      ready = null;
-      throw err;
-    });
+async function createTable(client) {
+  await client.query(CREATE_TABLE);
+}
+
+async function init() {
+  const { rows } = await db.query("SELECT to_regclass('logs') AS t");
+  if (!rows[0].t) {
+    throw missingTable(Object.assign(new Error('relation "logs" does not exist'), { code: '42P01' }));
   }
-  return ready;
 }
 
 async function run(text, params) {
-  await ensureReady();
   try {
     return await db.query(text, params);
   } catch (err) {
-    throw err.code === '42P01' ? new db.DbError(MISSING, err.cause || err) : err;
+    throw missingTable(err);
   }
 }
 
@@ -54,4 +51,4 @@ async function clear() {
   await run('TRUNCATE logs RESTART IDENTITY');
 }
 
-module.exports = { append, last, count, clear, init: ensureReady };
+module.exports = { append, last, count, clear, init, createTable };

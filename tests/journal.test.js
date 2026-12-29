@@ -106,6 +106,18 @@ describe('Таблица журнала переименована или уда
     }
   });
 
+  test('запуск сервера не создает пропавшую таблицу logs, а сообщает о ней', async () => {
+    await db.query('DROP TABLE IF EXISTS logs_renamed');
+    await db.query('ALTER TABLE logs RENAME TO logs_renamed');
+    try {
+      await assert.rejects(logs.init(), /Таблица журнала запросов не найдена/);
+      const { rows } = await db.query("SELECT to_regclass('logs') AS t");
+      assert.equal(rows[0].t, null);
+    } finally {
+      await db.query('ALTER TABLE logs_renamed RENAME TO logs');
+    }
+  });
+
   test('после возврата имени журнал снова пишется (без перезапуска)', async () => {
     await db.query('DROP TABLE IF EXISTS logs_renamed');
     await db.query('ALTER TABLE logs RENAME TO logs_renamed');

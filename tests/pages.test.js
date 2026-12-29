@@ -250,6 +250,12 @@ describe('Заголовки и статика', () => {
     await request(app).get('/css/style.css').expect(200).expect('Content-Type', /css/);
   });
 
+  test('браузер проверяет актуальность CSS при каждой загрузке, неизмененный файл → 304', async () => {
+    const res = await request(app).get('/css/style.css').expect(200);
+    assert.match(res.headers['cache-control'], /max-age=0/);
+    await request(app).get('/css/style.css').set('If-None-Match', res.headers.etag).expect(304);
+  });
+
   for (const path of ['/../server.js', '/css/../../app.js', '/%2e%2e/server.js', '/package.json', '/views/index.ejs', '/.gitignore']) {
     test(`исходники не отдаются: ${path}`, async () => {
       const res = await request(app).get(path);

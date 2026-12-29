@@ -1,17 +1,5 @@
-/**
- * Хранилище мероприятий в PostgreSQL (таблица events).
- *
- * Таблица создается автоматически при первом обращении. Если таблица пуста,
- * в нее добавляется начальный набор мероприятий. Если таблицу удалили
- * во время работы, при следующем запросе она создается заново.
- *
- * Все функции асинхронные: ошибки базы данных приходят как DbError
- * и попадают в обработчик ошибок через asyncHandler.
- */
 const db = require('./db');
 
-// Максимальное число записей: защита от переполнения базы
-// при многократной отправке формы.
 const { CONFIG } = require('../utils/constants');
 const MAX_EVENTS = CONFIG.maxEvents;
 
@@ -62,8 +50,6 @@ const seed = [
   }
 ];
 
-// Ограничения длины продублированы в базе: даже при обходе формы
-// в таблицу не попадет слишком длинное значение.
 const CREATE_TABLE = `
   CREATE TABLE IF NOT EXISTS events (
     id          SERIAL PRIMARY KEY,
@@ -79,7 +65,6 @@ const CREATE_TABLE = `
     created_at  TIMESTAMPTZ   NOT NULL DEFAULT clock_timestamp()
   )`;
 
-// Столбцы в формате, удобном для шаблонов: дата 'YYYY-MM-DD', время 'HH:MM'
 const COLUMNS = `id, title, type, format,
   to_char(date, 'YYYY-MM-DD') AS date, to_char(time, 'HH24:MI') AS time,
   location, capacity, organizer, description, created_at AS "createdAt"`;
@@ -87,8 +72,6 @@ const COLUMNS = `id, title, type, format,
 const INSERT = `INSERT INTO events (title, type, format, date, time, location, capacity, organizer, description)
   VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING ${COLUMNS}`;
 
-// Начальные записи получают разное время создания (с шагом в минуту),
-// чтобы в списке записи визуально различались
 const SEED_INSERT = `INSERT INTO events (title, type, format, date, time, location, capacity, organizer, description, created_at)
   VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, clock_timestamp() - $10::int * interval '1 minute')`;
 
@@ -102,19 +85,15 @@ async function insertSeed(client) {
 
 const SCHEMA_RE = /^[a-z_][a-z0-9_]{0,40}$/;
 
-// Промис готовности таблицы. Сбрасывается при ошибке, чтобы следующий
-// запрос снова попытался подключиться (например, после запуска остановленной базы).
 let ready = null;
 
 function ensureReady() {
   if (!ready) {
     ready = db.transaction(async (client) => {
-      // Блокировка: несколько одновременных первых запросов не создают таблицу и данные дважды
       await client.query('SELECT pg_advisory_xact_lock(2101)');
       const schema = process.env.DB_SCHEMA;
       if (schema && SCHEMA_RE.test(schema)) await client.query(`CREATE SCHEMA IF NOT EXISTS ${schema}`);
       await client.query(CREATE_TABLE);
-      // Таблица могла быть создана раньше со значением по умолчанию now()
       await client.query('ALTER TABLE events ALTER COLUMN created_at SET DEFAULT clock_timestamp()');
       const { rows } = await client.query('SELECT count(*)::int AS n FROM events');
       if (rows[0].n === 0) {
@@ -128,7 +107,6 @@ function ensureReady() {
   return ready;
 }
 
-/** Выполняет запрос; если таблицу удалили (42P01), создает ее и повторяет один раз. */
 async function run(text, params) {
   await ensureReady();
   try {
@@ -141,10 +119,8 @@ async function run(text, params) {
   }
 }
 
-/** Экранирует % и _ для поиска через ILIKE. */
 const likePattern = (s) => '%' + s.replace(/[\\%_]/g, (c) => '\\' + c) + '%';
 
-/** Список с фильтром по типу и поиском по названию, месту и организатору. */
 async function list({ type = '', q = '' } = {}) {
   const where = [];
   const params = [];
@@ -174,11 +150,6 @@ async function count() {
   return rows[0].n;
 }
 
-/**
- * Добавляет мероприятие. Возвращает запись или null, если достигнут лимит.
- * Проверка лимита и вставка – в одной транзакции под блокировкой,
- * поэтому одновременные отправки формы не превысят MAX_EVENTS.
- */
 async function add(data) {
   await ensureReady();
   return db.transaction(async (client) => {
@@ -190,13 +161,11 @@ async function add(data) {
   });
 }
 
-/** Удаляет мероприятие. Возвращает удаленную запись или null, если ее нет. */
 async function remove(id) {
   const { rows } = await run(`DELETE FROM events WHERE id = $1 RETURNING ${COLUMNS}`, [id]);
   return rows[0] || null;
 }
 
-/** Очищает таблицу и возвращает начальный набор (используется в тестах). */
 async function reset() {
   await ensureReady();
   await db.transaction(async (client) => {
@@ -205,7 +174,6 @@ async function reset() {
   });
 }
 
-/** Подготовка таблицы при запуске сервера. */
 const init = ensureReady;
 
 module.exports = { MAX_EVENTS, list, findById, count, add, remove, reset, init };

@@ -1,8 +1,3 @@
-/**
- * Проверка формы добавления на сервере. Атрибуты required и maxlength
- * в браузере легко обойти, поэтому сервер повторяет проверки сам.
- * Возвращает очищенные значения data и сообщения errors по полям.
- */
 const { EVENT_TYPES, EVENT_FORMATS, LIMITS } = require('./constants');
 const { todayISO, nowTime } = require('./dates');
 
@@ -10,27 +5,17 @@ const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
 const INT_RE = /^\d+$/;
 
-/**
- * Приводит значение к строке без пробелов по краям.
- * Если поле передано несколько раз (title=a&title=b), Express отдает массив –
- * такое значение считается некорректным.
- */
 function asString(value) {
   if (value === undefined || value === null) return { value: '' };
   if (typeof value !== 'string') return { value: '', invalid: true };
-  // Невидимые символы нулевой ширины считаются пробельными, как и обычные пробелы
-  // Управляющие символы (кроме перевода строки и табуляции) удаляются:
-  // PostgreSQL не принимает символ с кодом 0 в тексте
   return {
     value: value.replace(/[\u200B-\u200D\u2060\uFEFF]/g, ' ').replace(/\r\n?/g, '\n')
       .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim()
   };
 }
 
-/** Длина в символах Unicode (эмодзи считается одним символом). */
 const length = (s) => [...s].length;
 
-/** Текстовое поле: не пустое (если обязательно) и не длиннее max. */
 function checkText(raw, { required, max }, label) {
   const { value, invalid } = asString(raw);
   if (invalid) return { value, error: `Поле «${label}» передано в неверном формате` };
@@ -41,7 +26,6 @@ function checkText(raw, { required, max }, label) {
   return { value, error: null };
 }
 
-/** Строка YYYY-MM-DD – реально существующая дата (31.02 отклоняется). */
 function isRealDate(value) {
   const m = DATE_RE.exec(value);
   if (!m) return false;
@@ -50,14 +34,12 @@ function isRealDate(value) {
   return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
 }
 
-/** Значение из справочника (select). */
 function checkChoice(raw, dictionary, message) {
   const { value } = asString(raw);
   const ok = Object.prototype.hasOwnProperty.call(dictionary, value);
   return { value: ok ? value : '', error: ok ? null : message };
 }
 
-/** Короткое поле с форматом (дата, время, число): пустота, длина, шаблон. */
 function checkFormatted(raw, { maxLength, test }, emptyMessage, badMessage) {
   const { value, invalid } = asString(raw);
   if (!value && !invalid) return { value, error: emptyMessage };
@@ -83,7 +65,6 @@ function validateEvent(body) {
     'Укажите дату проведения', 'Некорректная дата'));
   put('time', checkFormatted(src.time, { maxLength: 5, test: (v) => TIME_RE.test(v) },
     'Укажите время начала', 'Время в формате ЧЧ:ММ'));
-  // Регистрировать мероприятие в прошлом нельзя (сравнение строк YYYY-MM-DD и ЧЧ:ММ)
   if (!errors.date) {
     const today = todayISO();
     if (data.date < today) errors.date = 'Дата мероприятия уже прошла';

@@ -1,7 +1,3 @@
-/**
- * Страницы 404, 405 и общий обработчик ошибок.
- * Express узнает обработчик ошибок по четырем параметрам (err, req, res, next).
- */
 const crypto = require('crypto');
 const path = require('path');
 
@@ -24,7 +20,6 @@ function methodNotAllowed(allowed) {
   };
 }
 
-// Понятные сообщения для типовых ошибок разбора запроса (body-parser, URL)
 const CLIENT_MESSAGES = {
   'entity.too.large': 'Слишком большой объем данных в запросе.',
   'parameters.too.many': 'Слишком много полей в запросе.',
@@ -34,7 +29,6 @@ const CLIENT_MESSAGES = {
 };
 
 function errorHandler(err, req, res, next) {
-  // Заголовки уже ушли клиенту, отрисовать страницу поверх ответа нельзя
   if (res.headersSent) return next(err);
 
   const status = Number(err.status || err.statusCode) || 500;
@@ -47,21 +41,15 @@ function errorHandler(err, req, res, next) {
     });
   }
 
-  // 500: системные подробности – только в консоль сервера,
-  // пользователю – понятное сообщение и код инцидента
   const incident = crypto.randomBytes(4).toString('hex');
   if (process.env.NODE_ENV !== 'test') {
-    // Системная причина: код ошибки и операция, путь – относительно папки проекта
     const c = err.cause;
     let system;
     if (c && c.syscall && c.address) {
-      // Сетевая ошибка подключения к базе данных
       system = `${c.code} (${c.syscall} ${c.address}:${c.port})`;
     } else if (c && c.syscall) {
-      // Ошибка файловой системы
       system = `${c.code} (${c.syscall} ${path.relative(process.cwd(), c.path || '') || '.'})`;
     } else if (c) {
-      // Ошибка базы данных: код PostgreSQL или сетевой код и текст драйвера
       system = `${c.code || c.name || 'ERROR'} ${c.message}`;
     } else {
       system = err.stack || String(err);
@@ -71,7 +59,6 @@ function errorHandler(err, req, res, next) {
   res.status(500).render('500', {
     title: 'Ошибка сервера',
     incident,
-    // Текст показываем только для своих (пользовательских) ошибок, системный – никогда
     message: err.userMessage || null
   });
 }

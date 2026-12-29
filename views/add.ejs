@@ -1,6 +1,5 @@
 <%- include('partials/header') %>
 <%
-  // Вспомогательная функция: атрибуты поля с ошибкой
   const invalid = (name) => errors[name] ? `aria-invalid="true" aria-describedby="${name}-error"` : '';
   const val = (name) => values[name] === undefined || values[name] === null ? '' : values[name];
 %>

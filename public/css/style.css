@@ -1,6 +1,4 @@
-/* MeetGrid · ПЗ1. Общие стили для всех страниц, подключаются из partials/header.ejs */
 :root {
-  /* Фиолетовая палитра: темно-фиолетовая шапка, фиолетовый акцент, светлый лавандовый фон */
   --bg: #f6f4fb;
   --surface: #ffffff;
   --subtle: #faf8fe;
@@ -60,7 +58,6 @@ h2 { font-size: 20px; margin: 24px 0 8px; }
 .nowrap { white-space: nowrap; }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
 
-/* Верхняя панель */
 .topbar { background: var(--top); color: var(--top-ink); position: sticky; top: 0; z-index: 10; }
 .topbar__inner {
   max-width: 1120px; margin: 0 auto; padding: 12px 16px;
@@ -83,7 +80,6 @@ h2 { font-size: 20px; margin: 24px 0 8px; }
 .container { width: 100%; max-width: 1120px; margin: 0 auto; padding: 28px 16px 40px; flex: 1; }
 .footer { text-align: center; color: var(--muted); font-size: 13px; padding: 18px 16px 24px; border-top: 1px solid var(--line); }
 
-/* Кнопки */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   padding: 10px 18px; border-radius: 10px; border: 1px solid transparent;
@@ -98,17 +94,14 @@ h2 { font-size: 20px; margin: 24px 0 8px; }
 .btn--danger:hover { background: var(--error); color: #fff; }
 .btn--sm { padding: 6px 12px; font-size: 14px; }
 
-/* Заголовок страницы */
 .page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
 .page-head p { margin: 0; }
 
-/* Сообщения */
 .alert { padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; border: 1px solid transparent; }
 .alert--success { background: var(--success-bg); color: var(--success); border-color: #bfe5cb; }
 .alert--warning { background: var(--warning-bg); color: var(--warning); border-color: #f2dea1; }
 .alert--error { background: var(--error-bg); color: var(--error); border-color: #f5c2bd; }
 
-/* Фильтры */
 .filters {
   display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap;
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
@@ -127,7 +120,6 @@ h2 { font-size: 20px; margin: 24px 0 8px; }
 .field__error { margin: 0; color: var(--error); font-size: 14px; }
 .hint { color: var(--muted); font-size: 13px; }
 
-/* Таблица */
 .table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 .table { width: 100%; border-collapse: collapse; min-width: 760px; }
 .table th, .table td { padding: 12px 14px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
@@ -138,7 +130,6 @@ h2 { font-size: 20px; margin: 24px 0 8px; }
 .table__title:hover { color: var(--primary); text-decoration: underline; }
 .table tr.is-past { opacity: .6; }
 
-/* Метки типов */
 .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap; }
 .badge--conference { color: var(--conference); background: var(--conference-bg); }
 .badge--webinar { color: var(--webinar); background: var(--webinar-bg); }
@@ -147,7 +138,6 @@ h2 { font-size: 20px; margin: 24px 0 8px; }
 
 .empty { text-align: center; padding: 40px 16px; background: var(--surface); border: 1px dashed var(--field-border); border-radius: var(--radius); }
 
-/* Карточки и детальная страница */
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; }
 .back { display: inline-block; margin-bottom: 14px; text-decoration: none; font-weight: 500; }
 .detail { border-top: 6px solid var(--conference); }
@@ -160,7 +150,6 @@ h2 { font-size: 20px; margin: 24px 0 8px; }
 .facts dd { margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere; }
 .description { white-space: pre-line; overflow-wrap: anywhere; max-width: 72ch; }
 
-/* Форма */
 .form-card { max-width: 760px; }
 .form { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
 .field--full { grid-column: 1 / -1; }
@@ -169,7 +158,6 @@ h2 { font-size: 20px; margin: 24px 0 8px; }
 .narrow { max-width: 560px; }
 .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 18px; }
 
-/* Страницы ошибок */
 .error-page { max-width: 620px; text-align: center; margin: 20px auto; }
 .error-page__code { font-size: 64px; font-weight: 600; margin: 0; color: var(--meetup); line-height: 1; }
 .error-page--server .error-page__code { color: var(--error); }
@@ -184,8 +172,6 @@ h2 { font-size: 20px; margin: 24px 0 8px; }
   .form__actions { flex-direction: column-reverse; }
   .form__actions .btn { width: 100%; }
 
-  /* Список мероприятий на телефоне: каждая строка таблицы – отдельная карточка,
-     без горизонтальной прокрутки и переноса слов посередине */
   .table--events { min-width: 0; }
   .table--events thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .table--events tbody { display: block; }
@@ -196,7 +182,6 @@ h2 { font-size: 20px; margin: 24px 0 8px; }
   .table--events tr:last-child { border-bottom: 0; }
   .table--events td { display: block; padding: 0; border: 0; }
   .table--events .col-id { display: none; }
-  /* Одинаковый порядок в каждой карточке: название / тип, формат, места / дата / кнопка */
   .table--events .col-title { flex-basis: 100%; order: 1; }
   .table--events .col-type { order: 2; }
   .table--events .col-format { order: 3; }
@@ -211,7 +196,6 @@ h2 { font-size: 20px; margin: 24px 0 8px; }
   .table--events .col-action .btn { width: 100%; }
 }
 
-/* Журнал запросов */
 .table--log { min-width: 560px; }
 .log-url { font-family: Consolas, "Courier New", monospace; font-size: 14px; overflow-wrap: anywhere; }
 .method { font-family: Consolas, monospace; font-size: 13px; font-weight: 600; padding: 2px 8px; border-radius: 6px; background: var(--soft); }
@@ -219,8 +203,6 @@ h2 { font-size: 20px; margin: 24px 0 8px; }
 .method--get { background: var(--webinar-bg); color: var(--webinar); }
 .error-page__message { font-weight: 600; color: var(--error); }
 
-/* Журнал запросов на телефоне: каждая запись – карточка «время, метод / адрес целиком».
-   Блок стоит после общих правил журнала, чтобы переопределить min-width таблицы */
 @media (max-width: 640px) {
   .table--log { min-width: 0; }
   .table--log thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

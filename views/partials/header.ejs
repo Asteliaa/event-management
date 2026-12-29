@@ -1,5 +1,4 @@
 <%
-  // Если ошибка произошла до middleware авторизации, user и link не заданы
   const currentUser = locals.user || { name: 'Гость', role: 'guest' };
   const go = locals.link || ((p) => p);
   const isOrganizer = currentUser.role === 'organizer';

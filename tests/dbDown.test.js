@@ -1,9 +1,3 @@
-/**
- * База данных недоступна: сервер PostgreSQL остановлен, неверный адрес или имя базы.
- * Сайт не падает: страницы с данными отвечают 500 с понятным сообщением,
- * системный текст ошибки (ECONNREFUSED и т. п.) пользователю не показывается.
- */
-// Порт, на котором заведомо нет PostgreSQL (имитация остановленной базы)
 process.env.PZ1_NO_TEST_DB = '1';
 process.env.TEST_DATABASE_URL = '';
 process.env.DATABASE_URL = 'postgres://postgres:postgres@127.0.0.1:1/meetgrid_pz1';

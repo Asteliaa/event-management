@@ -1,7 +1,3 @@
-/**
- * Форма добавления POST /add: серверная проверка всех полей
- * и попытки «сломать» приложение некорректными данными.
- */
 const { test, describe, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const { daysFromNow, validForm, encode, fillToLimit } = require('./helpers');
@@ -15,7 +11,6 @@ beforeEach(() => store.reset());
 const post = (body, { type = 'form' } = {}) =>
   request(app).post('/add?auth=1').type(type).send(typeof body === 'string' ? body : encode(body));
 
-/** Ожидает 400, ошибку в указанном поле и отсутствие новой записи. */
 async function expectFieldError(body, field, pattern) {
   const before = await store.count();
   const res = await post(body).expect(400);
@@ -157,7 +152,6 @@ describe('Дата и время', () => {
   test('давно прошедшая дата (2000-01-01) отклоняется', () => expectFieldError(validForm({ date: '2000-01-01' }), 'date', /уже прошла/));
   test('сегодня, время уже прошло (00:00)', () => expectFieldError(validForm({ date: daysFromNow(0), time: '00:00' }), 'time', /уже прошло/));
   test('сегодня, время еще не наступило (23:59)', async () => {
-    // В последнюю минуту суток проверка неприменима
     if (nowTime() === '23:59') return;
     await post(validForm({ date: daysFromNow(0), time: '23:59' })).expect(303);
   });

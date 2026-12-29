@@ -1,7 +1,3 @@
-/**
- * Маршруты страниц. Изменение данных и журнал закрыты requireAuth прямо здесь,
- * чтобы защиту каждого адреса было видно в одном месте.
- */
 const express = require('express');
 const ctrl = require('../controllers/eventController');
 const { requireAuth, safeNext } = require('../middleware/auth');
@@ -23,7 +19,6 @@ router.route('/item/:id/delete')
   .post(requireAuth, asyncHandler(ctrl.remove))
   .all(methodNotAllowed('POST'));
 
-// Форма разбирается только после проверки прав, чтобы гость не нагружал сервер
 router.route('/add')
   .get(requireAuth, ctrl.showForm)
   .post(requireAuth, express.urlencoded({ extended: false, limit: CONFIG.form.bodyLimit, parameterLimit: CONFIG.form.parameterLimit }), asyncHandler(ctrl.create))

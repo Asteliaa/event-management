@@ -1,7 +1,3 @@
-/**
- * Журнал запросов в таблице logs. Таблица создается при первом обращении
- * и заново, если ее удалили во время работы.
- */
 const db = require('./db');
 
 const CREATE_TABLE = `
@@ -27,7 +23,6 @@ function ensureReady() {
   return ready;
 }
 
-/** Выполняет запрос; если таблицу удалили (42P01), создает ее и повторяет один раз. */
 async function run(text, params) {
   await ensureReady();
   try {
@@ -40,12 +35,10 @@ async function run(text, params) {
   }
 }
 
-/** Добавляет запись журнала: метод и адрес, время ставит база. */
 async function append(method, url) {
   await run('INSERT INTO logs (method, url) VALUES ($1, $2)', [method, url]);
 }
 
-/** Последние записи, новые сверху. */
 async function last(limit = 100) {
   const { rows } = await run(
     `SELECT id, method, url, to_char(created_at, 'YYYY-MM-DD HH24:MI:SS') AS time
@@ -58,7 +51,6 @@ async function count() {
   return rows[0].n;
 }
 
-/** Очищает журнал (используется в тестах). */
 async function clear() {
   await run('TRUNCATE logs RESTART IDENTITY');
 }

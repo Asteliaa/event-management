@@ -1,14 +1,8 @@
-/**
- * Журнал запросов. Запрос идет дальше только после записи в таблицу logs,
- * поэтому при сбое журнала добавление или удаление не выполняется.
- * В консоль строка выводится после ответа, когда известны код и длительность.
- */
 const logs = require('../data/logs');
 
 const SILENT = process.env.NODE_ENV === 'test';
 const MAX_URL = require('../utils/constants').CONFIG.logUrlMax;
 
-// Перевод строки в URL не подделает запись журнала, длинный адрес обрезается
 function safeUrl(url) {
   const clean = String(url).replace(/[\u0000-\u001F\u007F]/g, '?');
   return clean.length > MAX_URL ? `${clean.slice(0, MAX_URL)}…` : clean;

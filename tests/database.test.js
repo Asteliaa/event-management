@@ -1,7 +1,3 @@
-/**
- * Работа с PostgreSQL: восстановление таблицы, разрыв соединений,
- * несуществующая база, параметризованные запросы.
- */
 const { test, describe, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 require('./helpers');
@@ -29,12 +25,10 @@ describe('PostgreSQL', () => {
 
   test('соединения с базой разорваны (перезапуск PostgreSQL) – сайт продолжает работать', async () => {
     await request(app).get('/').expect(200);
-    // Завершаем соединения этого приложения (другие файлы тестов не затрагиваются)
     await db.query(`SELECT pg_terminate_backend(pid) FROM pg_stat_activity
       WHERE application_name = $1 AND pid <> pg_backend_pid()`, [`meetgrid_pz1_${process.env.DB_SCHEMA}`]);
     await new Promise((r) => setTimeout(r, 200));
     let res = await request(app).get('/');
-    // Первый запрос мог попасть на разорванное соединение – тогда понятная 500
     if (res.status === 500) {
       assert.match(res.text, /базой данных/);
       res = await request(app).get('/');

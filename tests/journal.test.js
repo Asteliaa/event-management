@@ -1,8 +1,3 @@
-/**
- * Журнал запросов в таблице logs базы PostgreSQL.
- * Проверяется запись каждого запроса, восстановление таблицы,
- * отказ записи (страница 500, действие не выполняется) и страница /logs.
- */
 const { test, describe, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const { validForm, encode } = require('./helpers');
@@ -12,7 +7,6 @@ const store = require('../data/events');
 const logs = require('../data/logs');
 const db = require('../data/db');
 
-/** Ломает запись журнала: любая вставка в logs завершается ошибкой. */
 async function breakJournal() {
   await db.query(`CREATE OR REPLACE FUNCTION pz1_fail() RETURNS trigger AS $$
     BEGIN RAISE EXCEPTION 'journal is broken'; END $$ LANGUAGE plpgsql`);
@@ -166,7 +160,6 @@ describe('Страница журнала GET /logs', () => {
 
   test('пустой журнал не ломает страницу', async () => {
     const res = await request(app).get('/logs?auth=1').expect(200);
-    // в журнале одна запись – сам запрос /logs
     assert.match(res.text, /\/logs\?auth=1/);
   });
 });

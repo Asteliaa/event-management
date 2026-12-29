@@ -1,7 +1,3 @@
-/**
- * Страницы, авторизация, маршруты и обработка ошибок.
- * Запуск: npm test
- */
 const { test, describe, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const { validForm, encode } = require('./helpers');
@@ -162,7 +158,6 @@ describe('Время создания записи', () => {
     assert.equal(times.length, 6);
     const rows = await require('../data/db').query('SELECT count(DISTINCT created_at)::int AS n FROM events');
     assert.equal(rows.rows[0].n, 6);
-    // начальные записи различаются уже при выводе с точностью до секунды
     assert.equal(new Set(times.slice(0, 4)).size >= 4 || new Set(times).size >= 5, true);
   });
 });

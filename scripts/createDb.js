@@ -1,8 +1,3 @@
-/**
- * Создание баз данных PostgreSQL для приложения и тестов (npm run db:create).
- * Имена баз берутся из DATABASE_URL и TEST_DATABASE_URL в файле .env.
- * Таблица events создается самим приложением при первом запуске.
- */
 require('dotenv').config({ quiet: true });
 const { Client } = require('pg');
 
